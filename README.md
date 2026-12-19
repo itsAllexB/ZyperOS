@@ -127,8 +127,8 @@ On the handheld, **MENU > About > Report a Bug** opens the Board on your phone w
 <tr><td align="center"><img src="res/readme/sync.png" width="240" alt="Sync's Devices page: the handhelds and computers that keep the same saves, and when each was last seen"><br><sub>Your saves on every handheld</sub></td><td align="center"><img src="res/readme/home-grid.png" width="240" alt="The Grid home: eighteen systems' consoles in three rows of six, NES raised"><br><sub>Or the Grid home, 18 systems at once</sub></td><td align="center"><img src="res/readme/brick/systems.png" width="240" alt="The ZyperOS home on the TrimUI Brick's 1024x768 screen"><br><sub>The same, on the TrimUI Brick</sub></td></tr>
 </table>
 
-<a href="https://zyperos.com/zyperos-tour.mp4"><img src="res/readme/tour-poster.jpg" width="480" alt="Watch the ZyperOS tour: a green GKD Pixel 2 showing a shelf of PlayStation covers, beside the ZyperOS name"></a><br>
-<sub>The video tour, and the <a href="https://zyperos.com/#tour">current screens</a> on zyperos.com. The shots show real box art to show what the Scraper does: the games and their art belong to their owners, and ZyperOS comes with no games and no art.</sub>
+<a href="https://zyperos.com/zyperos-tour.mp4"><img src="res/readme/tour-poster.jpg" width="480" alt="Watch the ZyperOS 1.1.2 tour: its nine handhelds in pixel art on two shelves, each showing the ZyperOS home"></a><br>
+<sub>The 1.1.2 tour, and the <a href="https://zyperos.com/#tour">current screens</a> on zyperos.com. The shots show real box art to show what the Scraper does: the games and their art belong to their owners, and ZyperOS comes with no games and no art.</sub>
 
 </div>
 
