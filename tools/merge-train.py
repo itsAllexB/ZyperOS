@@ -100,8 +100,10 @@ its record): the base, each PR's head, the train's tree, each part's verdict
 and time. --merge with the same main and heads as a gate that passed merges
 without running it again, so the gate can run before a test card is built
 and the merge after the card is tested. --merge refuses if main moved
-since, or a PR's head did, and stops at the first PR whose merge does not
-land the tree the gate checked.
+since (unless main got only docs files, tools/docs-lane.txt: then the train
+takes them, their own checks run, and it lands with them), or a PR's head
+did, and stops at the first PR whose merge does not land the tree the gate
+checked.
 
 Small trains: --merge takes SMALL (4) PRs a train at most (--small N), the
 rest in trains of their own after it, one after the other. A failed gate
@@ -118,7 +120,7 @@ Nothing is pushed without --push or --merge, and main is never pushed to:
 --merge merges each PR on GitHub, and pushes only a merge of main into a
 PR's own branch. Merged with a merge commit (gh pr merge N --merge; not a
 squash or a rebase), each PR's commits are in main and GitHub marks each PR
-merged. Needs git 2.38 or later and gh, and Docker for the Linux half.
+merged. Needs git 2.40 or later and gh, and Docker for the Linux half.
 """
 import argparse
 import contextlib
@@ -1020,34 +1022,93 @@ def gh_merge(n, head):
     return r.returncode == 0, (r.stderr + r.stdout).strip()
 
 
-def merge_on_github(prs, after, base_tree, repo):
+def with_main(train, main, base, root):
+    """The train's commit train with what main has beyond base (the gate's
+    base): (tree, files that conflict)"""
+    r = git("merge-tree", "--write-tree", "--name-only", "--no-messages", "--merge-base", base, train, main,
+            cwd=root, check=False)
+    lines = [l for l in r.stdout.splitlines() if l]
+    if r.returncode not in (0, 1) or not lines:
+        raise Stop("git merge-tree %s %s: %s" % (train[:12], main[:12], r.stderr.strip()))
+    return lines[0], lines[1:]
+
+
+def docs_on_train(target, main, train, files, root, n):
+    """The docs lane's checks for files (main's new docs) on the tree target
+    (the train with them), in a scratch worktree: (ok, lines)"""
+    commit = git("commit-tree", target, "-p", main, "-p", train, "-m", "the train with main's docs",
+                 cwd=root).stdout.strip()
+    tmp = Path(tempfile.mkdtemp(prefix="zyperos-train-docs-"))
+    tree = tmp / "lane"
+    try:
+        git("worktree", "add", "-q", "--detach", str(tree), commit, cwd=root)
+        KEPT.mkdir(parents=True, exist_ok=True)
+        return lane_checks(tree, files, KEPT / ("train-docs-%d.log" % n))
+    finally:
+        git("worktree", "remove", "--force", str(tree), cwd=root, check=False)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def merge_on_github(prs, after, base_tree, repo, base=None):
     """_merge_on_github under the merge lock"""
     with merge_lock("the train of #%s" % ", #".join(str(pr["number"]) for pr in prs)):
-        return _merge_on_github(prs, after, base_tree, repo)
+        return _merge_on_github(prs, after, base_tree, repo, base)
 
 
-def _merge_on_github(prs, after, base_tree, repo):
+def _merge_on_github(prs, after, base_tree, repo, base=None):
     """Each PR merged on GitHub in order, each landing its train tree on
     main. A PR whose own merge would land another tree (its lists needed
     joining, or the generated files writing again) gets a merge of main into
     its branch first whose tree is the train's, pushed to the branch. Lines
     for the report."""
+    root = ROOT
     said = []
     want = base_tree
+    # main got docs (a --docs merge) while the gate ran: each PR's tree is
+    # then the train's with main's docs
+    drifted = False
     for pr, train in zip(prs, after):
         n = pr["number"]
         now = gh_json("pr", "view", str(n), "--json", "state,headRefOid,headRefName,headRepository")
         if now["state"] != "OPEN" or now["headRefOid"] != pr["headRefOid"]:
             raise Stop("#%d is %s at %s, not open at the head the gate took (%s): run again" % (
                 n, now["state"].lower(), now["headRefOid"][:12], pr["headRefOid"][:12]))
-        git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main")
-        main = git("rev-parse", "origin/main").stdout.strip()
-        if git("rev-parse", "origin/main^{tree}").stdout.strip() != want:
-            raise Stop("main (%s) is not the tree the gate checked before #%d: it moved; run again" % (main[:12], n))
-        target = git("rev-parse", train + "^{tree}").stdout.strip()
+        git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main", cwd=root)
+        main = git("rev-parse", "origin/main", cwd=root).stdout.strip()
+        main_tree = git("rev-parse", "origin/main^{tree}", cwd=root).stdout.strip()
+        moved = []
+        if main_tree != want:
+            # main got something while the gate ran: docs alone (a --docs
+            # merge) the train takes; anything else, the gate did not check
+            moved = [f for f in git("diff", "--name-only", "--no-renames", want, main_tree,
+                                    cwd=root).stdout.splitlines() if f]
+            lst = root / "tools" / "docs-lane.txt"
+            if base is None or not moved or not lst.is_file() or \
+                    any(not docs_lane.is_docs(f, lst) for f in moved):
+                raise Stop("main (%s) is not the tree the gate checked before #%d: it moved; run again" % (
+                    main[:12], n))
+            drifted = True
+        if drifted:
+            target, conflicts = with_main(train, main, base, root)
+            if conflicts:
+                raise Stop("main (%s) is not the tree the gate checked before #%d: it moved, and its new docs "
+                           "conflict with the train in %s; run again" % (main[:12], n, ", ".join(conflicts)))
+        else:
+            target = git("rev-parse", train + "^{tree}", cwd=root).stdout.strip()
+        if moved:
+            print("merge train: main got docs while the gate ran (%s): the train takes them" % ", ".join(moved),
+                  flush=True)
+            ok, lines = docs_on_train(target, main, train, moved, root, n)
+            for line in lines:
+                print("merge train: " + line, flush=True)
+            if not ok:
+                raise Stop("main got docs while the gate ran (%s), and their checks FAILED on the train: "
+                           "not merging #%d" % (", ".join(moved), n))
+            said.append("main got docs while the gate ran (%s); their checks passed on the train with them (%s)"
+                        % (", ".join(moved), "; ".join(lines)))
         head = pr["headRefOid"]
         try:
-            differ = plan_update(main, head, target)
+            differ = plan_update(main, head, target, cwd=root)
         except Stop as e:
             raise Stop("#%d %s: not merging it" % (n, e))
         if differ is not None:
@@ -1055,9 +1116,9 @@ def _merge_on_github(prs, after, base_tree, repo):
                     pr.get("headRepositoryOwner", {}).get("login") != repo.split("/")[0]:
                 raise Stop("#%d needs main merged into its branch (%s), which is in another repository: "
                            "merge it by hand" % (n, ", ".join(differ)))
-            head = update_commit(main, head, target, pr["headRefName"], differ)
+            head = update_commit(main, head, target, pr["headRefName"], differ, cwd=root)
             git("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
-                "push", "-q", "origin", "%s:refs/heads/%s" % (head, pr["headRefName"]))
+                "push", "-q", "origin", "%s:refs/heads/%s" % (head, pr["headRefName"]), cwd=root)
             print("merge train: #%d: main merged into %s (%s), pushed at %s" % (
                 n, pr["headRefName"], ", ".join(differ), head[:12]), flush=True)
             said.append("#%d: main merged into its branch first (%s), at %s" % (n, ", ".join(differ), head[:12]))
@@ -1074,16 +1135,16 @@ def _merge_on_github(prs, after, base_tree, repo):
         else:
             raise Stop("gh pr merge %d: %s" % (n, said_now))
         for attempt in range(20):
-            git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main")
-            if git("rev-parse", "origin/main").stdout.strip() != main:
+            git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main", cwd=root)
+            if git("rev-parse", "origin/main", cwd=root).stdout.strip() != main:
                 break
             time.sleep(3)
-        got = git("rev-parse", "origin/main^{tree}").stdout.strip()
+        got = git("rev-parse", "origin/main^{tree}", cwd=root).stdout.strip()
         if got != target:
             raise Stop("#%d merged, but main's tree (%s) is not the train's (%s): look before merging more"
                        % (n, got[:12], target[:12]))
         print("merge train: #%d merged on GitHub; main %s, the tree the gate checked" % (
-            n, git("rev-parse", "origin/main").stdout.strip()[:12]), flush=True)
+            n, git("rev-parse", "origin/main", cwd=root).stdout.strip()[:12]), flush=True)
         said.append("#%d merged on GitHub (main's tree the train's)" % n)
         want = target
     return said
@@ -1415,7 +1476,7 @@ def main():
             print("merge train: the gate passed: " + "; ".join("%s %.0f s" % (w, s) for w, _, s, _ in parts))
 
         if args.merge:
-            merged = merge_on_github(prs, after, git("rev-parse", base + "^{tree}").stdout.strip(), repo)
+            merged = merge_on_github(prs, after, git("rev-parse", base + "^{tree}").stdout.strip(), repo, base)
             report = keep(base, prs, name, tree_sha, notes, parts, verdict, merged)
             print("merge train: all %d merged; report %s" % (len(prs), report))
         elif args.push:

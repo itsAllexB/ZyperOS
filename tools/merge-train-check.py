@@ -49,6 +49,10 @@ GitHub, no network):
   pinned: one pushed during the checks is not what the next run merges;
   npm ci runs with --ignore-scripts, and no check sees GH_TOKEN,
   GITHUB_TOKEN, GH_ENTERPRISE_TOKEN or SSH_AUTH_SOCK
+- a train that main moved under while its gate ran: by docs alone, it
+  lands, main ending with the PR and the docs, the docs' checks run once;
+  by a firmware file, it stops (it moved; run again); by docs that
+  conflict with the train, it stops naming the file
 
 make check-mergetrain.
 """
@@ -546,6 +550,99 @@ def docs_lane(tmp):
             os.environ.pop(k, None)
 
 
+def train_moved(tmp):
+    import contextlib
+    import io
+    origin, root, other, bin_ = docs_world(tmp)
+    heads, merged = {}, []
+
+    def gh_json(*args):
+        if args[:2] == ('pr', 'view'):
+            n = int(args[2])
+            return {'number': n, 'title': 'pr %d' % n, 'state': 'OPEN', 'headRefName': 'pr%d' % n,
+                    'headRefOid': heads[n], 'headRepository': {'name': 'repo'}}
+        raise AssertionError(args)
+
+    def gh_merge(n, head):
+        merged.append((n, head))
+        sh(other, 'git', 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main',
+           '+refs/pull/%d/head:refs/pr' % n)
+        sh(other, 'git', 'checkout', '-q', '-B', 'main', 'origin/main')
+        sh(other, 'git', 'merge', '-q', '--no-ff', '--no-edit', 'refs/pr')
+        sh(other, 'git', 'push', '-q', 'origin', 'main')
+        return True, ''
+
+    def main_gets(edits):
+        sh(other, 'git', 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
+        sh(other, 'git', 'checkout', '-q', '-B', 'main', 'origin/main')
+        for name, text in edits.items():
+            (other / name).parent.mkdir(parents=True, exist_ok=True)
+            (other / name).write_text(text)
+        sh(other, 'git', 'add', '-A')
+        sh(other, 'git', 'commit', '-qm', 'main moves')
+        sh(other, 'git', 'push', '-q', 'origin', 'main')
+
+    def ride(n, edits, moves, more=None):
+        """PR n's train (and more's: {n: edits}) gated on main, main moved by
+        moves meanwhile, then merged"""
+        sh(root, 'git', 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
+        prs = []
+        for k, e in [(n, edits)] + sorted((more or {}).items()):
+            heads[k] = docs_pr(root, k, e)
+            prs.append({'number': k, 'title': 'pr %d' % k, 'headRefName': 'pr%d' % k, 'headRefOid': heads[k],
+                        'headRepositoryOwner': {'login': 'me'}})
+        base = sh(root, 'git', 'rev-parse', 'origin/main')
+        tree = tmp / ('train-%d' % n)
+        sh(root, 'git', 'worktree', 'add', '-q', '--detach', str(tree), base)
+        with contextlib.redirect_stdout(io.StringIO()):
+            after, _ = mt.integrate(tree, prs, [p['headRefOid'] for p in prs])
+        main_gets(moves)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                mt.merge_on_github(prs, after, sh(root, 'git', 'rev-parse', base + '^{tree}'), 'me/repo', base)
+            return None
+        except mt.Stop as e:
+            return str(e)
+
+    def made():
+        f = bin_ / 'made'
+        out = f.read_text().splitlines() if f.exists() else []
+        f.unlink(missing_ok=True)
+        return out
+
+    def on_main(path):
+        sh(other, 'git', 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
+        return sh(other, 'git', 'show', 'origin/main:' + path)
+
+    old = mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE
+    mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE = root, gh_json, gh_merge, [sys.executable, str(bin_ / 'make.py')]
+    try:
+        err = ride(21, {'src/a.c': 'int a = 21;\n'}, {'README.md': 'ZyperOS, moved\n'})
+        check(err is None and merged == [(21, heads[21])],
+              f'a train main moved under by docs alone lands ({err}, {merged})')
+        check(on_main('src/a.c') == 'int a = 21;' and on_main('README.md') == 'ZyperOS, moved',
+              'and main ends with the PR and the docs')
+        check(made() == ['check-bgm-tracks'], "and the docs' checks ran once")
+        merged.clear()
+        err = ride(22, {'site/index.html': '<p>22</p>\n'}, {'src/a.c': 'int a = 0;\n'})
+        check(err is not None and 'it moved; run again' in err and merged == [],
+              f'a train main moved under by a firmware file stops ({err})')
+        merged.clear()
+        err = ride(24, {'src/a.c': 'int a = 24;\n'}, {'docs/guide.md': 'The guide, moved.\n'},
+                   more={25: {'src/b.c': 'int b = 25;\n'}})
+        check(err is None and merged == [(24, heads[24]), (25, heads[25])],
+              f'a two-PR train main moved under by docs alone lands both ({err}, {merged})')
+        check(on_main('src/a.c') == 'int a = 24;' and on_main('src/b.c') == 'int b = 25;' and
+              on_main('docs/guide.md') == 'The guide, moved.', 'and main ends with both PRs and the docs')
+        merged.clear()
+        err = ride(23, {'README.md': 'ZyperOS, the train\n'}, {'README.md': 'ZyperOS, the docs\n'})
+        check(err is not None and 'README.md' in err and merged == [],
+              f'a train whose docs conflict with main\'s new docs stops, naming the file ({err})')
+        made()
+    finally:
+        mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE = old
+
+
 def bisect(tmp):
     d = tmp / 'bisect'
     d.mkdir()
@@ -596,6 +693,8 @@ def main():
         fail_fast(tmp)
         merge_lock(tmp)
         docs_lane(tmp)
+        (tmp / 'moved').mkdir()
+        train_moved(tmp / 'moved')
         d = repo(tmp)
         a = branch(d, 'alpha', adds('check-alpha', 'alpha\'s row', 'check-one:\n\t@true\n'))
         b = branch(d, 'beta', adds('check-beta', 'beta\'s row', 'check-two:\n\t@echo two\n'))
