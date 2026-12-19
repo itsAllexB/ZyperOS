@@ -1,0 +1,50 @@
+# The docs lane (tools/docs_lane.py): files no firmware check reads, and the
+# checks that do read them. A pull request that changes only these merges
+# with `tools/merge-train.py --docs N`, at any time. make check-docs-lane
+# holds the list to that: a path some other check or tool reads leaves it.
+README.md	check-bgm-tracks
+docs/**	-
+# read by the gate's own checks and tools, so firmware
+not	docs/building.md
+not	docs/releases/**
+not	docs/porting.md
+not	docs/simulator.md
+not	docs/updates.md
+not	docs/design/**
+site/**	check-blog check-site-devices
+mk/site.sh	check-blog check-site-devices
+mk/site_header.py	check-blog check-site-devices py-compile
+mk/blog.py	check-blog py-compile
+mk/site_devices.py	check-site-devices py-compile
+res/readme/**	check-blog check-site-devices
+# File Transfer's page shows it, and check-portal reads it
+not	res/readme/zyper-photo.jpg
+discord/**	node-check py-compile
+portal/**	check-board node-check
+# tools/designdef.py writes it, and make check-design compares it
+not	portal/public/board/board.css
+video/**	node-check py-compile
+installer/ui/3d/**	check-installer
+android/app/src/main/assets/3d/**	check-installer
+# Tools that write docs files and read only what they draw from
+allow	tools/board-art.py	draws the Board's art and the README's step pictures
+allow	tools/board-og.html	the Board's link picture, drawn in a browser
+allow	tools/designdef.py	writes the Board's tokens (the one it compares is not docs)
+allow	tools/genzyper.py	draws Zyper's stills for the README and the site
+allow	tools/site-art.sh	draws the site's and the Board's art
+allow	tools/site-music.py	writes the site's music section
+allow	tools/site-og.html	the site's link picture, drawn in a browser
+allow	tools/site-og-handheld.html	each handheld's link picture, drawn in a browser
+allow	tools/site-og-handhelds.sh	draws each handheld's link picture
+allow	tools/site-pixel-icons.py	draws the site's pixel icons
+allow	tools/build-brick-model.py	renders the Brick from its README shots for the site
+allow	tools/build-brickpro-model.py	renders the Brick Pro from its README shots for the site
+allow	tools/build-g350-model.py	renders the G350 from its README shots for the site
+allow	tools/build-pixel2-model.py	renders the Pixel 2 from its README shots for the site
+allow	tools/build-r36s-model.py	renders the R36S from its README shots for the site
+allow	tools/build-rg35xxsp-model.py	renders the RG35XX SP from its README shots for the site
+allow	tools/build-rgb20s-model.py	renders the RGB20S from its README shots for the site
+allow	tools/build-smartpro-model.py	renders the Smart Pro from its README shots for the site
+# Name docs paths without reading them
+allow	tools/release.sh	lists docs/* among the changes that need no new image
+allow	tools/qemu-run.sh	names docs/qemu.md in what it prints
