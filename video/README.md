@@ -474,8 +474,8 @@ list: the Board takes the screensaver's place, before the finale (Report a Bug
 on the Brick, the Board's card on the laptop), and every word is in the
 launcher's own face, the titles too (`src/kit/README.md` says why). MP4's scene is a take of its own,
 `sp-tourmedia`: albums of mine on the shelf (`VIDEO_ALBUMS` names their
-folders, outside the repository; only their names, their songs' names and the
-cover their files carry go on the card, never their sound), then the
+folders, outside the repository; only their names and their songs' names go
+on the card, never their sound or their art, so MP4 draws their covers), then the
 Cassette, Up through its tape styles, one a beat. Every take is recorded
 with Highlight on Lift, as it ships (`takes.py`'s `LOOK`).
 

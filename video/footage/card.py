@@ -384,10 +384,10 @@ def v110(card, cache=ART_CACHE):
 def own_albums(card, specs):
     """Albums of your own on the card's Music, in place of the demo albums: each
     spec is 'ARTIST|ALBUM|FOLDER', a folder of its songs outside the repository.
-    Only the names go on the card (its songs as empty files, named by their
-    title tags, as the demo albums are) and the cover its files carry, as the
-    album folder's cover.jpg, the picture MP4 shows (src/mp4lib.c): never the
-    sound, which no take plays"""
+    Only the names go on the card: its songs as empty files, named by their
+    title tags, as the demo albums are. Never the sound, which no take plays,
+    and never a cover: an album's art is not ours to show, so MP4 draws each
+    album's own cover from its name"""
     import json
     demo = card / 'Music/Demo Library'
     if demo.exists():
@@ -399,17 +399,12 @@ def own_albums(card, specs):
             shutil.rmtree(dst)
         dst.mkdir(parents=True)
         songs = sorted(p for p in Path(src).iterdir() if p.suffix.lower() in ('.flac', '.mp3', '.m4a', '.ogg'))
-        cover = False
         for i, f in enumerate(songs, 1):
-            probe = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format_tags:stream=codec_type',
+            probe = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format_tags',
                                                '-of', 'json', str(f)], capture_output=True, text=True, check=True).stdout)
             tags = {k.lower(): v for k, v in probe.get('format', {}).get('tags', {}).items()}
             title = (tags.get('title') or f.stem).replace('/', '-')
             (dst / f'{i:02d} {title}{f.suffix.lower()}').touch()
-            if not cover and any(st.get('codec_type') == 'video' for st in probe.get('streams', [])):
-                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f), '-an', '-frames:v', '1', str(dst / 'cover.jpg')],
-                               check=True)
-                cover = True
     return card
 
 

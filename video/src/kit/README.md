@@ -50,4 +50,5 @@ style of the R36S and TrimUI launch videos (`src/r36s`, `src/trimui`).
   and 2 ("Borders", "45 systems", "Zyper", "PICO-8" read wrong in it).
 - 2026-12-19: MP4 shows the Cassette and its tape styles (the other Player
   Looks are less polished), with real albums on the shelf (`takes.py`'s
-  `sp-tourmedia`, `VIDEO_ALBUMS`).
+  `sp-tourmedia`, `VIDEO_ALBUMS`): their names only, never their art (it is
+  not ours to show; MP4 draws a cover from the name).

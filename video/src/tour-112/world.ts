@@ -674,7 +674,7 @@ export function drawBand(c: Ctx, n: Now) {
     const a = clamp((b - 2) / 1, 0, 1);
     c.globalAlpha = stepped(a, 4);
     c.fillStyle = "#a9a497";
-    ["Music: Zane Little Music,", "Interstellar Fleet 1 (CC BY 4.0)", "Games, box art and album art", "shown belong to their owners."]
+    ["Music: Zane Little Music,", "Interstellar Fleet 1 (CC BY 4.0)", "Games and box art shown", "belong to their owners."]
       .forEach((ln, i) => c.fillText(ln, PANEL + 60, 948 + i * 32 + (i > 1 ? 14 : 0)));
     c.globalAlpha = 1;
   }

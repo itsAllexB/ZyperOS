@@ -957,8 +957,8 @@ shots('sp-media', TAKES['r36-media']['segments'][:4] +
 
 # MP4 for the 1.1.2 tour (src/tour-112): albums of your own on the card
 # (VIDEO_ALBUMS='ARTIST|ALBUM|FOLDER;...', folders outside the repository; only
-# their names, their songs' names and the cover their files carry go on the
-# card, never the sound: card.py's own_albums; without it, the demo albums),
+# their names and their songs' names go on the card, never the sound or the
+# art: card.py's own_albums; without it, the demo albums),
 # the shelf on the first album, then Now Playing's Cassette on its 16th song,
 # and Up through the tape styles, each saying its name. The scene plays the
 # take at 1.6 times, so each step is one beat of its 130 BPM: the shelf two
