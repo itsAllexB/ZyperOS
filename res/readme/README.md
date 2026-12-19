@@ -11,6 +11,16 @@ page, and the top bar's shot (`topbar`, the song's note and the
 headphone mark) in both themes. The 3D device on the website shows the light ones too.
 The logo/wordmark files remain the branding generator's output.
 
+`hero-*`, `numbers-*` and `btn-*` are the README's drawn pictures, each in
+a light and a dark file (the README picks one with `<picture>`):
+`tools/readme-art.py` draws them in headless Chrome from the design system,
+the handhelds' 3D renders in `site/models/`, the lockup, the launcher's
+Lexend and the pixel icons. Run it again at a release (the banner and the
+Download button name the version) and after the renders change. The
+README's two live pictures, the Board's state and the community's numbers,
+are not here: the Board draws them (`/board/readme.png`,
+`/board/readme-community.png`).
+
 These are 1024x768 frames rendered by the native ZyperOS launcher, not edited
 mockups or photographs of a running device. `brick/` holds the
 TrimUI Brick's, by the Pixel 2 shots' names (`--device brick`, at its own
