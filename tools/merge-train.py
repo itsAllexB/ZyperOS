@@ -1183,7 +1183,7 @@ def docs_merge(n, dry_run):
     ref = "refs/docs/%d" % n
     fetch = ("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main", "+refs/pull/%d/head:%s" % (n, ref))
     tmp = Path(tempfile.mkdtemp(prefix="zyperos-docs-"))
-    tree = tmp / "docs"
+    tree = tmp / "lane"
     try:
         git(*fetch, cwd=root)
         head = git("rev-parse", ref, cwd=root).stdout.strip()

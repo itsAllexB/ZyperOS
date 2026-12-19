@@ -50,6 +50,8 @@ allow	tools/build-smartpro-model.py	renders the Smart Pro from its README shots 
 # check-installer runs it (installer/tools/check-design.sh): the site's,
 # the README's and the installers' 3D rows name that check
 allow	installer/tools/site-3d.py	copies the site's 3D handhelds into the installers, or checks the copy
+# The lane's own runner: it runs the Board's check (npm ci in the scratch tree's portal/)
+allow	tools/merge-train.py	runs the docs lane's checks in a scratch tree (--docs)
 # Name a docs/ of their own project, or of a scratch folder: not the repository's
 allow	diatom/tools/check-corefacts.py	reads diatom/docs/reference/core-facts.md (its ROOT is diatom/)
 allow	diatom/tools/check-rates.py	reads diatom/docs/reference/core-facts.md (its ROOT is diatom/)
