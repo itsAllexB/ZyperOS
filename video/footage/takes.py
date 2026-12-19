@@ -955,6 +955,30 @@ shots('sp-media', TAKES['r36-media']['segments'][:4] +
        for (v, b, ms), a in zip(SP_BOOST, [sum(x[2] for x in SP_BOOST[:k]) for k in range(len(SP_BOOST))])],
       card=V11, device=SP)
 
+# MP4 for the 1.1.2 tour (src/tour-112): albums of your own on the card
+# (VIDEO_ALBUMS='ARTIST|ALBUM|FOLDER;...', folders outside the repository; only
+# their names, their songs' names and the cover their files carry go on the
+# card, never the sound: card.py's own_albums; without it, the demo albums),
+# the shelf on the first album, then Now Playing's Cassette on its 16th song,
+# and Up through the tape styles, each saying its name. The scene plays the
+# take at 1.6 times, so each step is one beat of its 130 BPM: the shelf two
+# beats, each style one (B: a beat's end, in frames)
+def albums_card(card):
+    cardlib.v110(cardlib.build(card, more=True))
+    if os.environ.get('VIDEO_ALBUMS'):
+        cardlib.own_albums(card, os.environ['VIDEO_ALBUMS'].split(';'))
+    return card
+
+
+EXTRA_CARDS['albums'] = albums_card
+TAPES = ['pinstripe', 'worn', 'red', 'clear', 'metal', 'ferric']
+_B = [round(k * FPS * 60 / 130 * 1.6) for k in range(len(TAPES) + 3)]
+shots('sp-tourmedia', [(('MP4', ''), ['--screen', 'games'], round(_B[2] * 1000 / FPS))] +
+      [(('MP4', ''), ['--nowplaying', '0', '15', '{t}', '--np-look', 'cassette', '--np-tape', tape] +
+        (['--np-tape-said'] if i else []), [f'{83 + f / FPS:.3f}' for f in range(_B[2 + i], _B[3 + i])])
+       for i, tape in enumerate(TAPES)],
+      card='albums', device=SP)
+
 # Wi-Fi File Transfer on the Brick: the way in on the network it joined (its
 # address, zyperos.local and the PIN at full size), a browser waiting, then
 # the PIN waiting once one has the page, then the page with Super Metroid
@@ -1078,7 +1102,8 @@ def write_last(card, tag, game):
 
 
 # MENU > Display > Theme as it ships: a live take that changes it leaves it on the card
-LOOK = {'look.accent': 'lime', 'look.light': 'warm', 'look.dark': 'black', 'look.corners': 'rounded', 'look.zyper': 'on'}
+LOOK = {'look.accent': 'lime', 'look.light': 'warm', 'look.dark': 'black', 'look.corners': 'rounded', 'look.zyper': 'on',
+        'look.focus': 'lift'}
 
 
 def run_live(name, spec, card):

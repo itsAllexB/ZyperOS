@@ -26,6 +26,8 @@ cp "$ROOT/res/readme/lockup.png" "$ROOT/res/readme/lockup-light.png" "$PUB/img/"
 # The File Transfer page in a browser, and NES Player 2's play page on a phone, as tools/readme-shots.py drew them
 cp "$ROOT/res/readme/portal.png" "$ROOT/res/readme/portal-phone.png" "$ROOT/res/readme/portal-pin.png" \
    "$ROOT/res/readme/play-phone.png" "$PUB/img/"
+# The Board's card, on the 1.1.2 tour's laptop
+cp "$ROOT/res/readme/board-card.png" "$PUB/img/"
 cp "$ROOT/res/boot/zyperos-fly.mp4" "$PUB/boot/"
 mkdir -p "$PUB/music"
 cp "$ROOT"/res/bgm/*.mp3 "$PUB/music/"

@@ -128,6 +128,11 @@ TAKES.update({
     'tu-brick-lock': ('brick', [('r36x-np', 1800), ('mp4-locked-music', 3000)], {}),
 })
 
+# The 1.1.2 tour (src/tour-112): Report a Bug on the Brick, for the Board's scene
+TAKES.update({
+    'brick-report': ('brick', [('report-off', 2600), ('report-what', 2400)], {}),
+})
+
 
 def shoot(device, names, env, keep):
     old = {k: os.environ.get(k) for k in env}

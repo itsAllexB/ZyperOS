@@ -18,6 +18,7 @@
     "stills:r36-112": "STILLS_COMP=R36112 STILLS_TIMELINE=src/r36-112/timeline.ts STILLS_MUSIC=src/trimui/music.ts STILLS_OUT=out/r36-112 node scripts/stills.mjs",
     "stills:tu-112": "STILLS_COMP=TU112 STILLS_TIMELINE=src/tu-112/timeline.ts STILLS_MUSIC=src/trimui/music.ts STILLS_OUT=out/tu-112 node scripts/stills.mjs",
     "stills:simple-112": "STILLS_COMP=Simple112 STILLS_TIMELINE=src/simple-112/timeline.ts STILLS_MUSIC=src/trimui/music.ts STILLS_OUT=out/simple-112 node scripts/stills.mjs",
+    "stills:tour112": "STILLS_COMP=Tour112 STILLS_TIMELINE=src/tour-112/timeline.ts STILLS_MUSIC=src/trimui/music.ts STILLS_OUT=out/tour-112 node scripts/stills.mjs",
     "stills:r112": "STILLS_COMP=Reddit112 STILLS_TIMELINE=src/r112/timeline.ts STILLS_MUSIC=src/trimui/music.ts STILLS_OUT=out/r112 node scripts/stills.mjs",
     "stills:tu": "STILLS_COMP=TrimUILaunch STILLS_TIMELINE=src/trimui/timeline.ts STILLS_MUSIC=src/trimui/music.ts STILLS_OUT=out/trimui node scripts/stills.mjs"
   },

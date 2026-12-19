@@ -28,6 +28,9 @@ import { H as S112_H, Simple112, Simple112Props, W as S112_W } from "./simple-11
 import { S112 } from "./simple-112/timeline";
 import { R112 as TU_112, R112B as TU_112B } from "./tu-112/timeline";
 import { R36 as R36_112 } from "./r36-112/timeline";
+import { H as T112_H, Tour112, Tour112Props, W as T112_W } from "./tour-112/Tour112";
+import { T112, T112B } from "./tour-112/timeline";
+import { TourPoster112 } from "./tour-112/Poster";
 
 /** The footage index (video/footage/takes.py) and the device's screen rect (video/device) */
 const load = async () => {
@@ -105,6 +108,12 @@ const r112Meta: CalculateMetadataFunction<Reddit112Props> = async ({ props: give
   if (!given.draft) check(props.footage, [...R112.clips, ...R112B.clips]);
   return { props: { footage: props.footage, draft: given.draft } };
 };
+/** The 1.1.2 tour: the r/SBCGaming video's room at 16:9, every clip inside its take */
+const t112Meta: CalculateMetadataFunction<Tour112Props> = async ({ props: given }) => {
+  const props = await load();
+  if (!given.draft) check(props.footage, [...T112.clips, ...T112B.clips]);
+  return { props: { footage: props.footage, draft: given.draft } };
+};
 /** The plain cut of the r/SBCGaming video: every clip inside its take */
 const s112Meta: CalculateMetadataFunction<Simple112Props> = async ({ props: given }) => {
   const props = await load();
@@ -169,6 +178,12 @@ export const Root: React.FC = () => (
       height={TU112_H} defaultProps={{ footage: {} } as TU112Props} calculateMetadata={tu112Meta} />
     <Composition id="Simple112" component={Simple112} durationInFrames={S112.total} fps={FPS} width={S112_W}
       height={S112_H} defaultProps={{ footage: {} } as Simple112Props} calculateMetadata={s112Meta} />
+    {/* The ZyperOS tour at 1.1.2, 16:9, for the README and zyperos.com (src/tour-112) */}
+    <Composition id="Tour112" component={Tour112} durationInFrames={T112.total} fps={FPS} width={T112_W}
+      height={T112_H} defaultProps={{ footage: {} } as Tour112Props} calculateMetadata={t112Meta} />
+    {/* Its poster for the README: the opening with a play button */}
+    <Composition id="TourPoster112" component={TourPoster112} durationInFrames={1} fps={FPS} width={T112_W}
+      height={T112_H} defaultProps={{ footage: {} } as Tour112Props} calculateMetadata={t112Meta} />
     <Composition id="SiteArt" component={SiteArt} durationInFrames={1} fps={FPS} width={ART_W} height={ART_H} />
     <Composition id="SiteLineup" component={SiteLineup} durationInFrames={1} fps={FPS} width={LW} height={LH} />
   </>

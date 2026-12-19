@@ -462,3 +462,39 @@ npm run stills:simple-112
 `src/kit/` holds what the videos share: the handhelds in pixel art, the
 shelves, the pixel icons and every measured song. Its README says how to use
 each part in the next video.
+
+## The tour at 1.1.2, for the README and zyperos.com
+
+`src/tour-112/`, `Tour112`: the tour the README links and zyperos.com serves
+(`site/zyperos-tour.mp4`), made again at 1.1.2, 16:9. It is the r/SBCGaming
+video's (`src/r112`) scenes, order and room, framed for a wide screen: the
+room at the left, the words in a panel at the right, and the handhelds on two
+shelves for the opening, its first frame the poster. Two changes to its scene
+list: the Board takes the screensaver's place, before the finale (Report a Bug
+on the Brick, the Board's card on the laptop), and the small words (each
+line under a title, the handhelds' names, the credits) are in the launcher's
+own face, as `src/kit/README.md` asks. MP4's scene is a take of its own,
+`sp-tourmedia`: albums of mine on the shelf (`VIDEO_ALBUMS` names their
+folders, outside the repository; only their names, their songs' names and the
+cover their files carry go on the card, never their sound), then the
+Cassette, Up through its tape styles, one a beat. Every take is recorded
+with Highlight on Lift, as it ships (`takes.py`'s `LOOK`).
+
+```sh
+make native
+python3 video/footage/takes.py brick-poster sp-home brick-systems sp-gpu brick-shelf brick-wifi brick-drive \
+  sp-p2 brick-link sp-resume brick-ingame sp-cheevos brick-tour sp-looks brick-look sp-buttons brick-ports sp-p8 \
+  sp-homegrid brick-collections sp-recents brick-shots sp-sticks sp-cheats brick-downloads brick-up112 brick-import
+VIDEO_ALBUMS='ARTIST|ALBUM|/path/to/album;...' python3 video/footage/takes.py sp-tourmedia
+SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=2 \
+  SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py brick-snap
+SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=14 \
+  SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py sp-saver
+python3 video/footage/r112-shots.py brick-sync sp-sync brick-report
+sh video/scripts/prepare-assets.sh
+# img/tu and img/hh: the resting homes and each handheld's home, as for the r/SBCGaming video
+cd video && npm run stills:tour112
+npx remotion render Tour112 out/tour-112/zyperos-1.1.2-tour-raw.mp4 --crf=6 --concurrency=4
+sh scripts/finish-tour112.sh DIR              # the master, the web file and the README's poster in DIR
+sh scripts/finish-tour112.sh --install DIR    # then site/zyperos-tour.mp4 and res/readme/tour-poster.jpg
+```
