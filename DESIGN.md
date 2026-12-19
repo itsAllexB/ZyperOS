@@ -11350,7 +11350,16 @@ another kind adds its file and names it; nothing shared changes.
   `abs_{x,y,rx,ry}_{neg,pos}_tuning`, one gain for each way the input device
   reports, before the driver's invert. The measure writes 100 in all eight.
   Its own: the device tree's gains (Reset, below). The Pixel 2, on the same
-  kernel, has no sticks and its driver makes no files.
+  kernel, has no sticks and its driver makes no files. The driver reads the
+  sticks in millivolts, as Hardkernel's does (plastron's
+  9-px2-joypad-stick-millivolts), so the tree's gain of 200 takes a stick
+  to full scale halfway to the rail, as on the stock firmware; it read the
+  ADC's count before, 1024/1800 of that, and no R36S reached full scale on
+  every side. A reach kept from then is in other units: the reader's unit
+  ("mV" for a joypad on an ADC, its node's `io-channels`) is kept beside the
+  reaches (`stick.unit`), and reaches kept in another are deleted at the
+  next start, the tree's gains in force until the sticks are calibrated
+  again. The Brick Pro's brick-pad, on I2C, keeps the first unit.
 - **The Smart Pro** (`sppad_sticks.c`): no driver reads its controls; its
   pad program sppad does (`tools/sppad.c`), started before the launcher, and
   every program reads the gamepad sppad makes, -1800..1800 each way. sppad

@@ -18,6 +18,12 @@
  *     axis is inverted (invert-abs*), then the other side's, as the driver
  *     applies the gain before the invert; Reset deleting what is kept and
  *     writing those;
+ *   - the unit: a joypad that reads its sticks from an ADC (its node's
+ *     io-channels) reads millivolts (plastron's
+ *     9-px2-joypad-stick-millivolts), so reaches kept with no unit, the
+ *     ADC's count, go at the start and nothing is written; a calibration
+ *     kept now says "mV" and is given; Reset deletes the unit; without
+ *     io-channels (brick-pad) reaches with no unit are given as before;
  *   - the measure (the lab's rules): no spin before both sticks rest, a
  *     stick held pushed never rests; the left stick spun round its edge
  *     done once every way counts and the outline has held still 1 s, then
@@ -532,6 +538,53 @@ int main(void)
 			CHECK(db_get_int(d, "stick.rx.neg", 0) == 652 && db_get_int(d, "stick.ry.pos", 0) == 707 &&
 			      !db_has(d, "stick.x.neg"), "the right stick's four not kept as stick.rx/ry");
 		}
+	}
+
+	/* The unit (rocknix_sticks.c's unit): without io-channels, brick-pad's,
+	 * reaches kept with no unit are given and kept with none; with them,
+	 * the ADC's joypad's, reaches with no unit are the ADC's count, 1024/1800
+	 * of a millivolt read: deleted at the start, nothing written; kept now,
+	 * "mV", and given */
+	{
+		static const int reach[STICKCAL_DIRS] = { 652, 900, 831, 707, 900, 615, 817, 788 };
+		static const int four[4] = { 1150, 1580, 1460, 1240 };
+		char path[128], kept[16];
+
+		files_fresh();
+		for (i = 0; i < STICKCAL_DIRS; i++) db_set_int(d, stickcal_key(i), reach[i]);
+		db_del(d, "stick.unit");
+		n = apply_at(d, dir);
+		CHECK(n == STICKCAL_DIRS && stickcal_kept(d), "no io-channels: reaches with no unit given to %d", n);
+		stickcal_keep(d, 0, four);
+		CHECK(!db_has(d, "stick.unit"), "no io-channels: a unit kept");
+
+		prop("io-channels", 1);
+		files_fresh();
+		n = apply_at(d, dir);
+		CHECK(n == 0 && !stickcal_kept(d) && !db_has(d, "stick.unit"),
+		      "io-channels: reaches with no unit given to %d, or left kept", n);
+		for (i = 0; i < STICKCAL_DIRS; i++)
+			CHECK(!*file(i), "io-channels: a reach with no unit written to %s: \"%s\"", stickcal_name(i), file(i));
+
+		stickcal_keep(d, 0, four);
+		stickcal_keep(d, 1, four);
+		db_get_str(d, "stick.unit", kept, sizeof kept, "");
+		CHECK(!strcmp(kept, "mV"), "io-channels: kept in \"%s\", not mV", kept);
+		files_fresh();
+		n = apply_at(d, dir);
+		CHECK(n == STICKCAL_DIRS && stickcal_kept(d), "io-channels: reaches kept in mV given to %d", n);
+		for (i = 0; i < STICKCAL_DIRS; i++) {
+			char want[16];
+
+			snprintf(want, sizeof want, "%d\n", stickcal_gain(four[i % 4]));
+			CHECK(!strcmp(file(i), want), "io-channels, mV: %s \"%s\", not %s", stickcal_name(i), file(i), want);
+		}
+		files_fresh();
+		reset_at(d, dir);
+		CHECK(!stickcal_kept(d) && !db_has(d, "stick.unit"), "Reset left the reaches or their unit");
+
+		snprintf(path, sizeof path, "%s/of_node/io-channels", dir);
+		unlink(path);
 	}
 
 	/* A reader whose sticks take no gains now: no folder found */

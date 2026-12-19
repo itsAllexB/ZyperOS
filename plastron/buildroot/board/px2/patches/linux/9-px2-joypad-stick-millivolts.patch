@@ -1,0 +1,59 @@
+From: plastron
+Subject: [PATCH] input: rocknix-singleadc-joypad: read the sticks in millivolts
+
+Hardkernel's odroidgo3-joypad, which this driver comes from and which the
+R36S's own firmware runs, reads each stick with
+iio_read_channel_processed(): millivolts, 0 to 1800 on the RK3326's
+SARADC. Everything else in the driver is in those units: ADC_MAX_VOLTAGE,
+the range of -900..900 times button-adc-scale (-1800..1800 at a scale of
+2), and the scaled radial dead zone, whose rescale takes a full push to
+reach that range. So are the device trees' numbers: Hardkernel's ODROID-GO
+Super tree's (scale 2, dead zone 64, gain 200), which ROCKNIX's R36S tree
+carries, and the R36S's stock trees too but for a dead zone of 384.
+
+ROCKNIX's copy reads iio_read_channel_raw() instead: the SARADC's 10-bit
+count, 1.7578125 mV each (its in_voltage_scale), so every read is
+1024/1800 of what those numbers expect. My R36S-V21's sticks rest at about
+526 counts, 1052 after the scale (Hardkernel's read gives 1848), and a side
+can go at most about 1000 from there; at the trees' gain of 200, full
+scale needs 900 of that, nine tenths of the way to the rail, where the
+trees were written for half of it. The R36S's sticks stop well short of
+the rail: the reaches 31 stick calibrations kept on R36S units in
+testers' logs run from 513 to 1060 at gain 100, median 784, so every one
+of them fell short of full scale on some side at the trees' gain (215 of
+their 248 sides). My V21's left stick pushed fully left reaches 649 at
+gain 100, 1298 of 1800 at the trees' 200, so ParallelN64 gave the N64 53
+of its 80, and Super Mario 64 only walks: Mario starts to run from 60.
+
+Read millivolts, as Hardkernel's driver does. The range, the dead zone
+and the gains then mean what the trees say: at the gain of 200 a stick
+reaches full scale halfway to the rail, as on the stock firmware, and all
+248 of those sides reach it. Each gain in sysfs (8-px2-joypad-stick-tuning)
+is now a percent of a millivolt read.
+---
+diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/joystick/rocknix-singleadc-joypad.c
+--- a/drivers/input/joystick/rocknix-singleadc-joypad.c
++++ b/drivers/input/joystick/rocknix-singleadc-joypad.c
+@@ -332,6 +332,13 @@
+ }
+ 
+ /*----------------------------------------------------------------------------*/
++/*
++ * One axis in millivolts, times button-adc-scale, as Hardkernel's
++ * odroidgo3-joypad reads it: the units of every number this driver and its
++ * device trees take (ADC_MAX_VOLTAGE, the range of -900..900 times the
++ * scale, button-adc-deadzone, abs_*-tuning). The ADC's raw count is not:
++ * on the RK3326's 10-bit SARADC it is 1024/1800 of the millivolts.
++ */
+ static int joypad_adc_read(struct analog_mux *amux, struct bt_adc *adc)
+ {
+ 	int value;
+@@ -340,7 +347,7 @@
+ 	if (joypad_amux_select(amux, adc->amux_ch))
+ 		return 0;
+ 
+-	if (iio_read_channel_raw(amux->iio_ch, &value) < 0)
++	if (iio_read_channel_processed(amux->iio_ch, &value) < 0)
+ 		return 0;
+ 
+ 	value *= adc->scale;

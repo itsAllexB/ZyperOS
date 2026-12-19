@@ -16,6 +16,10 @@ static const char *const keys[STICKCAL_DIRS] = {
 	"stick.rx.neg", "stick.rx.pos", "stick.ry.neg", "stick.ry.pos",
 };
 
+/* What the kept reaches count in, beside them (stickcal_gains' unit):
+ * absent for what the first calibrations counted in */
+static const char unit_key[] = "stick.unit";
+
 const char *stickcal_name(int i) { return i >= 0 && i < STICKCAL_DIRS ? names[i] : ""; }
 const char *stickcal_key(int i)  { return i >= 0 && i < STICKCAL_DIRS ? keys[i] : ""; }
 
@@ -42,6 +46,14 @@ bool stickcal_here(void)
 	return reader() != NULL;
 }
 
+/* What reader r's reads count in now: "" for the first unit */
+static const char *unit_of(const stickcal_gains *r)
+{
+	const char *u = r && r->unit ? r->unit() : NULL;
+
+	return u ? u : "";
+}
+
 int stickcal_apply(db *d)
 {
 	const stickcal_gains *r = reader();
@@ -49,6 +61,19 @@ int stickcal_apply(db *d)
 	int g[STICKCAL_DIRS], i, n = 0;
 
 	if (!d || !r) return 0;
+	if (stickcal_kept(d)) {
+		char kept[32];
+
+		db_get_str(d, unit_key, kept, sizeof kept, "");
+		if (strcmp(kept, unit_of(r)) != 0) {
+			fprintf(stderr, "stickcal: the kept reaches count in %s, the sticks' reads now in %s: "
+			        "their gains would be wrong, so they are deleted; the reader's own stay until "
+			        "the sticks are calibrated again\n",
+			        *kept ? kept : "the first unit", *unit_of(r) ? unit_of(r) : "the first unit");
+			for (i = 0; i < STICKCAL_DIRS; i++) db_del(d, keys[i]);
+			db_del(d, unit_key);
+		}
+	}
 	for (i = 0; i < STICKCAL_DIRS; i++) {
 		int reach;
 
@@ -109,10 +134,13 @@ bool stickcal_kept(db *d)
 
 void stickcal_keep(db *d, int stick, const int reach[4])
 {
+	const char *u = unit_of(reader());
 	int i;
 
 	if (!d || stick < 0 || stick > 1) return;
 	for (i = 0; i < 4; i++) db_set_int(d, keys[stick * 4 + i], reach[i]);
+	if (*u) db_set_str(d, unit_key, u);
+	else db_del(d, unit_key);
 }
 
 int stickcal_reset(db *d)
@@ -121,6 +149,7 @@ int stickcal_reset(db *d)
 	int i;
 
 	for (i = 0; d && i < STICKCAL_DIRS; i++) db_del(d, keys[i]);
+	if (d) db_del(d, unit_key);
 	return r ? r->own() : 0;
 }
 
