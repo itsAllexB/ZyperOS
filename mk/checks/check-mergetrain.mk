@@ -10,4 +10,5 @@ CHECKS += check-mergetrain
 #| logs say failed, each with its log's first FAIL line (a time limit's own words for one stopped
 #| there), put in `failures.tsv` with the train and the date, one that failed before within 14 days
 #| said "SEEN BEFORE: root-fix required" with the earlier dates; and a check slot waited for, who
-#| holds both said while it waits, the train stopped at the wait's end saying who held them
+#| holds both said while it waits, the train stopped at the wait's end saying who held them; and fail
+#| fast: a make check that failed on the Mac ends the gate, the Linux half not started and said not run

@@ -34,6 +34,8 @@ GitHub, no network):
   main with each PR alone (a stand-in for the check here: a word in a file);
   the PR whose tree fails it named and left out; one main fails too, or one
   no PR fails alone, leaves out nothing
+- fail fast: a make check that failed on the Mac ends the gate there, the
+  Linux half not started and said not run
 
 make check-mergetrain.
 """
@@ -264,6 +266,37 @@ def slot_wait(tmp):
     mt.SLOTS = old[0]
 
 
+def fail_fast(tmp):
+    import contextlib
+    import io
+    import types
+    calls = []
+    saved = {k: getattr(mt, k) for k in ('take_slot', 'give_slot', 'gblink_core', 'run_group', 'linux_half',
+                                         'shutil', 'subprocess')}
+
+    def run_group(cmd, cwd, log):
+        Path(log).write_text('')
+        return 0 if 'preflight' in cmd else 1
+
+    def linux_half(tree, tmp, log):
+        calls.append('linux')
+        yield from ()
+    mt.take_slot, mt.give_slot = (lambda name, what: None), (lambda slot: None)
+    mt.gblink_core = lambda tree, tmp: ('Gambatte for check-gblink', True, 0.0, None)
+    mt.run_group, mt.linux_half = run_group, linux_half
+    mt.shutil = types.SimpleNamespace(which=lambda name: '/usr/local/bin/docker')
+    mt.subprocess = types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(returncode=0))
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            parts = mt.gate(tmp, tmp, 'train-x', True)
+    finally:
+        for k, v in saved.items():
+            setattr(mt, k, v)
+    check(calls == [], f'fail fast: the Linux half not run after make check failed ({calls})')
+    check(parts[-1][0].startswith('the Linux half: not run') and parts[-1][1] is False,
+          f'fail fast: the report says the Linux half was not run ({parts[-1][0]!r})')
+
+
 def bisect(tmp):
     d = tmp / 'bisect'
     d.mkdir()
@@ -309,6 +342,7 @@ def main():
         flakes(tmp)
         slot_wait(tmp)
         bisect(tmp)
+        fail_fast(tmp)
         d = repo(tmp)
         a = branch(d, 'alpha', adds('check-alpha', 'alpha\'s row', 'check-one:\n\t@true\n'))
         b = branch(d, 'beta', adds('check-beta', 'beta\'s row', 'check-two:\n\t@echo two\n'))

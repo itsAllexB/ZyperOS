@@ -46,7 +46,8 @@ the train at that PR, which then needs main merged in by hand.
 The gate is the CI the PRs would have had, here and once for all: a fresh
 worktree, so a fresh build-native/ (no object of another tree's), make
 preflight on this Mac first (every check whose usual time is under a minute,
-on every core: a few minutes), then make check on this Mac, and the Linux
+on every core: a few minutes), then make check on this Mac (a failure
+there ends the gate: the Linux half is not started), and the Linux
 job's own commands (read from
 .github/workflows/check.yml: check-linux's make check with its CHECKS_SKIP,
 and the devices job's make check-device-compile) in ubuntu:24.04 set up by
@@ -761,6 +762,12 @@ def gate(tree, tmp, name, docker):
                                                        time.time() - t0), flush=True)
         for l in skipped:
             print("merge train:   skipped  %s" % l, flush=True)
+        # A make check that failed has failed the train: the Linux half
+        # would only add half an hour to a verdict already given
+        if rc and docker:
+            parts.append(("the Linux half: not run, make check failed on the Mac", False, 0.0, None))
+            print("merge train: the Linux half not run: make check failed", flush=True)
+            return parts
         if docker:
             if not shutil.which("docker") or subprocess.run(["docker", "info"], capture_output=True).returncode:
                 parts.append(("the Linux job in Docker: Docker is not running (--no-docker leaves it out)",
