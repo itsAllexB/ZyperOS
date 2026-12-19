@@ -10,10 +10,11 @@ zy_clone= picks one, and U-Boot lays it on the clone tree with "fdt apply".
 Each board's lines are below as its stock tree has them (dArkOSen-R36S,
 djparentx/dArkOSen-R36S at 28f5427f7ae953ee6e813618705baf569fef0f27, MIT,
 boot/dtb/clone/*/rk3326-r36s-linux.dtb; the K36's and the R36 Ultra's own,
-rk3326-evb-lp3-v12-linux.dtb, and the R36S-V12 EE clone's, rf3536k3ka.dtb,
+rk3326-evb-lp3-v12-linux.dtb, and the R36S EE clone's, rf3536k3ka.dtb,
 with their sticks' channels and orientation from lcdyk0517/arkos4clone at
 de38c910be11d9de9e287db0e80eecab5523ca24, MIT, boot/dArkOS/consoles/k36/,
-r36ultra/ and "clone type1 panel1"/), written out here by hand, apart
+r36ultra/, "clone type1 panel1"/ and "clone type1 panel2"/), written out
+here by hand, apart
 from the script that makes the overlays, so a change to either shows.
 
   r36s-clone-check.py
@@ -33,7 +34,7 @@ from the script that makes the overlays, so a change to either shows.
       dArkOSen-R36S's folders, below), the same bytes as the one here.
   r36s-clone-check.py --vendor DIR --sticks DIR
       The same for the boards whose stock trees are their vendors' own (the
-      K36's, the R36 Ultra's and the R36S-V12 EE clone's, in DIR as their
+      K36's, the R36 Ultra's and the R36S EE clone's, in DIR as their
       folders below), with
       arkos4clone's boot/dArkOS/consoles/ for their sticks.
   r36s-clone-check.py --y3506-stock DIR
@@ -153,6 +154,21 @@ BOARDS = {
                  inverts=LEFT, reset=P('gpio3 PB7'), switch=P('gpio0 PB5'), rail=None, sticks=P('gpio2 PB4'),
                  amp=P('gpio3 PA7'), card=CLASSD_AMP, mah=2808, init=24,
                  mode='30000 640,150,50,150 480,20,6,12'),
+    # The R36S EE clone, Panel 4: the K36 Panel 4's lines and panel, its own
+    # battery, and its right stick NOT turned round, as eep1 is to k36p1.
+    # arkos4clone's tree for the R36S clone on this board with this panel
+    # ("clone type1 panel2": the same reset, power and sticks' lines, the
+    # same 151 init commands byte for byte, the same 2808 mAh) turns the left
+    # stick alone. A unit printed R36S-V20 2025-05-18 ran k36p4 on 1.1.2 with
+    # its right stick the wrong way on both axes; the stock tree it came with
+    # gives this overlay, as does Stock (P4) [E93995-2020]. Stock (P4) (2024)
+    # and (from handhelds.wiki) name other batteries (2675 and 2353 mAh)
+    'eep4': dict(stock='R36S EE-Clone/Stock (P4) [E93995-2022] (2025)', name='R36S EE clone Panel 4',
+                 also=['R36S EE-Clone/Stock (P4) [E93995-2020] (shared by Celestia Yohane)'], vendor=True,
+                 file='rf3536k3ka.dtb', sticks_tree='clone type1 panel2/rk3326-r36s-type1-panel2-linux.dtb',
+                 inverts=LEFT, reset=P('gpio3 PB7'), switch=P('gpio0 PB5'), rail=None, sticks=P('gpio2 PB4'),
+                 amp=P('gpio3 PA7'), card=CLASSD_AMP, mah=2808, init=151,
+                 mode='30000 640,46,2,44 480,16,2,14'),
     'k36p4': dict(stock='K36/Stock (Panel4)', name='K36 Panel 4', vendor=True,
                   sticks_tree='k36/rk3326-k36-linux.dtb', inverts=BOTH,
                   reset=P('gpio3 PB7'), switch=P('gpio0 PB5'), rail=None, sticks=P('gpio2 PB4'),
