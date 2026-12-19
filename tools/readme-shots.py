@@ -184,6 +184,10 @@ SHOTS={
     # Wi-Fi File Transfer's way in (DESIGN.md 11.35): the address, the name
     # and the PIN at full size until someone signs in
     'hare-way':('demo','PS1',['--hare-steps','wifi','browser']),
+    # Sync's Devices page (src/sync_screen.h's fixture), over the home:
+    # a handheld up to date, a computer seen a few minutes ago, a phone
+    # reached through it
+    'sync':('demo','PS1',['--sync','devices-up-to-date']),
     'hotspot':('demo','PS1',['--hotspot','ZyperOS-7A2B','q7mx-3kpa','1 joined','waiting']),
     # NES Player 2's page over a paused NES game (src/p2panel.h), on the
     # handheld's own Wi-Fi: its code, nobody joined yet (the launcher's
