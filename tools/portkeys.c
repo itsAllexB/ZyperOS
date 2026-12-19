@@ -183,6 +183,7 @@ struct dma_buf_sync { __u64 flags; };
 #include "pkshutter.h"
 #include "pkssh.h"
 #include "pkvpad.h"
+#include "pkcopy.h"
 #include "powerhold.h"
 #include "fnswitch.h"   /* the FN switch's job: Mute cuts a port's sound */
 #include "portmenu.h"
@@ -2191,6 +2192,7 @@ static void keys_load(void);
 /* The joypad let go of, and the pad PICO-8 reads all up (tools/pkvpad.h),
  * before anything else may read it: the launcher's menu */
 static void vpad_let_go(void);
+static void pc_let_go(void);
 
 static void nap_ms(int ms)
 {
@@ -2854,6 +2856,7 @@ static int menu_show_as(const char *extra)
 	release(false);
 	vbl_close();
 	vpad_let_go();
+	pc_let_go();
 	/* A framebuffer panel: no master to borrow (pkfb.h) */
 	if (pkdev_menu_fb) return menu_show_fb(extra);
 	if (!master_copy_settled()) {
@@ -3681,11 +3684,186 @@ static int vpad_poll(long now, int64_t chord_ms, int pad, clockid_t clk)
 	return wait;
 }
 
+/* ---- the port's pad, a copy of the joypad (tools/pkcopy.h) ----------------
+ *
+ * A port may take the joypad for itself (EVIOCGRAB: GTA San Andreas's gtasa
+ * does), and then the joypad's events are the port's alone: MENU, on the
+ * R36S's joypad as FN, opened nothing, and MENU+START did not end it. So
+ * before the port starts (launch.sh's --pad), portkeys makes a copy of the
+ * joypad, holds the joypad itself, and writes every event of the joypad to
+ * the copy as it reads it; the port, in its own mount namespace, finds the
+ * copy at the joypad's node (tools/portroot.c). The joypad's own readers
+ * that are not the port get it back while the launcher is up over the port
+ * (its in-game menu, MENU's lock: pc_let_go), and it is held again after.
+ * While it is held, zyhome, which reads the joypad, cannot: MENU+START is
+ * done here (pad_home), as over your PICO-8's pad. Your PICO-8 has that pad
+ * of its own and no copy. The copy goes when portkeys ends, after the port. */
+static pkcopy PC = { .fd = -1, .ff = -1 };
+static bool pc_held;
+static int pc_pad = -1, pc_wait = -1;
+/* The keys the copy shows down: let go of when the joypad is let go of or
+ * resynced, so the port is never left with a key held */
+static unsigned long pc_down[NLONGS(KEY_MAX + 1)];
+
+static void pc_key_note(uint16_t code, int32_t value)
+{
+	const size_t w = code / (8 * sizeof(long)), b = code % (8 * sizeof(long));
+
+	if (code > KEY_MAX) return;
+	if (value) pc_down[w] |= 1UL << b;
+	else pc_down[w] &= ~(1UL << b);
+}
+
+/* Every key the copy shows down let go of, and a report */
+static void pc_release(void)
+{
+	bool any = false;
+
+	for (int k = 0; k <= KEY_MAX; k++)
+		if (HAS(pc_down, k)) {
+			pkcopy_put(&PC, EV_KEY, (uint16_t)k, 0);
+			any = true;
+		}
+	memset(pc_down, 0, sizeof pc_down);
+	if (any) pkcopy_put(&PC, EV_SYN, SYN_REPORT, 0);
+}
+
+/* Made, the joypad held and the line for launch.sh, before the port starts:
+ * `pad` the joypad's file and `path` its node, `out` launch.sh's FIFO */
+static void pc_start(const char *out, int pad, const char *path)
+{
+	char line[256] = "", js[64], *nl;
+	int fd;
+
+	if (!out) return;
+	if (pad < 0) {
+		fprintf(stderr, "portkeys: no joypad, so no copy of it for the port\n");
+	} else if (menu_tag && port_hotkeys(menu_tag)) {
+		/* Your PICO-8: its own pad while it has hotkeys (vpad_*) */
+	} else if (pkcopy_open(&PC, pad, path, "/dev/uinput")) {
+		if (ioctl(pad, EVIOCGRAB, 1) != 0) {
+			fprintf(stderr, "portkeys: the joypad cannot be held (%s); the port reads it, no copy\n",
+			        strerror(errno));
+			pkcopy_close(&PC);
+		} else {
+			pc_held = true;
+			pc_pad = pad;
+			/* MENU+START from nothing held (a zychord never set is due) */
+			zychord_init(&ZC);
+			pkcopy_js_of(path, js, sizeof js);
+			if (!pkcopy_line(line, sizeof line - 1, path, PC.node, js, PC.js) || !line[0]) {
+				fprintf(stderr, "portkeys: the copy's node not found; the port reads the joypad\n");
+				ioctl(pad, EVIOCGRAB, 0);
+				pc_held = false;
+				pc_pad = -1;
+				pkcopy_close(&PC);
+				line[0] = '\0';
+			}
+		}
+	}
+	/* One line, empty for none: launch.sh waits for it before the port */
+	nl = line + strlen(line);
+	nl[0] = '\n';
+	nl[1] = '\0';
+	if ((fd = open(out, O_WRONLY | O_NONBLOCK | O_CLOEXEC)) < 0 || write(fd, line, strlen(line)) < 0)
+		fprintf(stderr, "portkeys: launch.sh not told of the port's pad (%s: %s)\n", out, strerror(errno));
+	if (fd >= 0) close(fd);
+}
+
+/* An event of the joypad, read: on to the copy while the joypad is held,
+ * and MENU and START for MENU+START, which zyhome cannot see then */
+static void pc_event(uint16_t type, uint16_t code, int32_t value)
+{
+	if (!pc_held || !pkcopy_passes(type, code)) return;
+	if (type == EV_KEY) {
+		if (value == 2 && !HAS(pc_down, code)) return;
+		pc_key_note(code, value);
+		if (value != 2 && (code == menu_code || code == PKHOT_BTN_START))
+			zychord_key(&ZC, code == menu_code, value != 0, now_ms());
+	}
+	pkcopy_put(&PC, type, code, value);
+}
+
+/* After a resync of the joypad (resync_devices): what the copy shows down
+ * and the joypad no longer has let go of; nothing pressed for the port that
+ * it did not see pressed. And the axes as they are */
+static void pc_resync(int pad, const unsigned long *down)
+{
+	bool any = false;
+
+	if (!pc_held) return;
+	for (int k = 0; k <= KEY_MAX; k++)
+		if (HAS(pc_down, k) && !HAS(down, k)) {
+			pkcopy_put(&PC, EV_KEY, (uint16_t)k, 0);
+			pc_key_note((uint16_t)k, 0);
+			any = true;
+		}
+	for (int k = 0; k <= ABS_MAX; k++) {
+		struct input_absinfo ai;
+
+		if (ioctl(pad, EVIOCGABS(k), &ai) == 0) {
+			pkcopy_put(&PC, EV_ABS, (uint16_t)k, ai.value);
+			any = true;
+		}
+	}
+	if (any) pkcopy_put(&PC, EV_SYN, SYN_REPORT, 0);
+	zychord_init(&ZC);
+}
+
+/* The joypad the launcher's while it is up over the port (menu_show_as):
+ * the copy's keys let go of first, so the port holds none when it goes on */
+static void pc_let_go(void)
+{
+	if (!pc_held) return;
+	pc_release();
+	if (pc_pad >= 0) ioctl(pc_pad, EVIOCGRAB, 0);
+	pc_held = false;
+	fprintf(stderr, "portkeys: the joypad let go of for the launcher\n");
+}
+
+/* The joypad gone (drop_device): its grab went with its file */
+static void pc_pad_gone(void)
+{
+	if (PC.fd < 0) return;
+	pc_release();
+	pc_held = false;
+	pc_pad = -1;
+}
+
+/* Once a pass: the joypad held again after the launcher was up, and MENU+
+ * START's hold while it is held. `pad` the joypad's file, -1 for none. How
+ * long until it has more to do, -1 for nothing */
+static int pc_poll(long now, int pad)
+{
+	if (PC.fd < 0) return -1;
+	if (!pc_held && pad >= 0 && pad == pc_pad) {
+		if (ioctl(pad, EVIOCGRAB, 1) == 0) {
+			pc_held = true;
+			zychord_init(&ZC);
+			fprintf(stderr, "portkeys: the joypad held again; the port reads its copy\n");
+		}
+	}
+	if (!pc_held) return -1;
+	if (zychord_due(&ZC, now)) pad_home();
+	return zychord_wait(&ZC, now);
+}
+
+/* The copy's file, for the port's rumble (pkcopy_ff), -1 for none */
+static int pc_poll_fd(void)
+{
+	return PC.fd;
+}
+
+static void pc_ff(void)
+{
+	pkcopy_ff(&PC);
+}
+
 /* Devices: the poll set's first n entries, and for each whether it has MENU
  * or the volume keys, whether the kernel's queue for it overflowed
  * (SYN_DROPPED) and what it sent since is still to be skipped, and whether
  * what is down on it must be queried after discarding this pass. */
-static struct pollfd fds[10];
+static struct pollfd fds[12];
 static bool has_menu[8], has_vol[8], dropped[8], resync[8];
 static int n;
 static pkkeys K;
@@ -4022,6 +4200,7 @@ static void drop_device(int i)
 	if (has_menu[i]) {
 		pkhot_resync(&HOT, 0);
 		vpad_pad_gone();
+		pc_pad_gone();
 	}
 	close(fds[i].fd);
 	n--;
@@ -4125,6 +4304,8 @@ static bool read_device(int i, pk_key *keys, int *nk, bool *unreliable, bool *pl
 				}
 				continue;
 			}
+			/* The joypad's every event on to the port's pad, as it came */
+			if (has_menu[i]) pc_event(ev[k].type, ev[k].code, ev[k].value);
 			/* A plug in or out: the other output's window, as the
 			 * launcher does (plat_audio_jack_poll) */
 			if (ev[k].type == EV_SW && ev[k].code == SW_HEADPHONE_INSERT) {
@@ -4169,6 +4350,7 @@ static void resync_devices(bool *plugged)
 				/* and SELECT's rule from what is down now (pkhot_resync) */
 				pkhot_resync(&HOT, pad_held(down));
 				vpad_resync();
+				pc_resync(fds[i].fd, down);
 			}
 		}
 		if (fds[i].fd == jack) *plugged = true;
@@ -4179,6 +4361,8 @@ static void resync_devices(bool *plugged)
 int main(int argc, char **argv)
 {
 	int i, clk_err = 0;
+	const char *pad_out = NULL;
+	char pad_path[300] = "";
 	DIR *d = opendir("/dev/input");
 	struct dirent *e;
 	/* The handheld's MENU and brightness key, by its table, and its
@@ -4192,7 +4376,15 @@ int main(int argc, char **argv)
 	plat_profile_boot();
 	pk_lit_h_mm = plat_profile()->screen.active_h_mm;
 
-	/* --follow PID first, from launch.sh for a program MP4 plays on over
+	/* --pad FIFO first, from launch.sh for a port it starts in a namespace
+	 * of its own (tools/portroot.c): a copy of the joypad for the port, and
+	 * its nodes written to the FIFO (pc_start) */
+	if (argc > 2 && !strcmp(argv[1], "--pad")) {
+		pad_out = argv[2];
+		argv += 2;
+		argc -= 2;
+	}
+	/* --follow PID next, from launch.sh for a program MP4 plays on over
 	 * (follow_hold) */
 	if (argc > 2 && !strcmp(argv[1], "--follow")) {
 		follow_pid = (pid_t)atoi(argv[2]);
@@ -4344,6 +4536,7 @@ int main(int argc, char **argv)
 		    (jack < 0 && HAS(sw, SW_HEADPHONE_INSERT))) {
 			if (jack < 0 && HAS(sw, SW_HEADPHONE_INSERT)) jack = fd;
 			has_menu[n] = menu_code >= 0 && HAS(keys, menu_code);
+			if (has_menu[n] && !pad_path[0]) snprintf(pad_path, sizeof pad_path, "%s", path);
 			has_vol[n] = HAS(keys, KEY_VOLUMEUP) || HAS(keys, KEY_VOLUMEDOWN);
 			fds[n].fd = fd;
 			fds[n++].events = POLLIN;
@@ -4352,6 +4545,9 @@ int main(int argc, char **argv)
 		}
 	}
 	if (d) closedir(d);
+	/* The port's pad, before anything else can read the joypad's first
+	 * presses: launch.sh starts the port once it has the line */
+	pc_start(pad_out, joypad_fd(), pad_path);
 	if (!n) return 1;
 	if (!event_clock_fallback(clk_err)) return 1;
 	/* The plug as the port starts: a plug in or out from here on is a
@@ -4362,7 +4558,7 @@ int main(int argc, char **argv)
 		static pk_key keys[PK_PASS_MAX];
 		pk_step s[2];
 		int wait = bar_tick(), rep = pkkeys_wait(&K, now_ms()), m, nk = 0;
-		int pi = -1, pw = -1, vi = -1;
+		int pi = -1, pw = -1, vi = -1, ci = -1;
 		bool plugged = false, unreliable = false;
 		int64_t cutoff;
 
@@ -4446,6 +4642,8 @@ int main(int argc, char **argv)
 		if (idle_c.seconds > 0 && (wait < 0 || wait > (int)IDLE_GAP_MS - 100)) wait = (int)IDLE_GAP_MS - 100;
 		/* The pad PICO-8 reads: chord.h's next turn, or the next look at it */
 		if (vpad_wait >= 0 && (wait < 0 || vpad_wait < wait)) wait = vpad_wait;
+		/* The port's pad: MENU+START's hold while the joypad is held */
+		if (pc_wait >= 0 && (wait < 0 || pc_wait < wait)) wait = pc_wait;
 		m = n;
 		/* The port's end, while its display is borrowed */
 		if (G.pidfd >= 0) {
@@ -4466,10 +4664,17 @@ int main(int argc, char **argv)
 			fds[m].fd = over_poll_fd();
 			fds[m++].events = POLLIN;
 		}
+		/* And the port's rumble on its pad (pc_ff) */
+		if (pc_poll_fd() >= 0) {
+			ci = m;
+			fds[m].fd = pc_poll_fd();
+			fds[m++].events = POLLIN;
+		}
 		if (poll(fds, (nfds_t)m, wait) < 0) continue;
 		if (pi >= 0 && (fds[pi].revents & (POLLIN | POLLHUP | POLLERR))) release(true);
 		if (pw >= 0 && fds[pw].revents) power_read();
 		if (vi >= 0 && fds[vi].revents) over_vblank();
+		if (ci >= 0 && fds[ci].revents) pc_ff();
 		power_due();
 		night_tick();
 
@@ -4541,6 +4746,9 @@ int main(int argc, char **argv)
 		 * the joypad held or let go of (vpad_poll); its next look bounds
 		 * the next poll's wait */
 		vpad_wait = vpad_poll(now_ms(), cutoff / 1000, joypad_fd(), ev_clock);
+		/* The port's pad: the joypad held again after the launcher was up
+		 * over the port, and MENU+START's hold while it is (pc_poll) */
+		pc_wait = pc_poll(now_ms(), joypad_fd());
 
 		if (plugged) plug_changed();
 

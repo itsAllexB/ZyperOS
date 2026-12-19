@@ -156,3 +156,49 @@ bool portroot_has_overlay(const char *filesystems)
 	}
 	return false;
 }
+
+/* A node's path in a pair: /dev/input/ and a name of letters and digits */
+static bool pad_node(const char *p, size_t len)
+{
+	const size_t dir = strlen(PORTROOT_PAD_DIR);
+
+	if (len <= dir || strncmp(p, PORTROOT_PAD_DIR, dir) != 0) return false;
+	for (size_t i = dir; i < len; i++)
+		if (!((p[i] >= 'a' && p[i] <= 'z') || (p[i] >= '0' && p[i] <= '9'))) return false;
+	return true;
+}
+
+int portroot_pad(const char *spec, int (*fn)(const char *real, const char *copy, void *ctx), void *ctx)
+{
+	char real[PORTROOT_PAD_MAX][64], copy[PORTROOT_PAD_MAX][64];
+	const char *p = spec;
+	int n = 0;
+
+	/* Every pair read and found good first: none bound from text that is
+	 * wrong further on */
+	while (p && *p) {
+		const char *end, *eq;
+		size_t a, b;
+
+		while (*p == ' ') p++;
+		if (!*p) break;
+		end = strchr(p, ' ');
+		if (!end) end = p + strlen(p);
+		eq = memchr(p, '=', (size_t)(end - p));
+		if (!eq || n == PORTROOT_PAD_MAX) return PORTROOT_BADLINE;
+		a = (size_t)(eq - p);
+		b = (size_t)(end - eq - 1);
+		if (!pad_node(p, a) || !pad_node(eq + 1, b) || a >= sizeof real[0] || b >= sizeof copy[0] ||
+		    (a == b && !strncmp(p, eq + 1, a)))
+			return PORTROOT_BADLINE;
+		memcpy(real[n], p, a);
+		real[n][a] = '\0';
+		memcpy(copy[n], eq + 1, b);
+		copy[n][b] = '\0';
+		n++;
+		p = end;
+	}
+	for (int i = 0; i < n; i++)
+		if (fn(real[i], copy[i], ctx) != 0) return PORTROOT_STOPPED;
+	return n;
+}

@@ -3,6 +3,7 @@
  * different devices, the LEDs, the codec, the panel backlight, the battery,
  * and where things live on its card. Everything here is what makes a Brick a
  * Brick; the rest of ZyperOS reaches it through platform.h and device.h. */
+#include "portpad.h"
 #include "gadget.h"
 #include "charging.h"
 #include "charging_rule.h"
@@ -716,6 +717,13 @@ static void input_scan(void)
 
 		snprintf(path, sizeof path, "/dev/input/event%d", i);
 		if ((fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)) < 0) continue;
+		/* Not the port's pad, portkeys's copy of the joypad (src/portpad.h),
+		 * there while the in-game menu over a port runs: the joypad is
+		 * the menu's then */
+		if (portpad_is_copy(fd)) {
+			close(fd);
+			continue;
+		}
 		memset(keys, 0, sizeof keys);
 		memset(sw, 0, sizeof sw);
 		ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys);

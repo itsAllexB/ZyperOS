@@ -56,6 +56,23 @@ static int note(const char *point, void *ctx)
 	return g->stop_at && g->n == g->stop_at;
 }
 
+struct pads {
+	char real[8][64], copy[8][64];
+	int n, stop_at;
+};
+
+static int pad_note(const char *real, const char *copy, void *ctx)
+{
+	struct pads *g = ctx;
+
+	if (g->n < 8) {
+		snprintf(g->real[g->n], sizeof g->real[0], "%s", real);
+		snprintf(g->copy[g->n], sizeof g->copy[0], "%s", copy);
+	}
+	g->n++;
+	return g->stop_at && g->n == g->stop_at;
+}
+
 int main(void)
 {
 	static const char *const want[] = {
@@ -109,6 +126,54 @@ int main(void)
 	      "a list without it, as 1.1.2's kernels have");
 	check(!portroot_has_overlay("nodev\toverlayfs\nnodev\tmyoverlay\n"),
 	      "a name that only starts or ends like it");
+
+
+	printf("the port's pad (launch.sh's ZYPEROS_PORT_PAD, portkeys's copy of the joypad)\n");
+	{
+		struct pads got;
+		int r;
+
+		memset(&got, 0, sizeof got);
+		r = portroot_pad("/dev/input/event3=/dev/input/event5 /dev/input/js0=/dev/input/js1", pad_note, &got);
+		check(r == 2 && got.n == 2 && !strcmp(got.real[0], "/dev/input/event3") &&
+		      !strcmp(got.copy[0], "/dev/input/event5") && !strcmp(got.real[1], "/dev/input/js0") &&
+		      !strcmp(got.copy[1], "/dev/input/js1"),
+		      "the R36S's: the joypad's event3 and js0, the copy's event5 and js1, in order");
+		memset(&got, 0, sizeof got);
+		check(portroot_pad("/dev/input/event2=/dev/input/event4", pad_note, &got) == 1 && got.n == 1,
+		      "an event node alone, where the copy has no jsN");
+		memset(&got, 0, sizeof got);
+		check(portroot_pad("", pad_note, &got) == 0 && portroot_pad(NULL, pad_note, &got) == 0 &&
+		      portroot_pad("   ", pad_note, &got) == 0 && got.n == 0,
+		      "none: nothing bound (portkeys made no copy)");
+		static const char *const BAD[] = {
+			"/dev/input/event3",                                   /* no copy */
+			"/dev/input/event3=/dev/null",                         /* not under /dev/input */
+			"/dev/input/event3=/dev/input/../sda",                 /* out of it */
+			"/etc/passwd=/dev/input/event5",
+			"/dev/input/event3=/dev/input/event3",                 /* itself */
+			"/dev/input/event3=/dev/input/event5 /dev/input/js0", /* the second pair broken */
+			"/dev/input/Event3=/dev/input/event5",
+			"/dev/input/e1=/dev/input/e2 /dev/input/e3=/dev/input/e4 /dev/input/e5=/dev/input/e6 "
+			"/dev/input/e7=/dev/input/e8 /dev/input/e9=/dev/input/e10",  /* more than 4 */
+			NULL
+		};
+		int bad_ok = 1;
+
+		for (int i = 0; BAD[i]; i++) {
+			memset(&got, 0, sizeof got);
+			if (portroot_pad(BAD[i], pad_note, &got) != PORTROOT_BADLINE || got.n != 0) {
+				printf("       taken: \"%s\"\n", BAD[i]);
+				bad_ok = 0;
+			}
+		}
+		check(bad_ok, "text that is not such pairs binds nothing, not even its good first pair");
+		memset(&got, 0, sizeof got);
+		got.stop_at = 1;
+		check(portroot_pad("/dev/input/event3=/dev/input/event5 /dev/input/js0=/dev/input/js1", pad_note, &got) ==
+		              PORTROOT_STOPPED && got.n == 1,
+		      "a bind that fails stops it there");
+	}
 
 	printf("portroot: %d failed\n", fails);
 	return fails != 0;

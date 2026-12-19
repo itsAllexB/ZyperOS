@@ -123,6 +123,34 @@ else
 			printf '%s\n' "$missing" | sed 's/^/       /'
 		fi
 		grep -q '^/ overlay ' "$T/in" && ok "and / is the overlay alone" || bad "/ in there is not the overlay"
+		# The port's pad: two stand-in nodes, the joypad's and portkeys's
+		# copy (numbers no handheld uses, so no real device is touched);
+		# in there the copy's is at the joypad's place and the copy's own
+		# is /dev/null; out here both are as they were
+		$AS mkdir -p /dev/input
+		R=/dev/input/event90 C=/dev/input/event91
+		if $AS mknod $R c 13 250 2> /dev/null && $AS mknod $C c 13 251 2> /dev/null; then
+			null=$(stat -c %t:%T /dev/null)
+			# shellcheck disable=SC2016
+			$AS env ZYPEROS_PORT_PAD="$R=$C" sh -c 'cd "$1" && exec "$2" sh -c "stat -c %t:%T $3 $4 > \"\$0/pad\"; echo \"\${ZYPEROS_PORT_PAD-unset}\" > \"\$0/padenv\"" "$1"' \
+				check "$T" "$PWD/build-native/portroot" $R $C > "$T/pad.log" 2>&1
+			set -- $(cat "$T/pad" 2> /dev/null)
+			[ "${1:-}" = d:fb ] && ok "the port reads the copy at the joypad's node" ||
+				bad "the joypad's node in there is ${1:-none}, not the copy's (d:fb): $(cat "$T/pad.log")"
+			[ "${2:-}" = "$null" ] && ok "and the copy's own node is /dev/null there: one pad, not two" ||
+				bad "the copy's own node in there is ${2:-none}, not /dev/null's $null"
+			[ "$(stat -c %t:%T $R)" = d:fa ] && [ "$(stat -c %t:%T $C)" = d:fb ] &&
+				ok "out here the two nodes are as they were" ||
+				bad "the nodes changed out here: $(stat -c %t:%T $R $C | tr '\n' ' ')"
+			[ "$(cat "$T/padenv" 2> /dev/null)" = unset ] && ok "the port is not given the variable" ||
+				bad "the port has ZYPEROS_PORT_PAD: $(cat "$T/padenv" 2> /dev/null)"
+			$AS env ZYPEROS_PORT_PAD="$R=/dev/null" "$PWD/build-native/portroot" true > "$T/padbad.log" 2>&1 &&
+				bad "a pair that is not two nodes of /dev/input started the port" ||
+				ok "a pair that is not two nodes of /dev/input does not start the port"
+		else
+			echo "  skipped: no nodes can be made in /dev/input here"
+		fi
+		$AS rm -f $R $C
 		$AS rm -rf "$T"
 	fi
 fi

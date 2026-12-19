@@ -40,6 +40,7 @@
  * reference now that #624 is on main: the key table here is the unit's device
  * tree's, not pressed under ZyperOS yet. docs/devices/rg35xxsp.md, "For a tester
  * with an RG35XX SP", says how. */
+#include "portpad.h"
 #include "rg35xxsp_levels.h"
 #include "rg35xxsp_usb.h"
 /* The board's cable facts and this device's plat_cable_link, in their own
@@ -822,6 +823,13 @@ static void input_scan(void)
 
 		snprintf(path, sizeof path, "/dev/input/event%d", i);
 		if ((fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)) < 0) continue;
+		/* Not the port's pad, portkeys's copy of the joypad (src/portpad.h),
+		 * there while the in-game menu over a port runs: the joypad is
+		 * the menu's then */
+		if (portpad_is_copy(fd)) {
+			close(fd);
+			continue;
+		}
 		memset(keys, 0, sizeof keys);
 		memset(sw, 0, sizeof sw);
 		ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys);

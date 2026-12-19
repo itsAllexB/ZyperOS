@@ -567,7 +567,7 @@ run_port() {
 	# It steps ZyperOS's own levels, saved in its database, and shows the bar
 	# over the port, in the theme the Appearance setting there makes; the
 	# library database holds the time zone Auto's hour is read in
-	local keys= still= turn= m sout= slater= disp=$4 root=
+	local keys= still= turn= m sout= slater= disp=$4 root= pad= padfifo=
 	[ -x "$PORT_ROOT" ] && root=$PORT_ROOT
 	# No start again asked for yet (port_quit): a file left from before is
 	# none
@@ -617,17 +617,37 @@ run_port() {
 	# stopping the program and starting the launcher for the menu alone
 	# (--menu: the launcher, the tag and the game; src/portmenu.h). A port's
 	# game is its script, which its Controls pages are read beside
+	#
+	# The port's pad: a port may take the joypad for itself (GTA San
+	# Andreas's does), and then MENU and MENU+START are its alone. So where
+	# the port has a namespace of its own (PORT_ROOT), portkeys holds the
+	# joypad and gives the port a copy of it (tools/pkcopy.h), whose nodes it
+	# writes to a FIFO here: "REAL=COPY" pairs, or an empty line for none.
+	# The port starts once the line is read, with it in PORTPAD_ENV, and
+	# portroot puts the copy at the joypad's node in the port's namespace
+	# (src/portpad.h). A portkeys that writes nothing in 3 s gives no copy,
+	# and the port reads the joypad as before.
 	if [ "$HAS_PORTKEYS" = 1 ] && [ -x "$ZYPEROS_DIR/portkeys" ]; then
+		if [ -n "$root" ]; then
+			padfifo=/tmp/zyperos_port_pad
+			{ rm -f "$padfifo" && mkfifo -m 600 "$padfifo" && exec 4<> "$padfifo"; } 2> /dev/null ||
+				padfifo=
+		fi
 		if [ -n "$3" ]; then
-			"$ZYPEROS_DIR/portkeys" ${follow:+--follow "$follow"} \
+			"$ZYPEROS_DIR/portkeys" ${padfifo:+--pad "$padfifo"} ${follow:+--follow "$follow"} \
 				--menu "$ZYPEROS_DIR/zyperos.elf" "$3" "${2:-$1}" \
 				"$USERDATA_PATH/zyperos.db" \
-				"$SHARED_USERDATA_PATH/.zyperos/library.db" 2>> "$LOG" &
+				"$SHARED_USERDATA_PATH/.zyperos/library.db" 2>> "$LOG" 4<&- &
 		else
-			"$ZYPEROS_DIR/portkeys" "$USERDATA_PATH/zyperos.db" \
-				"$SHARED_USERDATA_PATH/.zyperos/library.db" 2>> "$LOG" &
+			"$ZYPEROS_DIR/portkeys" ${padfifo:+--pad "$padfifo"} "$USERDATA_PATH/zyperos.db" \
+				"$SHARED_USERDATA_PATH/.zyperos/library.db" 2>> "$LOG" 4<&- &
 		fi
 		keys=$!
+		if [ -n "$padfifo" ]; then
+			read -t 3 -r pad <&4 || echo "port: portkeys said nothing of the port's pad; the port reads the joypad" >> "$LOG"
+			exec 4<&-
+			rm -f "$padfifo"
+		fi
 	fi
 	# The Pixel 2's panel is a 480x640 portrait one mounted turned. ZyperOS
 	# and Diatom turn their own pictures; for anything else plastron's SDL2
@@ -692,7 +712,8 @@ run_port() {
 		  if [ -n "$eqcfg" ]; then
 			export ALSA_CONFIG_PATH=${ALSA_CONFIG_PATH:-/usr/share/alsa/alsa.conf}:$eqcfg
 		  fi &&
-		  ZYPEROS_DISPLAY=$disp SDL_RENDER_DRIVER=opengles2 exec setsid $root /bin/bash "$1" ${2:+"$2"} ) >> "$LOG" 2>&1 &
+		  ZYPEROS_PORT_PAD=$pad ZYPEROS_DISPLAY=$disp SDL_RENDER_DRIVER=opengles2 \
+			exec setsid $root /bin/bash "$1" ${2:+"$2"} ) >> "$LOG" 2>&1 &
 		PORT_PID=$!
 		# A USR1 (POWER) or USR2 (Quit) ends the wait early, with 128 and
 		# the signal, and its trap ends the port: waited for again, as the

@@ -50,4 +50,17 @@ int portroot_children(const char *mountinfo, int parent,
 /* Whether /proc/filesystems' text names overlayfs ("nodev\toverlay") */
 bool portroot_has_overlay(const char *filesystems);
 
+/* The port's pad (src/portpad.h, tools/pkcopy.h): launch.sh's PORTPAD_ENV,
+ * pairs "REAL=COPY" separated by spaces, each the joypad's node and
+ * portkeys's copy of it, both under /dev/input/ and of letters and digits
+ * there. In the port's namespace the copy's node is bound where the
+ * joypad's is, so the port reads the copy at the joypad's place, and
+ * /dev/null over the copy's own, so it finds one pad, not two. Each pair to
+ * fn, which returns 0 to go on. How many; PORTROOT_BADLINE for text that is
+ * not such pairs (and fn called for none of them), PORTROOT_STOPPED where
+ * fn stopped it. NULL or "" is none. */
+#define PORTROOT_PAD_DIR "/dev/input/"
+#define PORTROOT_PAD_MAX 4
+int portroot_pad(const char *spec, int (*fn)(const char *real, const char *copy, void *ctx), void *ctx);
+
 #endif
