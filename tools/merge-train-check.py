@@ -36,6 +36,9 @@ GitHub, no network):
   no PR fails alone, leaves out nothing
 - fail fast: a make check that failed on the Mac ends the gate there, the
   Linux half not started and said not run
+- the merge lock: a second merger waits while the first holds it, saying
+  who holds it, and goes on once it is let go; a run that dies holding it
+  frees it at once
 
 make check-mergetrain.
 """
@@ -297,6 +300,44 @@ def fail_fast(tmp):
           f'fail fast: the report says the Linux half was not run ({parts[-1][0]!r})')
 
 
+def merge_lock(tmp):
+    import contextlib
+    import io
+    import time
+    old = mt.MERGE_LOCK, mt.SAY_EVERY, mt.POLL
+    mt.MERGE_LOCK, mt.SAY_EVERY, mt.POLL = tmp / 'merge.lock', 0.1, 0.05
+    hold = ('import fcntl, sys, time\n'
+            'f = open(sys.argv[1], "a+")\n'
+            'fcntl.flock(f, fcntl.LOCK_EX)\n'
+            'f.seek(0); f.truncate(); f.write("the train of #7 since now\\n"); f.flush()\n'
+            'sys.stdout.write("held\\n"); sys.stdout.flush()\n'
+            'time.sleep(float(sys.argv[2]))\n')
+    try:
+        child = subprocess.Popen([sys.executable, '-c', hold, str(mt.MERGE_LOCK), '1.0'], stdout=subprocess.PIPE, text=True)
+        child.stdout.readline()
+        out = io.StringIO()
+        t0 = time.time()
+        with contextlib.redirect_stdout(out):
+            with mt.merge_lock('a docs merge of #9'):
+                took = time.time() - t0
+                held = mt.MERGE_LOCK.read_text()
+        child.wait()
+        check(took >= 0.5, f'the merge lock: the second merger waited for the first ({took:.2f} s)')
+        check('the train of #7' in out.getvalue(), 'the merge lock: who holds it said while it waits')
+        check(held.startswith('a docs merge of #9'), f'the merge lock: its holder written in it ({held!r})')
+        child = subprocess.Popen([sys.executable, '-c', hold.replace('time.sleep(float(sys.argv[2]))', 'import os; os._exit(0)'),
+                                  str(mt.MERGE_LOCK), '0'], stdout=subprocess.PIPE, text=True)
+        child.stdout.readline()
+        child.wait()
+        t0 = time.time()
+        with contextlib.redirect_stdout(io.StringIO()):
+            with mt.merge_lock('after a crash'):
+                took = time.time() - t0
+        check(took < 1.0, f'the merge lock: a run that died holding it freed it at once ({took:.2f} s)')
+    finally:
+        mt.MERGE_LOCK, mt.SAY_EVERY, mt.POLL = old
+
+
 def bisect(tmp):
     d = tmp / 'bisect'
     d.mkdir()
@@ -338,11 +379,14 @@ def bisect(tmp):
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix='zyperos-mergetrain-'))
+    # never the real merge lock: a train that holds it would hold these up
+    mt.MERGE_LOCK = tmp / 'merge.lock'
     try:
         flakes(tmp)
         slot_wait(tmp)
         bisect(tmp)
         fail_fast(tmp)
+        merge_lock(tmp)
         d = repo(tmp)
         a = branch(d, 'alpha', adds('check-alpha', 'alpha\'s row', 'check-one:\n\t@true\n'))
         b = branch(d, 'beta', adds('check-beta', 'beta\'s row', 'check-two:\n\t@echo two\n'))

@@ -112,6 +112,8 @@ squash or a rebase), each PR's commits are in main and GitHub marks each PR
 merged. Needs git 2.38 or later and gh, and Docker for the Linux half.
 """
 import argparse
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -169,6 +171,9 @@ else:
 # Every check that failed a train, a line each (the flake register), and
 # how far back a second failure of the same check counts
 FAILURES = KEPT / "failures.tsv"
+# One merge to main at a time: a train's merges and a docs PR's (--docs)
+# take this lock, a file lock that dies with its process
+MERGE_LOCK = Path(os.environ["MERGE_LOCK_FILE"]) if os.environ.get("MERGE_LOCK_FILE") else KEPT.parent / "merge.lock"
 SEEN_DAYS = 14
 # The Docker half's own record of its checks' times (tools/check-run.py's
 # limits): a check in Ubuntu on this Mac's Docker takes longer than here
@@ -953,7 +958,46 @@ def update_commit(main, head, target, branch, differ, cwd=ROOT):
                "them (%s)." % (branch, ", ".join(differ)), cwd=cwd).stdout.strip()
 
 
+@contextlib.contextmanager
+def merge_lock(who):
+    """The merge lock, waited for (never refused), its holder written in it;
+    while it waits, who holds it said every SAY_EVERY s"""
+    MERGE_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    f = open(MERGE_LOCK, "a+")
+    try:
+        said = 0.0
+        while True:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.time() - said >= SAY_EVERY:
+                    f.seek(0)
+                    print("merge train: waiting for the merge lock (held by %s)"
+                          % (f.read().strip() or "a run that says nothing"), flush=True)
+                    said = time.time()
+                time.sleep(min(POLL, 1.0))
+        f.seek(0)
+        f.truncate()
+        f.write("%s since %s\n" % (who, time.strftime("%Y-%m-%d %H:%M:%S")))
+        f.flush()
+        yield
+    finally:
+        try:
+            f.seek(0)
+            f.truncate()
+        except OSError:
+            pass
+        f.close()
+
+
 def merge_on_github(prs, after, base_tree, repo):
+    """_merge_on_github under the merge lock"""
+    with merge_lock("the train of #%s" % ", #".join(str(pr["number"]) for pr in prs)):
+        return _merge_on_github(prs, after, base_tree, repo)
+
+
+def _merge_on_github(prs, after, base_tree, repo):
     """Each PR merged on GitHub in order, each landing its train tree on
     main. A PR whose own merge would land another tree (its lists needed
     joining, or the generated files writing again) gets a merge of main into
