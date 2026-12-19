@@ -39,6 +39,12 @@ GitHub, no network):
 - the merge lock: a second merger waits while the first holds it, saying
   who holds it, and goes on once it is let go; a run that dies holding it
   frees it at once
+- --docs: a PR that changes a file that is not docs (or renames one into
+  docs) is refused, the file named, nothing run and nothing merged; a docs
+  PR runs exactly its rows' checks and is merged once; main moving during
+  the checks runs them again on the new main; --dry-run merges nothing; a
+  check whose tool is missing (check-board with no Node 22) stops it,
+  saying what it needs
 
 make check-mergetrain.
 """
@@ -338,6 +344,143 @@ def merge_lock(tmp):
         mt.MERGE_LOCK, mt.SAY_EVERY, mt.POLL = old
 
 
+DOCS_LIST = ('README.md\tcheck-bgm-tracks\n'
+             'site/**\tcheck-blog\n'
+             'portal/**\tcheck-board node-check\n'
+             'docs/**\t-\n')
+STUB_MAKE = """import os, subprocess, sys
+here = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(here, 'made'), 'a') as f:
+    f.write(' '.join(sys.argv[1:]) + '\\n')
+move = os.path.join(here, 'move-main')
+if os.path.exists(move):
+    other = open(move).read().strip()
+    os.remove(move)
+    for args in (['commit', '-q', '--allow-empty', '-m', 'moved'], ['push', '-q', 'origin', 'HEAD:main']):
+        subprocess.run(['git', '-C', other] + args, check=True)
+"""
+
+
+def docs_world(tmp):
+    """An origin, the clone the train runs from and another clone, PRs as
+    refs/pull/N/head, a stub make that writes the targets it is given"""
+    origin, root, other, bin_ = tmp / 'origin.git', tmp / 'root', tmp / 'other', tmp / 'bin'
+    bin_.mkdir()
+    (bin_ / 'make.py').write_text(STUB_MAKE)
+    sh(tmp, 'git', 'init', '-q', '--bare', '-b', 'main', str(origin))
+    sh(tmp, 'git', 'clone', '-q', str(origin), str(root))
+    for d in (root,):
+        sh(d, 'git', 'config', 'user.name', 'train')
+        sh(d, 'git', 'config', 'user.email', 'train@localhost')
+    files = {'README.md': 'ZyperOS\n', 'src/a.c': 'int a = 1;\n', 'site/index.html': '<p>site</p>\n',
+             'portal/x.js': 'export const x = 1;\n', 'docs/guide.md': 'The guide.\n',
+             'tools/docs-lane.txt': DOCS_LIST}
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
+    sh(root, 'git', 'add', '-A')
+    sh(root, 'git', 'commit', '-qm', 'base')
+    sh(root, 'git', 'push', '-q', 'origin', 'main')
+    sh(tmp, 'git', 'clone', '-q', str(origin), str(other))
+    sh(other, 'git', 'config', 'user.name', 'other')
+    sh(other, 'git', 'config', 'user.email', 'other@localhost')
+    return origin, root, other, bin_
+
+
+def docs_pr(root, n, edits, moves=()):
+    """PR n: edits (path -> text) and moves (old, new) on main, pushed as
+    refs/pull/n/head; its head"""
+    sh(root, 'git', 'checkout', '-q', '-b', 'pr%d' % n, 'origin/main')
+    for old, new in moves:
+        (root / new).parent.mkdir(parents=True, exist_ok=True)
+        sh(root, 'git', 'mv', old, new)
+    for name, text in edits.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
+    sh(root, 'git', 'add', '-A')
+    sh(root, 'git', 'commit', '-qm', 'pr %d' % n)
+    sh(root, 'git', 'push', '-q', 'origin', 'HEAD:refs/pull/%d/head' % n)
+    head = sh(root, 'git', 'rev-parse', 'HEAD')
+    sh(root, 'git', 'checkout', '-q', '--detach', 'origin/main')
+    return head
+
+
+def docs_lane(tmp):
+    import contextlib
+    import io
+    origin, root, other, bin_ = docs_world(tmp)
+    heads, merged = {}, []
+
+    def gh_json(*args):
+        if args[:2] == ('pr', 'view'):
+            n = int(args[2])
+            return {'number': n, 'title': 'pr %d' % n, 'state': 'OPEN', 'isDraft': False, 'baseRefName': 'main',
+                    'headRefName': 'pr%d' % n, 'headRefOid': heads[n]}
+        raise AssertionError(args)
+
+    def gh_merge(n, head):
+        # as GitHub does: main gets the PR's head merged in
+        merged.append((n, head))
+        sh(other, 'git', 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main',
+           '+refs/pull/%d/head:refs/pr' % n)
+        sh(other, 'git', 'checkout', '-q', '-B', 'main', 'origin/main')
+        sh(other, 'git', 'merge', '-q', '--no-ff', '--no-edit', 'refs/pr')
+        sh(other, 'git', 'push', '-q', 'origin', 'main')
+        return True, ''
+
+    def made():
+        f = bin_ / 'made'
+        out = f.read_text().splitlines() if f.exists() else []
+        f.unlink(missing_ok=True)
+        return out
+
+    def run(n, dry_run=False):
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                mt.docs_merge(n, dry_run)
+            return None, out.getvalue()
+        except mt.Stop as e:
+            return str(e), out.getvalue()
+
+    old = mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE, mt.NODES
+    mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE = root, gh_json, gh_merge, [sys.executable, str(bin_ / 'make.py')]
+    try:
+        heads[8] = docs_pr(root, 8, {'README.md': 'ZyperOS!\n', 'src/a.c': 'int a = 2;\n'})
+        err, _ = run(8)
+        check(err is not None and 'src/a.c' in err and 'README.md' not in err,
+              f'--docs: a PR with a file that is not docs is refused, the file named ({err})')
+        check(made() == [] and merged == [], '--docs: and nothing run, nothing merged')
+        heads[9] = docs_pr(root, 9, {}, moves=[('src/a.c', 'site/a.c')])
+        err, _ = run(9)
+        check(err is not None and 'src/a.c' in err, f'--docs: a file renamed out of src/ into site/ is refused ({err})')
+        heads[7] = docs_pr(root, 7, {'README.md': 'ZyperOS, the README\n'})
+        err, said = run(7)
+        check(err is None, f'--docs: a README PR goes through ({err})')
+        check(made() == ['check-bgm-tracks'], '--docs: make ran exactly its row\'s check')
+        check(merged == [(7, heads[7])], f'--docs: and the PR merged once, at its head ({merged})')
+        check('check-bgm-tracks' in said, '--docs: it says which checks ran')
+        merged.clear()
+        heads[11] = docs_pr(root, 11, {'site/index.html': '<p>the site</p>\n'})
+        (bin_ / 'move-main').write_text(str(other))
+        err, said = run(11)
+        check(err is None and made() == ['check-blog', 'check-blog'],
+              f'--docs: main moved during the checks: they ran again on the new main ({err})')
+        check(merged == [(11, heads[11])], f'--docs: and the PR merged once ({merged})')
+        merged.clear()
+        heads[12] = docs_pr(root, 12, {'site/about.html': '<p>about</p>\n'})
+        err, said = run(12, dry_run=True)
+        check(err is None and made() == ['check-blog'] and merged == [],
+              f'--docs --dry-run: the checks ran, nothing merged ({err}, {merged})')
+        heads[10] = docs_pr(root, 10, {'portal/x.js': 'export const x = 2;\n'})
+        mt.NODES = [str(tmp / 'no-node-here')]
+        err, _ = run(10)
+        check(err is not None and 'needs Node' in err and made() == [] and merged == [],
+              f'--docs: check-board with no Node 22 stops it, saying what it needs ({err})')
+    finally:
+        mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE, mt.NODES = old
+
+
 def bisect(tmp):
     d = tmp / 'bisect'
     d.mkdir()
@@ -387,6 +530,7 @@ def main():
         bisect(tmp)
         fail_fast(tmp)
         merge_lock(tmp)
+        docs_lane(tmp)
         d = repo(tmp)
         a = branch(d, 'alpha', adds('check-alpha', 'alpha\'s row', 'check-one:\n\t@true\n'))
         b = branch(d, 'beta', adds('check-beta', 'beta\'s row', 'check-two:\n\t@echo two\n'))
