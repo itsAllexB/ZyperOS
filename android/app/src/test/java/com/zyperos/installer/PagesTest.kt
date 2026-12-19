@@ -134,6 +134,21 @@ class PagesTest {
     }
 
     @Test
+    fun theReviewsReadOfTheSameCardKeepsWhatThePlayerChose() {
+        // A card with ZyperOS for this handheld: Update by default, Erase and install chosen
+        val erase = at(Step.REVIEW).copy(action = Action.FRESH)
+        assertEquals(Action.FRESH, pages.cardRead(erase, "r1", pixel2Card, null).action)
+        assertEquals(Action.UPDATE, pages.cardRead(at(Step.REVIEW), "r1", pixel2Card, null).action)
+        // Another card in the reader: what to do is chosen again for it
+        assertEquals(Action.UPDATE, pages.cardRead(erase, "r1", pixel2Card.copy(size = 63_864_569_856), null).action)
+        assertNull(pages.cardRead(erase, "r1", blank, null).action)
+        // A card's first read gives the default
+        val unread = at(Step.CARD, r = reader(card = null, allowed = true))
+        assertNull(unread.action)
+        assertEquals(Action.UPDATE, pages.cardRead(unread, "r1", pixel2Card, null).action)
+    }
+
+    @Test
     fun theHomesSystemsAndThePlan() {
         val s = at(Step.SYSTEMS).copy(action = Action.FRESH)
         val all = pages.systemsFor("pixel2")

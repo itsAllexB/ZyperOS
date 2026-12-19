@@ -157,12 +157,7 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 null to CardReaders.why(e)
             }
-            set { s ->
-                val t = s.copy(readers = s.readers.map {
-                    if (it.key == key) it.copy(reading = false, card = card, error = error) else it
-                })
-                if (t.cardKey == key) pages.cardChanged(t) else t
-            }
+            set { s -> pages.cardRead(s, key, card, error) }
         }
     }
 

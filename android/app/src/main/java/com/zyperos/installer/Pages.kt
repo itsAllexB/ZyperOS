@@ -399,6 +399,20 @@ class Pages(val data: InstallerData) {
         return t.copy(action = defaultAction(t, r))
     }
 
+    /**
+     * A reader's card read ([card], or why not): what is on it now. For the card chosen, its
+     * handheld and what to do are chosen again only when it is another card than the one read
+     * before (its "key size", as the review's box): the review's read of the same card keeps what
+     * the player chose, Erase and install too, as the desktop's refresh() keeps it for the same card
+     */
+    fun cardRead(s: UiState, key: String, card: CardInfo?, error: Words?): UiState {
+        val before = s.readers.firstOrNull { it.key == key }
+        val t = s.copy(readers = s.readers.map { if (it.key == key) it.copy(reading = false, card = card, error = error) else it })
+        if (t.cardKey != key) return t
+        val same = before?.card != null && eraseKey(before) == eraseKey(selected(t))
+        return if (same) t else cardChanged(t)
+    }
+
     /** The readers plugged in now: up to the Card step the only one is chosen; past it, the one chosen stays */
     fun readersChanged(s: UiState, readers: List<Reader>): UiState {
         val before = s.cardKey
