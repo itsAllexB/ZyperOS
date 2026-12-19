@@ -44,7 +44,8 @@ GitHub, no network):
   PR runs exactly its rows' checks and is merged once; main moving during
   the checks runs them again on the new main; --dry-run merges nothing; a
   check whose tool is missing (check-board with no Node 22) stops it,
-  saying what it needs
+  saying what it needs; the checks come from the train's own list, not the
+  scratch tree's (main may not have it, or have another)
 
 make check-mergetrain.
 """
@@ -472,6 +473,14 @@ def docs_lane(tmp):
         err, said = run(12, dry_run=True)
         check(err is None and made() == ['check-blog'] and merged == [],
               f'--docs --dry-run: the checks ran, nothing merged ({err}, {merged})')
+        bare = tmp / 'bare-tree'
+        bare.mkdir()
+        try:
+            ok, lines = mt.lane_checks(bare, ['README.md'], tmp / 'bare.log')
+            check(ok and made() == ['check-bgm-tracks'],
+                  f"--docs: the checks come from the train's list, the tree having none ({lines})")
+        except (OSError, mt.Stop) as e:
+            check(False, f"--docs: the checks come from the train's list, the tree having none ({e!r})")
         heads[10] = docs_pr(root, 10, {'portal/x.js': 'export const x = 2;\n'})
         mt.NODES = [str(tmp / 'no-node-here')]
         err, _ = run(10)

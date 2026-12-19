@@ -1109,12 +1109,14 @@ def chrome():
 
 
 def lane_checks(tree, files, log):
-    """The checks the docs lane's list names for files, run in tree: make
+    """The checks the docs lane's list (this checkout's) names for files, run in tree: make
     with its rows' checks (portal's packages installed first for the
     Board's), node --check and py_compile on the changed files of each
     kind. A check whose tool is missing stops it first, saying how to get
     the tool. (ok, lines for the report)"""
-    checks = docs_lane.checks_for(files, tree / "tools" / "docs-lane.txt")
+    # the list of the checkout the train runs from, as docs_merge's refusal
+    # reads it: the scratch tree's main may have none, or another
+    checks = docs_lane.checks_for(files, ROOT / "tools" / "docs-lane.txt")
     env = dict(os.environ)
     node = None
     for c in checks:
