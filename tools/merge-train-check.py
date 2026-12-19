@@ -53,6 +53,13 @@ GitHub, no network):
   lands, main ending with the PR and the docs, the docs' checks run once;
   by a firmware file, it stops (it moved; run again); by docs that
   conflict with the train, it stops naming the file
+- the halves at once (--halves-together): make check failing first stops
+  the Linux half, whose part says "cut short: make check failed"; the
+  Linux half failing first kills make check's process group, its part
+  "cut short: the Linux half failed"; both passing take about the longer
+  half, not the sum; make check gets CHECK_JOBS less the Linux half's CPUs
+  (1 at least); tools/train-times.py gives each group's median wall time
+  over its last passing trains, old records counted by their parts' sum
 
 make check-mergetrain.
 """
@@ -60,6 +67,7 @@ import importlib.util
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -292,7 +300,7 @@ def fail_fast(tmp):
     saved = {k: getattr(mt, k) for k in ('take_slot', 'give_slot', 'gblink_core', 'run_group', 'linux_half',
                                          'shutil', 'subprocess')}
 
-    def run_group(cmd, cwd, log):
+    def run_group(cmd, cwd, log, **kw):
         Path(log).write_text('')
         return 0 if 'preflight' in cmd else 1
 
@@ -643,6 +651,86 @@ def train_moved(tmp):
         mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE = old
 
 
+def halves(tmp):
+    import contextlib
+    import io
+    import threading
+    import time
+    ev = threading.Event()
+
+    def mac_fails():
+        time.sleep(0.1)
+        return [('make check (macOS)', False, 0.1, None)]
+
+    def linux_waits():
+        t0 = time.time()
+        ev.wait(3)
+        return [('linux-build in Ubuntu 24.04', False, time.time() - t0, None)]
+
+    t0 = time.time()
+    with contextlib.redirect_stdout(io.StringIO()):
+        mac, linux = mt.both_halves(mac_fails, linux_waits, lambda: None, ev.set)
+    took = time.time() - t0
+    check(not mac[0][1] and len(linux) == 1 and not linux[0][1] and 'cut short: make check failed' in linux[0][0]
+          and took < 1.5, f'halves: make check failing first stops the Linux half, "cut short" ({linux}, {took:.2f} s)')
+    holder = {}
+
+    def mac_runs():
+        rc = mt.run_group(['sleep', '30'], tmp, tmp / 'mac.log', on_start=lambda p: holder.update(p=p))
+        return [('make check (macOS)', rc == 0, 0.0, None)]
+
+    def linux_fails():
+        time.sleep(0.2)
+        return [('linux-build in Ubuntu 24.04', False, 0.2, None)]
+
+    def stop_mac():
+        os.killpg(holder['p'].pid, signal.SIGTERM)
+
+    t0 = time.time()
+    with contextlib.redirect_stdout(io.StringIO()):
+        mac, linux = mt.both_halves(mac_runs, linux_fails, stop_mac, lambda: None)
+    took = time.time() - t0
+    check(len(mac) == 1 and not mac[0][1] and 'cut short: the Linux half failed' in mac[0][0] and took < 8,
+          f"halves: the Linux half failing first kills make check's group, \"cut short\" ({mac}, {took:.2f} s)")
+
+    def ok_after(what, s):
+        def run():
+            time.sleep(s)
+            return [(what, True, s, None)]
+        return run
+
+    t0 = time.time()
+    with contextlib.redirect_stdout(io.StringIO()):
+        mac, linux = mt.both_halves(ok_after('make check (macOS)', 0.4), ok_after('linux-build', 0.5),
+                                    lambda: None, lambda: None)
+    took = time.time() - t0
+    check(mac[0][1] and linux[0][1] and took < 0.8,
+          f'halves: both passing take about the longer half, not the sum ({took:.2f} s)')
+    check(mt.mac_jobs('16', 6) == '10' and mt.mac_jobs('4', 6) == '1' and
+          mt.mac_jobs(None, 6) == str(max(1, (os.cpu_count() or 1) - 6)),
+          'halves: make check gets CHECK_JOBS less the Linux half\'s CPUs, 1 at least')
+    spec = importlib.util.spec_from_file_location('train_times', ROOT / 'tools' / 'train-times.py')
+    tt = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tt)
+    kept = tmp / 'train-times'
+    kept.mkdir()
+    import json
+    recs = [('a', 'pass', None, [100, 200], None), ('b', 'pass', None, [100, 300], None),
+            ('c', 'FAIL', None, [50], None), ('d', 'pass', True, [400, 300], 450),
+            ('e', 'pass', True, [400, 300], 350)]
+    for k, (name, verdict, together, ss, wall) in enumerate(recs):
+        rec = {'name': name, 'verdict': verdict, 'when': '2026-12-%02d 10:00' % (k + 1),
+               'parts': [{'what': 'x', 'ok': True, 's': x} for x in ss]}
+        if together is not None:
+            rec['halves_together'] = together
+        if wall is not None:
+            rec['wall'] = wall
+        (kept / ('%s.json' % name)).write_text(json.dumps(rec))
+    got = tt.medians(kept, 10)
+    check(got == {False: (350.0, 2), True: (400.0, 2)},
+          f'train-times: the median wall per group, passing trains only, old ones by their sum ({got})')
+
+
 def bisect(tmp):
     d = tmp / 'bisect'
     d.mkdir()
@@ -695,6 +783,7 @@ def main():
         docs_lane(tmp)
         (tmp / 'moved').mkdir()
         train_moved(tmp / 'moved')
+        halves(tmp)
         d = repo(tmp)
         a = branch(d, 'alpha', adds('check-alpha', 'alpha\'s row', 'check-one:\n\t@true\n'))
         b = branch(d, 'beta', adds('check-beta', 'beta\'s row', 'check-two:\n\t@echo two\n'))
