@@ -32,9 +32,9 @@ are 1368x768, the 16:9 canvas the launcher draws their 1280x720 screens with. Th
 page's device switch shows them in place of the Pixel 2's. The `desk-` shots are desk mode's own window (docs/building.md,
 "Work on the UI without a device"): the launcher drawn as the GKD Pixel 2 or
 the TrimUI Brick, on the sample card `tools/desk` makes, taken with
-`tools/desk shot FILE window` on a Retina display. The game in them is
+`tools/desk shot FILE window` on a Retina display (desk mode's `--headless` window draws the handheld at the wrong scale and cuts it off, so these need a real window). The game in them is
 `ZyperOS Test.nes`, ZyperOS's own NES test cartridge, and `desk-card` is the
-top of `desk-pixel2`, cut to 4:3 for the blog's index. The two `simulator` shots are the ZyperOS
+top of `desk-pixel2`, cut to 4:3 for the blog's index. `sync` is Sync's Devices page over the home (`tools/readme-shots.py sync`, the launcher's `--sync devices-up-to-date` fixture). The two `simulator` shots are the ZyperOS
 Simulator's drawn Pixel 2 (`simulator/simctl window-shot`) over a QEMU image
 of plastron (docs/qemu.md): the first start, and the home on the cable. The three `portal` shots are the
 File Transfer page (res/web) in headless Chrome, at a computer's 1280x800 and
