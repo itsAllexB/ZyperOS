@@ -471,9 +471,8 @@ video's (`src/r112`) scenes, order and room, framed for a wide screen: the
 room at the left, the words in a panel at the right, and the handhelds on two
 shelves for the opening, its first frame the poster. Two changes to its scene
 list: the Board takes the screensaver's place, before the finale (Report a Bug
-on the Brick, the Board's card on the laptop), and the small words (each
-line under a title, the handhelds' names, the credits) are in the launcher's
-own face, as `src/kit/README.md` asks. MP4's scene is a take of its own,
+on the Brick, the Board's card on the laptop), and every word is in the
+launcher's own face, the titles too (`src/kit/README.md` says why). MP4's scene is a take of its own,
 `sp-tourmedia`: albums of mine on the shelf (`VIDEO_ALBUMS` names their
 folders, outside the repository; only their names, their songs' names and the
 cover their files carry go on the card, never their sound), then the

@@ -45,3 +45,9 @@ style of the R36S and TrimUI launch videos (`src/r36s`, `src/trimui`).
   loaded as `ZyMenu`) for small words, and the real lockup for the name.
 - A thumbnail for a vertical video keeps every word in the middle 9:16 band
   (a YouTube Short shows only that).
+- 2026-12-19, the 1.1.2 tour (`src/tour-112`): every word in the launcher's own
+  face, the titles too. The pixel face draws B, C, 5 and Z close to G, O, S
+  and 2 ("Borders", "45 systems", "Zyper", "PICO-8" read wrong in it).
+- 2026-12-19: MP4 shows the Cassette and its tape styles (the other Player
+  Looks are less polished), with real albums on the shelf (`takes.py`'s
+  `sp-tourmedia`, `VIDEO_ALBUMS`).

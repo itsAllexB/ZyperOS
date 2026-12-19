@@ -26,8 +26,7 @@ export const AW = 600, AH = 450;
 export const PANEL = 1300, PCX = 650;
 /** The room's things stand OX art pixels further right than in the 4:5 room, so the wide frames keep the wall at the left */
 const OX = 40;
-export const PIX = '"Pixelify Sans", Lexend, sans-serif';
-/** The launcher's own face (res/fonts/menu.ttf), for the small words: the pixel face draws B, C, 2 and 5 close to G, O, 8 and S */
+/** The launcher's own face (res/fonts/menu.ttf), for every word (Tarik, 2026-12-19): the pixel face draws B, C, 2, 5 and Z close to G, O, 8, S and 2 */
 export const UI = '"ZyMenu", Lexend, sans-serif';
 /** The pixel face joins f and i into one glyph that reads as an A: a zero-width non-joiner keeps them apart */
 export const unjoin = (s: string) => s.replace(/f(?=[il])/g, "f\u200C");
@@ -500,11 +499,11 @@ export function drawWorld(c: Ctx, n: Now) {
 
 /* ---------- over the pictures: the screens' dissolve and glare, the words, the icons ---------- */
 /** Words that rise in, half a beat apart, in four held steps */
-export function words(c: Ctx, text: string, x: number, y: number, size: number, color: string, t0: number, t: number, max: number, weight = 700, shadow?: string, face = PIX) {
+export function words(c: Ctx, text: string, x: number, y: number, size: number, color: string, t0: number, t: number, max: number, weight = 700, shadow?: string, face = UI) {
   c.font = `${weight} ${size}px ${face}`;
   text = unjoin(text);
   c.textBaseline = "alphabetic";
-  const gap = size * 0.28, line = size * 1.1;
+  const gap = size * 0.28, line = size * 1.12;
   let cx = x, cy = y;
   text.split(" ").forEach((wd, i) => {
     const ww = c.measureText(wd).width;
@@ -513,14 +512,14 @@ export function words(c: Ctx, text: string, x: number, y: number, size: number, 
     if (k >= 0) {
       // each word rises into its place (from below, so a word that wraps never crosses the line above it)
       const dy = Math.round([0.3, 0.13, -0.05, 0][Math.min(3, Math.floor(k * 14))] * size);
-      if (shadow) { c.fillStyle = shadow; c.fillText(wd, cx + 5, cy + dy + 5); }
+      if (shadow) { c.fillStyle = shadow; c.fillText(wd, cx + 3, cy + dy + 3); }
       c.fillStyle = color; c.fillText(wd, cx, cy + dy);
     }
     cx += ww + gap;
   });
   return cy;
 }
-function measureLines(c: Ctx, text: string, size: number, max: number, weight = 700, face = PIX) {
+function measureLines(c: Ctx, text: string, size: number, max: number, weight = 700, face = UI) {
   c.font = `${weight} ${size}px ${face}`;
   text = unjoin(text);
   const gap = size * 0.28;
@@ -560,7 +559,7 @@ function bandIcon(c: Ctx, kind: NonNullable<SceneTU["icon"]>, b: number, t: numb
       c.fillStyle = full ? C.lime : "#3a3d3c"; c.fillRect(x, y, 24, 24);
       if (i === 5 && b >= 5.5 && b < 6.5) { c.fillStyle = C.lime; const k = Math.floor((b - 5.5) * 8); c.fillRect(x, y + 24 - k * 3, 24, k * 3); }
     }
-    if (b >= 5.5) { c.font = `700 26px ${PIX}`; c.fillStyle = C.grey; c.fillText("Undo", X - 36, Y + 52); }
+    if (b >= 5.5) { c.font = `700 26px ${UI}`; c.fillStyle = C.grey; c.fillText("Undo", X - 36, Y + 52); }
   } else if (kind === "trophy") {
     const s = pop(1);
     if (s > 0) q6(c, icon("trophy"), X, Y, 5, s);

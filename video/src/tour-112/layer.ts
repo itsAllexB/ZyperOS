@@ -11,7 +11,7 @@ import { Hand } from "../kit/hands";
 import { centred as centredKit, put as putKit, rowSlots, screenOf, shelf as shelfKit, wall as wallKit, WALL } from "../kit/shelves";
 import { C, clamp, Ctx } from "../r112/pixel";
 import { SceneR, SCENES_R, T112 } from "./timeline";
-import { drawBand, H, Now, PANEL, PIX, stepped, UI as UIF, unjoin, W } from "./world";
+import { drawBand, H, Now, PANEL, stepped, UI as UIF, unjoin, W } from "./world";
 
 export type Pic = { src: string; x: number; y: number; w: number; h: number };
 
@@ -85,7 +85,7 @@ export function drawLayerBack(c: Ctx, n: Now) {
 }
 
 /* ---------- the front: the names, the title, the band ---------- */
-const centred = (c: Ctx, text: string, x: number, y: number, size: number, color: string, weight = 700, face = PIX) =>
+const centred = (c: Ctx, text: string, x: number, y: number, size: number, color: string, weight = 700, face = UIF) =>
   centredKit(c, text, x, y, size, color, face, weight);
 
 export function drawLayerFront(c: Ctx, n: Now) {
@@ -97,7 +97,7 @@ export function drawLayerFront(c: Ctx, n: Now) {
     for (const s of lineup(sc, b)) if (s.show) centred(c, s.hand.name, s.cx, s.foot + 54, 30, s.lit ? C.lime : C.cream, 600, UIF);
     if (sc.id === "open") {
       // the poster: what it is, beside the lockup, standing from frame 0
-      c.font = `700 46px ${PIX}`;
+      c.font = `700 46px ${UIF}`;
       [["Free, open-source firmware", 98], ["for retro handhelds", 154]].forEach(([tx, y]) => {
         c.fillStyle = "#000"; c.fillText(unjoin(tx as string), 694, (y as number) + 4);
         c.fillStyle = C.lime; c.fillText(unjoin(tx as string), 690, y as number);
