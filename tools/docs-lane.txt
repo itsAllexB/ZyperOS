@@ -11,14 +11,16 @@ not	docs/porting.md
 not	docs/simulator.md
 not	docs/updates.md
 not	docs/design/**
-site/**	check-blog check-site-devices
+site/**	check-blog check-site-devices check-installer
 mk/site.sh	check-blog check-site-devices
 mk/site_header.py	check-blog check-site-devices py-compile
 mk/blog.py	check-blog py-compile
 mk/site_devices.py	check-site-devices py-compile
-res/readme/**	check-blog check-site-devices
+res/readme/**	check-blog check-site-devices check-installer
 # File Transfer's page shows it, and check-portal reads it
 not	res/readme/zyper-photo.jpg
+# the installers' icons are drawn from it (installer/tools/icons.sh)
+not	res/readme/icon.svg
 discord/**	node-check py-compile
 portal/**	check-board node-check
 # tools/designdef.py writes it, and make check-design compares it
@@ -45,6 +47,21 @@ allow	tools/build-r36s-model.py	renders the R36S from its README shots for the s
 allow	tools/build-rg35xxsp-model.py	renders the RG35XX SP from its README shots for the site
 allow	tools/build-rgb20s-model.py	renders the RGB20S from its README shots for the site
 allow	tools/build-smartpro-model.py	renders the Smart Pro from its README shots for the site
+# check-installer runs it (installer/tools/check-design.sh): the site's,
+# the README's and the installers' 3D rows name that check
+allow	installer/tools/site-3d.py	copies the site's 3D handhelds into the installers, or checks the copy
+# Name a docs/ of their own project, or of a scratch folder: not the repository's
+allow	diatom/tools/check-corefacts.py	reads diatom/docs/reference/core-facts.md (its ROOT is diatom/)
+allow	diatom/tools/check-rates.py	reads diatom/docs/reference/core-facts.md (its ROOT is diatom/)
+allow	diatom/tools/fetch-cores.sh	says diatom's docs/ in a note it prints
+allow	plastron/scripts/make-logo.py	writes plastron/docs/ (its HERE is plastron/scripts/)
+allow	plastron/buildroot/package/mesa3d-px2/mesa3d-px2.hash	Mesa's own docs/license.rst
+allow	plastron/buildroot/package/mesa3d-px2/mesa3d-px2.mk	Mesa's own docs/license.rst
+allow	installer/src-tauri/vendor/fatfs/Cargo.toml	the vendored crate's own README.md
+allow	installer/ui/vendor/three/package.json	the vendored package's own README.md and docs
+allow	res/system-art/original/groups/arcade.json	an image prompt's words ("video/audio ports")
+allow	tools/merge-train-check.py	makes a docs/ in a scratch repository of its own
+allow	tools/closedcheck-check.sh	makes a site/ in a scratch folder of its own ($T)
 # Name docs paths without reading them
 allow	tools/release.sh	lists docs/* among the changes that need no new image
 allow	tools/qemu-run.sh	names docs/qemu.md in what it prints

@@ -12,6 +12,16 @@
   docstring is not; the scripts a row's
   own check runs are not; a tool an "allow" line names is not; a file
   that is docs itself (the site's own build script) is not
+- readers anywhere in the repository's tracked files (a C file too), and
+  in every form a path takes: from the root, after ./ or ../, after a
+  root ($ROOT/, $(TOP)/, an f-string's {ROOT}/), as a quoted folder
+  ("site", ROOT / "site") or its parts ("res", "readme"); a big text
+  file and one that is not UTF-8 are read too; a binary file, a URL and
+  a folder of the same name under another (out/site/) are not readers;
+  nor are prose (Markdown, a README, NOTICE), a comment in any language
+  (#, //, <!-- -->), a patch (its paths are its project's), .gitignore, a
+  folder's name as a plain word ("site" in a C list, a dict's 'site' key)
+  and a folder that is no docs though its parent is (site/releases)
 - a row whose checks are "-" is docs that no check reads
 - a check the list names must be a make target the Makefile or mk/ has
 
@@ -19,6 +29,7 @@ make check-docs-lane.
 """
 import importlib.util
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 
@@ -67,6 +78,54 @@ def tree(tmp):
     return tmp / 'tools/docs-lane.txt'
 
 
+CASES = {
+    # file: (its bytes, a reader of site/** or res/readme/**)
+    'src/web.c': (b'f = fopen("site/data.json", "r");\n', True),
+    'tools/rel.sh': (b'cat ../site/x.html\n', True),
+    'mk/copy.sh': (b'cp "$ROOT/site/index.html" out/\n', True),
+    'mk/rules.mk': (b'x:\n\tcp $(TOP)/site/a.css out/\n', True),
+    'tools/join.py': (b'import os\nos.path.join(ROOT, "res", "readme", "x.png")\n', True),
+    'tools/root.py': (b'p = ROOT / "site" / name\n', True),
+    'tools/fstr.py': (b'p = f"{ROOT}/site/x.html"\n', True),
+    'tools/latin.sh': (b'# caf\xe9\ncp site/a.html out/\n', True),
+    'tools/big.sh': (b'# filler\n' * 400000 + b'cp site/b.html out/\n', True),
+    'tools/url.sh': (b'curl https://zyperos.com/site/x\ncp out/site/x dist/\necho "built the site"\n', False),
+    'tools/blob.bin': (b'\x00\x01site/a.html\x00', False),
+    'tools/folder.py': (b'import os\nD = os.path.join(ROOT, "res", "readme")\n', True),
+    'src/media.c': (b'static const char *T[] = { "thumbnail", "site" };\n', False),
+    'tools/key.py': (b"d = {'site': 1}\nprint(d['site'])\n", False),
+    'notes/ABOUT.md': (b'The page is site/index.html.\n', False),
+    'plastron/README': (b'It shows site/index.html.\n', False),
+    'plastron/x.flavor': (b'# made from site/a.html\nFLAVOR=1\n', False),
+    'icons/a.svg': (b'<!-- drawn from site/a.svg -->\n<svg/>\n', False),
+    'board/x.dts': (b'/*\n * The pins (site/a.html, "Pins").\n */\n#include "x.dtsi"\n/ { };\n', False),
+    'mk/patches/fix.patch': (b'+#include <site/x.h>\n', False),
+    '.gitignore': (b'site/out/\n', False),
+    'tools/release.py': (b'import os\np = os.path.join(ROOT, "site", "releases", f"{t}.md")\n', False),
+}
+
+
+def anywhere(tmp):
+    """Readers in every form, in a git repository of their own"""
+    lst = tmp / 'tools/docs-lane.txt'
+    files = dict(CASES)
+    files['tools/docs-lane.txt'] = (b'site/**\tcheck-site\nres/readme/**\tcheck-site\nnot\tsite/releases/**\n', None)
+    files['Makefile'] = (b'check-site:\n\t@python3 tools/site-check.py\n', None)
+    files['tools/site-check.py'] = (b'open("site/index.html")\n', None)
+    for name, (data, _) in files.items():
+        p = tmp / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+    subprocess.run(['git', 'init', '-q', str(tmp)], check=True)
+    subprocess.run(['git', '-C', str(tmp), 'add', '-A'], check=True)
+    (tmp / 'tools/untracked.sh').write_text('cp site/c.html out/\n')
+    got = dl.readers(lst, tmp)
+    found = {f for fs in got.values() for f in fs}
+    for name, (_, reader) in CASES.items():
+        check((name in found) == reader, '%s: %s (%s)' % (name, 'a reader' if reader else 'not a reader', got))
+    check('tools/untracked.sh' not in found, 'a file git does not track is not read')
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix='zyperos-docslane-') as t:
         tmp = Path(t)
@@ -95,6 +154,8 @@ def main():
         lst.write_text(lst.read_text() + 'video/**\tcheck-video\n')
         check(dl.missing_checks(lst, tmp) == ['check-video'],
               f'a check that is no make target is named ({dl.missing_checks(lst, tmp)})')
+    with tempfile.TemporaryDirectory(prefix='zyperos-docslane-') as t:
+        anywhere(Path(t))
     if fails:
         print(f'check-docs-lane: {len(fails)} FAILED')
         sys.exit(1)
