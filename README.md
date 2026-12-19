@@ -150,6 +150,7 @@ Each line has its details in [the guide](docs/guide.md).
 - **A home in pixel art:** Spotlight, Gallery or Grid, and each system's games as covers, a grid, a list or the **Video view** ([the shelf](docs/guide.md#the-shelf)).
 - **Collections, Favorites First, Search and Random Game,** and Recents with each game's last screen ([collections](docs/guide.md#collections)).
 - **Your folders as they are:** a second card for games, `.m3u` discs, and the `roms` folders of Knulli, ROCKNIX, ArkOS or ROGUE OS with their art ([what ZyperOS reads](docs/guide.md#coming-from-emulationstation)).
+- **New games show up as you play:** what File Transfer or Rescan Folder adds joins its shelf, and a game with no cover still shows a card with its name ([the system menu](docs/guide.md#the-system-menu)).
 - **Storage, as a phone shows it,** with three ways to clear room ([Storage](docs/guide.md#storage)).
 
 ### Playing
@@ -157,9 +158,9 @@ Each line has its details in [the guide](docs/guide.md).
 - **Forty-five systems,** PortMaster's ports with one press, your own PICO-8 and OpenBOR ([systems](#supported-systems), [PortMaster](docs/guide.md#portmaster)).
 - **Autosave and resume,** six save slots, quick save and load, **Undo Load** ([in a game](docs/guide.md#in-a-game)).
 - **Faster and slower** up to Max, turbo, **hotkeys you choose**, **Core Settings** and cheats ([hotkeys](docs/guide.md#controls-and-menus)).
-- **Shaders, borders, Screen Colors and Night Mode** ([shaders](docs/guide.md#shaders)).
+- **Shaders, borders, Screen Colors and Night Mode,** and Full Screen, Original Shape, Square Pixels or Sharp Pixels for a game or a system ([shaders](docs/guide.md#shaders)).
 - **RetroAchievements,** offline too: an unlock goes to your account when Wi-Fi is back ([how](docs/guide.md#achievements)).
-- **Your buttons:** change what a button does for a game or a system, and rumble where the handheld has a motor ([controls](docs/guide.md#controls-and-menus)).
+- **Your buttons:** change what a button does for a game or a system, measure each stick so a full push reaches the end, and rumble where the handheld has a motor ([controls](docs/guide.md#controls-and-menus)).
 
 ### Together
 
@@ -170,20 +171,23 @@ Each line has its details in [the guide](docs/guide.md).
 ### Files and updates
 
 - **File Transfer** from any browser over Wi-Fi or the USB cable, behind a PIN; with no Wi-Fi around, the handheld makes its own ([how](docs/guide.md#file-transfer)).
-- **System Update** over Wi-Fi or the cable: only what changed, signed, with roll back ([how](docs/guide.md#system-update)).
+- **Flash Drive:** the card shows as a USB drive on your computer, with no app ([plugging in](docs/guide.md#plugging-into-a-computer)).
+- **System Update** over Wi-Fi or the cable: only what changed, signed, with roll back, and an Update Channel for the release candidates ([how](docs/guide.md#system-update)).
 - **Nearly every USB Wi-Fi adapter,** and an Android phone's USB tethering ([plugging in](docs/guide.md#plugging-something-in)).
+- **Developer Mode:** SSH over the cable or Wi-Fi, and Developer Tools to look inside the handheld ([SSH](docs/guide.md#ssh-over-the-cable)).
 
 ### Look and sound
 
 - **Light and dark,** ten accents, backgrounds, corners and focus styles, and **see a choice before you take it** ([light and dark](docs/guide.md#light-and-dark)).
-- **An equalizer, a boost past the top** and mono audio ([audio](docs/guide.md#audio)).
-- **MP4** for your music, audiobooks and videos, and ten free 8-bit tracks behind the menus ([MP4](docs/guide.md#mp4)).
+- **An equalizer, a boost past the top,** mono audio, and the menu's sounds in Wood, Glass or Bubble ([audio](docs/guide.md#audio)).
+- **MP4** for your music, audiobooks and videos, with a click on POWER to lock the screen while it plays, and ten free 8-bit tracks behind the menus ([MP4](docs/guide.md#mp4)).
 - **Ten languages,** down to the charging screen ([languages](docs/guide.md#languages)).
 
 ### Made to be picked up
 
 - **A first start that teaches every button,** then asks for your theme, home, sounds and music ([the first start](docs/guide.md#the-first-start)).
-- **Battery care:** a charge limit, a heat warning, a charging screen and the time left in the top bar ([battery and power](docs/guide.md#battery-and-power)).
+- **Battery care:** a charge limit, a heat warning, a charging screen, the battery's health, and the time left in the top bar ([battery and power](docs/guide.md#battery-and-power)).
+- **The time sets itself:** the time zone from the internet, or one you pick ([Date & Time](docs/guide.md#date--time)).
 - **LED Lights, FN Switch and MENU Button** on the handhelds that have them.
 - **A start that says what it does,** and **Report a Bug** under **MENU > About** ([questions](docs/guide.md#a-start-that-takes-too-long-or-a-restart)).
 
