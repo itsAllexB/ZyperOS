@@ -1,6 +1,7 @@
 // Comments: one thread per request. Developers' comments carry a tag. A bare
 // "+1" becomes the offer to vote, which counts and follows.
 import { html, redirect, done } from "./http.js";
+import { timeTag } from "./when.js";
 import { translateComment, langName } from "./translate.js";
 import { px } from "./pages/pixel.js";
 import { now, requestById, countSince } from "./db.js";
@@ -17,7 +18,6 @@ const PICS = 3;
 export const COMMENT_MAX = 2000;
 const PLUS_ONE = /^\s*(\+\s*1|me\s*too|same(\s+here)?|this)\s*[!.]*\s*$/i;
 const CLOSED = ["closed", "merged", "hidden"];
-const fmt = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export async function postComment(req, env, id, ctx = { waitUntil() {} }) {
   const p = await currentPerson(req, env);
@@ -73,7 +73,7 @@ export async function toggleHelpful(req, env, cid) {
 // One comment in the item's Activity (src/history.js gives c, with its
 // pictures in c.pics). o.top: the most helpful one; o.last: the newest
 export function commentCard(c, r, p, o = {}) {
-  return html`<li class="${o.top ? "cm top" : "cm"}" id="${o.last ? "c-last" : "c" + c.id}"><i aria-hidden="true">${[...(c.name || "?")][0].toUpperCase()}</i><div><div class="who"><b>${c.name}</b>${c.is_dev ? html`<span class="tag">Developer</span>` : ""}<small>${fmt(c.created_at)}</small>${o.top ? html`<span class="tag helpful">Most helpful</span>` : ""}${p && p.id !== c.person_id ? html`<form method="post" action="${`/board/comment/${c.id}/helpful`}" class="hpf"><button class="hp" aria-pressed="${c.mine ? "true" : "false"}" aria-label="${`Helpful, ${c.helpful}`}">${px("up")} Helpful · ${c.helpful}</button></form>` : c.helpful ? html`<span class="hp own" title="${p ? "Your comment" : "Sign in to vote"}">${px("up")} Helpful · ${c.helpful}</span>` : ""}${p && p.roles.has("mod") ? html`<form method="post" action="${`/board/comment/${c.id}/hide`}" class="rm"><button class="x" aria-label="Hide this comment" title="Hide this comment">Hide</button></form>` : ""}</div><p>${c.body}</p>${c.orig_body ? html`<details class="orig"><summary>${`Translated from ${langName(c.lang)}`}</summary><p>${c.orig_body}</p></details>` : ""}
+  return html`<li class="${o.top ? "cm top" : "cm"}" id="${o.last ? "c-last" : "c" + c.id}"><i aria-hidden="true">${[...(c.name || "?")][0].toUpperCase()}</i><div><div class="who"><b>${c.name}</b>${c.is_dev ? html`<span class="tag">Developer</span>` : ""}<small>${timeTag(c.created_at)}</small>${o.top ? html`<span class="tag helpful">Most helpful</span>` : ""}${p && p.id !== c.person_id ? html`<form method="post" action="${`/board/comment/${c.id}/helpful`}" class="hpf"><button class="hp" aria-pressed="${c.mine ? "true" : "false"}" aria-label="${`Helpful, ${c.helpful}`}">${px("up")} Helpful · ${c.helpful}</button></form>` : c.helpful ? html`<span class="hp own" title="${p ? "Your comment" : "Sign in to vote"}">${px("up")} Helpful · ${c.helpful}</span>` : ""}${p && p.roles.has("mod") ? html`<form method="post" action="${`/board/comment/${c.id}/hide`}" class="rm"><button class="x" aria-label="Hide this comment" title="Hide this comment">Hide</button></form>` : ""}</div><p>${c.body}</p>${c.orig_body ? html`<details class="orig"><summary>${`Translated from ${langName(c.lang)}`}</summary><p>${c.orig_body}</p></details>` : ""}
 ${c.pics.length ? html`<div class="cpics">${c.pics.map(m => m.type.startsWith("video/") ? videoTag(m.key, `A video from ${c.name}`) : html`<a href="${"/board/media/" + m.key}"><img src="${"/board/media/" + m.key}" alt="${`A picture from ${c.name}`}" loading="lazy"></a>`)}</div>` : ""}
 </div></li>`;
 }

@@ -24,22 +24,38 @@ export function viaLabel(via) {
   return via === "import" || via === "Workers AI" ? via : "MCP";
 }
 
-// Words removed (-) and added (+) between two texts, the rest (=)
+// Words removed (-) and added (+) between two texts, the rest (=). A word
+// keeps the line break after it; the common start and end are set aside
+// before the comparison, so a long text with a small change costs little
 export function wordDiff(a, b) {
-  const x = String(a || "").split(/\s+/).filter(Boolean), y = String(b || "").split(/\s+/).filter(Boolean);
-  if (x.length * y.length > 4e6) return [{ op: "-", text: x.join(" ") }, { op: "+", text: y.join(" ") }].filter(o => o.text);
-  // L[i][j]: the longest common run of x[i..] and y[j..]
-  const L = Array.from({ length: x.length + 1 }, () => new Uint16Array(y.length + 1));
-  for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--)
-    L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const words = t => (String(t || "").match(/\S+\s*/g) || []).map(w => w.replace(/[ \t]+$/, "").replace(/\s*\n\s*$/, "\n"));
+  let x = words(a), y = words(b);
+  let pre = 0;
+  while (pre < x.length && pre < y.length && x[pre] === y[pre]) pre++;
+  let post = 0;
+  while (post < x.length - pre && post < y.length - pre && x[x.length - 1 - post] === y[y.length - 1 - post]) post++;
+  const head = x.slice(0, pre), tail = x.slice(x.length - post);
+  x = x.slice(pre, x.length - post); y = y.slice(pre, y.length - post);
   const out = [];
-  const put = (op, w) => { const last = out[out.length - 1]; if (last && last.op === op) last.text += " " + w; else out.push({ op, text: w }); };
-  let i = 0, j = 0;
-  while (i < x.length && j < y.length) {
-    if (x[i] === y[j]) { put("=", x[i]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) put("-", x[i++]); else put("+", y[j++]);
+  const put = (op, w) => {
+    const last = out[out.length - 1];
+    if (last && last.op === op) last.text += (last.text.endsWith("\n") ? "" : " ") + w; else out.push({ op, text: w });
+  };
+  for (const w of head) put("=", w);
+  if (x.length * y.length > 1e6) { for (const w of x) put("-", w); for (const w of y) put("+", w); }
+  else {
+    // L[i][j]: the longest common run of x[i..] and y[j..]
+    const L = Array.from({ length: x.length + 1 }, () => new Uint16Array(y.length + 1));
+    for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--)
+      L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    let i = 0, j = 0;
+    while (i < x.length && j < y.length) {
+      if (x[i] === y[j]) { put("=", x[i]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) put("-", x[i++]); else put("+", y[j++]);
+    }
+    while (i < x.length) put("-", x[i++]);
+    while (j < y.length) put("+", y[j++]);
   }
-  while (i < x.length) put("-", x[i++]);
-  while (j < y.length) put("+", y[j++]);
+  for (const w of tail) put("=", w);
   return out;
 }
 

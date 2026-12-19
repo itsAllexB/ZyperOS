@@ -84,7 +84,9 @@ const and = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(
 // What the release notes credited for a version (src/founding.js imports
 // them), one line per entry with everyone it names
 async function fromNotes(env, v) {
-  const rows = (await env.DB.prepare("SELECT name, kind, item FROM past_credits WHERE release = ? ORDER BY id").bind(v).all()).results;
+  // A credit linked to an item that shows on the page is that item's line
+  const rows = (await env.DB.prepare(`SELECT name, kind, item FROM past_credits WHERE release = ?
+      AND (request_id IS NULL OR request_id NOT IN (SELECT id FROM requests WHERE status IN ('accepted', 'progress', 'ready', 'released'))) ORDER BY id`).bind(v).all()).results;
   const lines = new Map();
   for (const r of rows) {
     const title = noteTitle(r.item);

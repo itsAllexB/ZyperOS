@@ -139,6 +139,14 @@ describe("limits", () => {
     for (let i = 0; i < 31; i++) last = await tool(tok, s.id, "comment", { id, body: "n" + i });
     expect(JSON.stringify(last)).toMatch(/Too many changes this hour/);
   });
+  it("a maintainer's changes have no hourly limit; the minute's limit stays", async () => {
+    const { tok, sid } = await maintTool();
+    const id = await request({ status: "accepted" });
+    let last;
+    for (let i = 0; i < 31; i++) last = await tool(tok, sid, "comment", { id, body: "n" + i });
+    expect(JSON.stringify(last)).not.toMatch(/Too many changes this hour/);
+    expect(last.data.draft).toBeTruthy();
+  });
   it("at most 200 drafts wait", async () => {
     const { mid, tok, sid } = await maintTool();
     const id = await request({ status: "accepted" });

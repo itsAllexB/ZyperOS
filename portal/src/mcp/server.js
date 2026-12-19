@@ -87,9 +87,11 @@ export const mcp = {
     if (!person || person.blocked) return fail(msg.id, -32001, "This account cannot use the Board's tools.", 403);
     const p = msg.params || {};
     const name = String(client || "a tool").slice(0, 60);
-    // Every call counts toward the minute's limit; changes also toward the hour's
+    // Every call counts toward the minute's limit; changes also toward the
+    // hour's, except a maintainer's (their public changes wait as drafts for
+    // their own OK, and a review can make many)
     const t0 = TOOLS.find(x => msg.method === "tools/call" && x.name === p.name);
-    const busy = await limit(env, `${person.id}:${(ctx.auth && ctx.auth.clientId) || name}`, !!(t0 && t0.scope !== "read"));
+    const busy = await limit(env, `${person.id}:${(ctx.auth && ctx.auth.clientId) || name}`, !!(t0 && t0.scope !== "read") && !person.roles.has("maint"));
     if (busy) return msg.method === "tools/call" ? reply(msg.id, { isError: true, content: [{ type: "text", text: busy }] }) : fail(msg.id, -32002, busy);
     const meta = (p && typeof p._meta === "object" && p._meta) || {};
     if (meta["io.modelcontextprotocol/protocolVersion"] !== undefined || msg.method === "server/discover" || MODERN.includes(req.headers.get("mcp-protocol-version")))

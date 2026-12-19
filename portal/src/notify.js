@@ -2,6 +2,7 @@
 // becomes a row (the bell lists them), then goes out the way the person
 // signs in: a Discord message from Zyper, or an email.
 import { html, redirect } from "./http.js";
+import { timeTag } from "./when.js";
 import { currentPerson } from "./auth/session.js";
 import { page } from "./pages/layout.js";
 import { now } from "./db.js";
@@ -102,8 +103,7 @@ export async function updatesPage(req, env) {
   const rows = (await env.DB.prepare(`SELECT u.text, u.created_at, u.seen, u.request_id, r.title FROM updates u LEFT JOIN requests r ON r.id = u.request_id
     WHERE u.person_id = ? ORDER BY u.id DESC LIMIT 100`).bind(p.id).all()).results;
   await env.DB.prepare("UPDATE updates SET seen = 1 WHERE person_id = ? AND seen = 0").bind(p.id).run();
-  const fmt = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   return page({ title: "Updates", person: { ...p, unread: 0 }, body: html`<h1>Updates</h1>
-${rows.length ? html`<ul class="upd">${rows.map(u => html`<li class="${u.seen ? "" : "unseen"}"><a href="${`/board/${u.request_id}`}"><b>${u.text}</b><span>#${u.request_id} ${u.title || ""} · ${fmt(u.created_at)}</span></a></li>`)}</ul>`
+${rows.length ? html`<ul class="upd">${rows.map(u => html`<li class="${u.seen ? "" : "unseen"}"><a href="${`/board/${u.request_id}`}"><b>${u.text}</b><span>#${u.request_id} ${u.title || ""} · ${timeTag(u.created_at)}</span></a></li>`)}</ul>`
   : html`<p class="sub">Nothing yet. You hear here when something you follow moves.</p>`}` });
 }

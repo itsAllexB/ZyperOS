@@ -193,9 +193,11 @@ export async function workParts(env, r, p, done = "") {
   const interest = isDev(p) && LOOKABLE.includes(r.status) && !mine
     ? html`<form method="post" action="${a("interest")}"><button class="btn${interested ? " on" : ""}" aria-pressed="${interested ? "true" : "false"}" title="Mark what you would like to work on, so others know. It does not claim it.">${interested ? "Not interested anymore" : "I'm interested"}</button></form>` : "";
   const fixes = isDev(p) && ["accepted", "progress", "ready"].includes(r.status);
-  if (!c && !prs.length && !looking.length && !done && !(isDev(p) && ["accepted", "progress"].includes(r.status))) return { interest, summary: "", card: "" };
+  const devNote = !isDev(p) && ["accepted", "progress", "ready"].includes(r.status) ? html`<p class="small wk-note">Developers sign in with GitHub to work on it.</p>` : "";
+  if (!c && !prs.length && !looking.length && !done && !(isDev(p) && ["accepted", "progress"].includes(r.status)))
+    return { interest, summary: "", card: "", note: devNote ? html`<p class="small wk-note">Nobody works on it yet. Developers sign in with GitHub to work on it.</p>` : "" };
   const team = who.map(w => w.name).join(", ");
-  const summary = c ? `${team} ${who.length === 1 ? "works" : "work"} on it${prs.length ? ` · #${prs.map(x => x.number).join(", #")}` : ""}`
+  const summary = c ? `${team} ${!c.approved ? "asked" : who.length === 1 ? "works" : "work"}${!c.approved ? " to work" : ""} on it${prs.length ? ` · #${prs.map(x => x.number).join(", #")}` : ""}`
     : prs.length ? `#${prs.map(x => x.number).join(", #")}` : "Nobody works on it yet";
   const card = html`<div class="wk-who">${c ? html`<p class="who2">${who.map(w => html`<span class="av" aria-hidden="true">${first(w.name)}</span>`)}<span><b>${team}</b> ${who.length === 1 ? "works" : "work"} on it${c.approved ? html`<span class="small"> · last activity ${ago(c.last_activity)}</span>` : ""}</span></p>
 ${c.approved ? "" : html`<p class="wait">Asked to work on it. It needs design first, so it waits for a maintainer's OK.</p>`}`
@@ -206,5 +208,5 @@ ${done}
 ${fixes ? html`<p class="prline"><code>Fixes zyperos.com/board/${r.id}</code><button type="button" class="btn quiet" data-copy="${`Fixes zyperos.com/board/${r.id}`}">Copy</button></p>
 <p class="small">Put this line in your PR's text. "Part of zyperos.com/board/${r.id}" links a PR that does only some of it.</p>` : ""}
 ${actions || (c && p && p.roles.has("maint") && !mine) ? html`<div class="btns">${actions}${c && p && p.roles.has("maint") && !mine ? html`<form method="post" action="${a("claim/end")}"><button class="btn quiet">End this claim</button></form>` : ""}</div>` : ""}`;
-  return { interest, summary, card };
+  return { interest, summary, card: html`${card}${devNote}`, note: "" };
 }
