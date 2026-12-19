@@ -142,7 +142,11 @@ import docs_lane  # noqa: E402  (tools/docs_lane.py, beside this)
 # The docs lane's tools: make, a Node 22 or newer (the first of these that
 # is one), Chrome
 MAKE = ["make"]
+NPM = ["npm"]
 NODES = ["node", "/opt/homebrew/bin/node", "/usr/local/bin/node"]
+# Not for the docs lane's checks, which run the PR's own code (the Board's
+# tests, its scripts): GitHub's and SSH's credentials
+SECRETS = ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "SSH_AUTH_SOCK")
 CHROMES = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "google-chrome", "chromium"]
 
 # The files a generator writes whole, by the generator: a conflict in one of
@@ -1117,7 +1121,7 @@ def lane_checks(tree, files, log):
     # the list of the checkout the train runs from, as docs_merge's refusal
     # reads it: the scratch tree's main may have none, or another
     checks = docs_lane.checks_for(files, ROOT / "tools" / "docs-lane.txt")
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items() if k not in SECRETS}
     node = None
     for c in checks:
         if c in ("check-board", "node-check"):
@@ -1142,7 +1146,9 @@ def lane_checks(tree, files, log):
         return good
 
     if "check-board" in checks:
-        ok = step("npm ci in portal/", ["npm", "ci", "--no-audit", "--no-fund"], tree / "portal",
+        # the packages' own install scripts are not run: the lock pins them,
+        # and a PR could change both
+        ok = step("npm ci in portal/", [*NPM, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], tree / "portal",
                   Path(str(log) + ".npm"))
     targets = [c for c in checks if c not in docs_lane.PSEUDO]
     if ok and targets:
@@ -1185,7 +1191,7 @@ def docs_merge(n, dry_run):
             raise Stop("#%d moved while it was fetched; run again" % n)
         # a rename lists both its paths: a file moved out of src/ into docs/
         # takes a file away from the firmware
-        files = [f for f in git("diff", "--name-only", "--no-renames", "origin/main..." + ref,
+        files = [f for f in git("diff", "--name-only", "--no-renames", "origin/main..." + head,
                                 cwd=root).stdout.splitlines() if f]
         if not files:
             raise Stop("#%d changes nothing against main" % n)
@@ -1197,10 +1203,12 @@ def docs_merge(n, dry_run):
         with contextlib.nullcontext() if dry_run else merge_lock("a docs merge of #%d" % n):
             for attempt in range(3):
                 if attempt:
-                    git(*fetch, cwd=root)
+                    # main only: the PR's head stays the one fetched, checked and
+                    # merged (gh pr merge --match-head-commit takes that one too)
+                    git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main", cwd=root)
                 main = git("rev-parse", "origin/main", cwd=root).stdout.strip()
                 git("worktree", "add", "-q", "--detach", str(tree), main, cwd=root)
-                r = git("merge", "-q", "--no-ff", "--no-edit", ref, cwd=tree, check=False)
+                r = git("merge", "-q", "--no-ff", "--no-edit", head, cwd=tree, check=False)
                 if r.returncode:
                     raise Stop("#%d does not merge onto main (%s) cleanly: %s" % (n, main[:12], r.stdout + r.stderr))
                 want = git("rev-parse", "HEAD^{tree}", cwd=tree).stdout.strip()

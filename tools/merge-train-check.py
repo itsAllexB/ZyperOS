@@ -45,11 +45,15 @@ GitHub, no network):
   the checks runs them again on the new main; --dry-run merges nothing; a
   check whose tool is missing (check-board with no Node 22) stops it,
   saying what it needs; the checks come from the train's own list, not the
-  scratch tree's (main may not have it, or have another)
+  scratch tree's (main may not have it, or have another); the PR's head is
+  pinned: one pushed during the checks is not what the next run merges;
+  npm ci runs with --ignore-scripts, and no check sees GH_TOKEN,
+  GITHUB_TOKEN, GH_ENTERPRISE_TOKEN or SSH_AUTH_SOCK
 
 make check-mergetrain.
 """
 import importlib.util
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -349,16 +353,39 @@ DOCS_LIST = ('README.md\tcheck-bgm-tracks\n'
              'site/**\tcheck-blog\n'
              'portal/**\tcheck-board node-check\n'
              'docs/**\t-\n')
+SECRETS = ('GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'SSH_AUTH_SOCK')
 STUB_MAKE = """import os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(here, 'made'), 'a') as f:
     f.write(' '.join(sys.argv[1:]) + '\\n')
+if any(k in os.environ for k in %r):
+    open(os.path.join(here, 'leaked'), 'a').write('make\\n')
+r = subprocess.run(['git', 'rev-parse', 'HEAD^2'], capture_output=True, text=True)
+if r.returncode == 0:
+    open(os.path.join(here, 'checked-heads'), 'a').write(r.stdout)
+pr = os.path.join(here, 'move-pr')
+if os.path.exists(pr):
+    other, n = open(pr).read().split()
+    os.remove(pr)
+    for args in (['fetch', '-q', 'origin', '+refs/pull/%%s/head:refs/prmove' %% n], ['checkout', '-q', '--detach', 'refs/prmove'],
+                 ['commit', '-q', '--allow-empty', '-m', 'pushed during the checks'],
+                 ['push', '-q', 'origin', 'HEAD:refs/pull/%%s/head' %% n], ['checkout', '-q', 'main']):
+        subprocess.run(['git', '-C', other] + args, check=True)
 move = os.path.join(here, 'move-main')
 if os.path.exists(move):
     other = open(move).read().strip()
     os.remove(move)
     for args in (['commit', '-q', '--allow-empty', '-m', 'moved'], ['push', '-q', 'origin', 'HEAD:main']):
         subprocess.run(['git', '-C', other] + args, check=True)
+""" % (SECRETS,)
+STUB_NPM = """#!/bin/sh
+here=$(dirname "$0")
+echo "$*" >> "$here/npm-args"
+env | grep -E '^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|SSH_AUTH_SOCK)=' > /dev/null && echo npm >> "$here/leaked"
+exit 0
+"""
+STUB_NODE = """#!/bin/sh
+echo 22
 """
 
 
@@ -368,6 +395,9 @@ def docs_world(tmp):
     origin, root, other, bin_ = tmp / 'origin.git', tmp / 'root', tmp / 'other', tmp / 'bin'
     bin_.mkdir()
     (bin_ / 'make.py').write_text(STUB_MAKE)
+    for name, text in (('npm', STUB_NPM), ('node', STUB_NODE)):
+        (bin_ / name).write_text(text)
+        (bin_ / name).chmod(0o755)
     sh(tmp, 'git', 'init', '-q', '--bare', '-b', 'main', str(origin))
     sh(tmp, 'git', 'clone', '-q', str(origin), str(root))
     for d in (root,):
@@ -444,7 +474,7 @@ def docs_lane(tmp):
         except mt.Stop as e:
             return str(e), out.getvalue()
 
-    old = mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE, mt.NODES
+    old = mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE, mt.NODES, mt.NPM
     mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE = root, gh_json, gh_merge, [sys.executable, str(bin_ / 'make.py')]
     try:
         heads[8] = docs_pr(root, 8, {'README.md': 'ZyperOS!\n', 'src/a.c': 'int a = 2;\n'})
@@ -481,13 +511,39 @@ def docs_lane(tmp):
                   f"--docs: the checks come from the train's list, the tree having none ({lines})")
         except (OSError, mt.Stop) as e:
             check(False, f"--docs: the checks come from the train's list, the tree having none ({e!r})")
+        heads[14] = docs_pr(root, 14, {'site/pinned.html': '<p>pinned</p>\n'})
+        (bin_ / 'checked-heads').unlink(missing_ok=True)
+        (bin_ / 'move-pr').write_text('%s 14' % other)
+        (bin_ / 'move-main').write_text(str(other))
+        err, said = run(14)
+        checked = (bin_ / 'checked-heads').read_text().split()
+        check(err is None and checked == [heads[14], heads[14]],
+              f"--docs: a head pushed during the checks is not merged; the next run checks the pinned head ({err}, {checked})")
+        check(merged == [(14, heads[14])], f'--docs: and the PR merged at the pinned head ({merged})')
+        made()
+        merged.clear()
+        for k in SECRETS:
+            os.environ[k] = 'secret'
+        mt.NPM, mt.NODES = [str(bin_ / 'npm')], [str(bin_ / 'node')]
+        heads[13] = docs_pr(root, 13, {'portal/y.js': 'export const y = 1;\n'})
+        err, said = run(13, dry_run=True)
+        npm = (bin_ / 'npm-args').read_text() if (bin_ / 'npm-args').exists() else ''
+        check(err is None and 'ci' in npm.split() and '--ignore-scripts' in npm.split(),
+              f'--docs: npm ci runs with --ignore-scripts ({err}, {npm!r})')
+        check(made() == ['check-board'], '--docs: and make runs the Board\'s check')
+        check(not (bin_ / 'leaked').exists(),
+              'no check sees GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN or SSH_AUTH_SOCK')
+        for k in SECRETS:
+            os.environ.pop(k, None)
         heads[10] = docs_pr(root, 10, {'portal/x.js': 'export const x = 2;\n'})
         mt.NODES = [str(tmp / 'no-node-here')]
         err, _ = run(10)
         check(err is not None and 'needs Node' in err and made() == [] and merged == [],
               f'--docs: check-board with no Node 22 stops it, saying what it needs ({err})')
     finally:
-        mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE, mt.NODES = old
+        mt.ROOT, mt.gh_json, mt.gh_merge, mt.MAKE, mt.NODES, mt.NPM = old
+        for k in SECRETS:
+            os.environ.pop(k, None)
 
 
 def bisect(tmp):
