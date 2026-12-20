@@ -24,7 +24,9 @@ fails for every check the list names that is no make target, and for every
 reader left: a text file git tracks, not docs itself and not prose (nor a
 patch), that names a docs file in its code (not in a comment or a
 docstring), unless it is a script
-one of that row's checks runs or an "allow" line names it. A path is seen
+one of that row's checks runs or an "allow" line names it, and every such
+file that lists files by a pattern (git ls-files '*.py', rglob('*.py'))
+taking a docs file of that row. A path is seen
 from the root, after ./ or ../, after a root ($ROOT/, $(TOP)/, {ROOT}/),
 as a quoted folder ("site", ROOT / "site") and as its quoted parts ("res",
 "readme"). A path some firmware check reads is not docs: take it off the
@@ -53,6 +55,12 @@ SEP = r"\)?\s*[,/]\s*\(?"
 SLASHES = (".c", ".h", ".cc", ".cpp", ".hpp", ".m", ".rs", ".kt", ".kts", ".java", ".js", ".mjs", ".cjs",
            ".ts", ".go", ".swift", ".css", ".scss", ".glsl", ".frag", ".vert", ".dts", ".dtsi")
 MARKUP = (".html", ".htm", ".svg", ".xml", ".vue")
+# a tool that lists files by a pattern (git ls-files '*.py', ROOT's
+# rglob('*.py'), glob('**/*.py')) reads every docs file the pattern takes
+LISTINGS = (r"ls-files\b[^\n]*?[\"'](\*\.\w+)[\"']", r"\.rglob\(\s*[\"'](\*\.\w+)[\"']",
+            r"(?<!r)glob\(\s*[\"']\*\*/(\*\.\w+)[\"']")
+# a listing of one folder: (ROOT / 'src').rglob(...)
+SCOPE = re.compile(r"\(\s*\w+\s*/\s*[\"']([\w./-]+)[\"']\s*\)\s*$")
 # read by people, not by a build: prose, and patches (their paths are their
 # own project's)
 PROSE = (".md", ".rst", ".markdown", ".adoc", ".patch", ".diff")
@@ -244,6 +252,17 @@ def names(text, glob, docs):
     return False
 
 
+def listings(text):
+    """What text lists by a pattern: (the folder, or None for the whole
+    repository, the suffix)"""
+    out = set()
+    for r in LISTINGS:
+        for m in re.finditer(r, text):
+            scope = None if r.startswith("ls-files") else SCOPE.search(text[max(0, m.start() - 160):m.start()])
+            out.add((scope.group(1).strip("/") if scope else None, m.group(1)[1:]))
+    return out
+
+
 def readers(lst=LIST, root=ROOT):
     """For each row's glob, the text files git tracks that name a docs file
     of it in their code, but for the row's own checks' scripts and rules,
@@ -257,9 +276,11 @@ def readers(lst=LIST, root=ROOT):
     bodies = rules(root)
     lane = {c for _, checks in rows for c in checks}
     body = {l for c in lane for l in bodies.get(c, [])}
-    texts = {}
+    texts, docs_files = {}, []
     for f in tracked(root):
         rel = f.relative_to(root).as_posix()
+        if docs(rel):
+            docs_files.append(rel)
         # a docs file reading docs (the site's own build) is no firmware reader
         if rel in OWN or rel in allows or docs(rel) or prose(f) or not f.is_file():
             continue
@@ -271,6 +292,7 @@ def readers(lst=LIST, root=ROOT):
             # the lane checks' own rules name their files: not readers
             text = "\n".join(l for l in text.splitlines() if l not in body)
         texts[rel] = text
+    lists = {rel: listings(text) for rel, text in texts.items()}
     out = {}
     for glob, checks in rows:
         first = glob.split("*")[0].split("/")[0]
@@ -278,8 +300,13 @@ def readers(lst=LIST, root=ROOT):
         for c in checks:
             for line in bodies.get(c, []):
                 mine.update(re.findall(r"(?:tools|mk)/[\w./-]+", line))
+        taken = [f for f in docs_files if match(glob, f)]
         for rel, text in texts.items():
-            if rel not in mine and first in text and names(text, glob, docs):
+            if rel in mine:
+                continue
+            listed = any(f.endswith(ext) and (scope is None or f.startswith(scope + "/"))
+                         for scope, ext in lists[rel] for f in taken)
+            if listed or (first in text and names(text, glob, docs)):
                 out.setdefault(glob, []).append(rel)
     return {g: sorted(set(fs)) for g, fs in out.items()}
 

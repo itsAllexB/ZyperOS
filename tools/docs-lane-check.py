@@ -22,6 +22,10 @@
   (#, //, <!-- -->), a patch (its paths are its project's), .gitignore, a
   folder's name as a plain word ("site" in a C list, a dict's 'site' key)
   and a folder that is no docs though its parent is (site/releases)
+- a tool that lists files by a pattern (git ls-files '*.py', ROOT's
+  rglob('*.py')) reads every docs file the pattern takes, unless its
+  check is on their row; one whose pattern takes no docs file does not,
+  nor one whose listing is of another folder ((ROOT / 'src').rglob)
 - a row whose checks are "-" is docs that no check reads
 - a check the list names must be a make target the Makefile or mk/ has
 
@@ -102,6 +106,12 @@ CASES = {
     'mk/patches/fix.patch': (b'+#include <site/x.h>\n', False),
     '.gitignore': (b'site/out/\n', False),
     'tools/release.py': (b'import os\np = os.path.join(ROOT, "site", "releases", f"{t}.md")\n', False),
+    'site/gen.py': (b'x = 1\n', False),
+    'tools/pyall.py': (b"import subprocess\nout = subprocess.run(['git', 'ls-files', '*.py'], capture_output=True)\n", True),
+    'tools/rgl.py': (b"for f in ROOT.rglob('*.py'):\n    open(f)\n", True),
+    'tools/txtall.py': (b"for f in ROOT.rglob('*.tsv'):\n    open(f)\n", False),
+    'tools/scoped.py': (b"for f in sorted((ROOT / 'src').rglob('*.py')):\n    open(f)\n", False),
+    'tools/scoped2.py': (b"for f in sorted((ROOT / 'site').rglob('*.py')):\n    open(f)\n", True),
 }
 
 
@@ -124,6 +134,11 @@ def anywhere(tmp):
     for name, (_, reader) in CASES.items():
         check((name in found) == reader, '%s: %s (%s)' % (name, 'a reader' if reader else 'not a reader', got))
     check('tools/untracked.sh' not in found, 'a file git does not track is not read')
+    (tmp / 'Makefile').write_bytes(b'check-site:\n\t@python3 tools/site-check.py\ncheck-py:\n\t@python3 tools/pyall.py\n')
+    lst.write_bytes(b'site/**\tcheck-site check-py\nres/readme/**\tcheck-site\nnot\tsite/releases/**\n')
+    got = dl.readers(lst, tmp)
+    check('tools/pyall.py' not in {f for fs in got.values() for f in fs},
+          f'a pattern reader whose check is on the row is not a reader ({got})')
 
 
 def main():

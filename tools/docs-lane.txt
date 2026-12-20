@@ -13,21 +13,22 @@ not	docs/updates.md
 not	docs/design/**
 site/**	check-blog check-site-devices check-installer
 mk/site.sh	check-blog check-site-devices
-mk/site_header.py	check-blog check-site-devices py-compile
-mk/blog.py	check-blog py-compile
-mk/site_devices.py	check-site-devices py-compile
+mk/site_header.py	check-blog check-site-devices py-compile check-db-close
+mk/blog.py	check-blog py-compile check-db-close
+mk/site_devices.py	check-site-devices py-compile check-db-close
 res/readme/**	check-blog check-site-devices check-installer
 # File Transfer's page shows it, and check-portal reads it
 not	res/readme/zyper-photo.jpg
 # the installers' icons are drawn from it (installer/tools/icons.sh)
 not	res/readme/icon.svg
-discord/**	node-check py-compile
+discord/**	node-check py-compile check-db-close
 portal/**	check-board node-check
 # tools/designdef.py writes it, and make check-design compares it
 not	portal/public/board/board.css
-video/**	node-check py-compile
+video/**	node-check py-compile check-db-close
 installer/ui/3d/**	check-installer
 android/app/src/main/assets/3d/**	check-installer
+# check-db-close reads every Python file git tracks (git ls-files '*.py')
 # Tools that write docs files and read only what they draw from
 allow	tools/board-art.py	draws the Board's art and the README's step pictures
 allow	tools/board-og.html	the Board's link picture, drawn in a browser
@@ -47,6 +48,8 @@ allow	tools/build-r36s-model.py	renders the R36S from its README shots for the s
 allow	tools/build-rg35xxsp-model.py	renders the RG35XX SP from its README shots for the site
 allow	tools/build-rgb20s-model.py	renders the RGB20S from its README shots for the site
 allow	tools/build-smartpro-model.py	renders the Smart Pro from its README shots for the site
+allow	tools/readme-art.py	draws the README's banner, numbers and buttons
+allow	tools/readme-art.html	the README's banner, numbers and buttons, drawn in a browser
 # check-installer runs it (installer/tools/check-design.sh): the site's,
 # the README's and the installers' 3D rows name that check
 allow	installer/tools/site-3d.py	copies the site's 3D handhelds into the installers, or checks the copy
