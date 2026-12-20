@@ -23,6 +23,8 @@ static bool g_turned;
  * pending is published and waiting. present() writes into whichever holds no
  * role and steals pending when all three are taken. Latest wins. */
 #define MAILBOX_FRAMES 3
+_Static_assert(MAILBOX_FRAMES == DIATOM_GPU_SLOTS, "a GPU core is told the mailbox's slots");
+#include "mailbox_pick.h"
 typedef struct {
 	uint8_t      *pixels;
 	size_t        cap;

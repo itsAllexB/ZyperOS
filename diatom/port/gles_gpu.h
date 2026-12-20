@@ -163,12 +163,14 @@ uintptr_t diatom_port_gpu_target(void)
 		while (g_thread_running && g_gpu_blitted != g_gpu_seq)
 			if (pthread_cond_timedwait(&g_idle, &g_mx, &until) == ETIMEDOUT) break;
 
-		for (i = 0; i < MAILBOX_FRAMES; i++)
-			if (i != g_front && i != g_inflight && i != g_pending) break;
-		if (i == MAILBOX_FRAMES) {      /* all three taken: the newest wins */
-			i = g_pending;
-			g_pending = -1;
-			drop_fence(i);
+		{
+			int stolen;
+
+			i = mailbox_pick(g_front, g_inflight, g_pending, &stolen);
+			if (stolen >= 0) {      /* all three taken: the newest wins */
+				g_pending = -1;
+				drop_fence(stolen);
+			}
 		}
 		g_gpu_drawing = i;
 		done = g_gpu_done[i];

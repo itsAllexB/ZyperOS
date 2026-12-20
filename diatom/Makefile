@@ -134,7 +134,7 @@ $(BUILD)/%.o: %.c
 # backend exists. Cheap to check, so check it.
 # Mechanical checks, each guarding a rule that decays the moment nothing fails
 # when it is broken: check-seam has held since day one for exactly that reason.
-check: check-seam check-options check-copies check-corefacts check-rates check-cheevos check-screens check-chord check-fdsdisk check-sgb check-fdssgb check-border check-cpuborder check-fbrefresh check-border-e2e check-pace check-levelfeel check-emumeter check-corefail check-corefail-e2e check-flipwatch check-stick check-bounds check-zipmethods check-rumble check-statefile check-proto check-port check-power check-power-e2e check-flipwatch-e2e check-fastforward check-lateskip check-stateplane check-resident check-premap check-hotkeys check-idlesticks check-coreend check-thname check-heaptrim check-rtc check-gbclock check-savesdir check-cardframe check-now check-hudspeed check-displaylock check-rumble-e2e check-player2 check-samebuttons check-states check-statereads check-cheats check-shotfeel check-loadpic check-loading check-startpaused check-mic
+check: check-seam check-options check-copies check-corefacts check-rates check-cheevos check-screens check-chord check-fdsdisk check-sgb check-fdssgb check-border check-cpuborder check-fbrefresh check-border-e2e check-pace check-levelfeel check-emumeter check-corefail check-corefail-e2e check-flipwatch check-stick check-bounds check-zipmethods check-rumble check-statefile check-proto check-port check-power check-power-e2e check-flipwatch-e2e check-fastforward check-lateskip check-stateplane check-resident check-premap check-hotkeys check-idlesticks check-coreend check-thname check-heaptrim check-rtc check-gbclock check-savesdir check-cardframe check-now check-hudspeed check-displaylock check-rumble-e2e check-player2 check-samebuttons check-states check-statereads check-cheats check-shotfeel check-loadpic check-loading check-startpaused check-mic check-vkshare check-mailbox
 
 # A game's loading picture (src/loadpic.h): the launcher's file read, one the
 # wrong size or for another request refused, and its frames - the load-in
@@ -221,6 +221,31 @@ $(CHORD_TEST): test/chord_test.c src/chord.c src/chord.h include/diatom_port.h
 # half a value, before), libretro's 128 values with their labels all arrive,
 # and a value SETOPT could not take back is not offered. Offline:
 # src/options.c alone.
+.PHONY: check-vkshare check-mailbox
+VKSHARE_TEST := $(BUILD)/vkshare-test
+
+# A Vulkan core's shared images (src/vkshare.h): the list it hands over
+# taken into the port's slots when whole, refused with the field that is
+# wrong when not. Offline.
+check-vkshare: $(VKSHARE_TEST)
+	@./$(VKSHARE_TEST)
+
+$(VKSHARE_TEST): test/vkshare_test.c src/vkshare.c src/vkshare.h src/diatom_vk.h include/diatom_port.h
+	@mkdir -p $(BUILD)
+	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O1 -g $(BOUNDS_SAN) \
+	      -Iinclude -Isrc -o $@ test/vkshare_test.c src/vkshare.c
+
+MAILBOX_TEST := $(BUILD)/mailbox-test
+
+# The slot a GPU core's next frame is drawn into (port/mailbox_pick.h), as
+# the OpenGL ES and the Vulkan paths both take it. Offline.
+check-mailbox: $(MAILBOX_TEST)
+	@./$(MAILBOX_TEST)
+
+$(MAILBOX_TEST): test/mailbox_test.c port/mailbox_pick.h
+	@mkdir -p $(BUILD)
+	$(CC) -std=gnu11 -Wall -Wextra -O1 -g $(BOUNDS_SAN) -o $@ test/mailbox_test.c
+
 OPTIONS_TEST := $(BUILD)/options-test
 
 check-options: $(OPTIONS_TEST)

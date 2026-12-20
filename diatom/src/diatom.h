@@ -21,6 +21,7 @@
 #include "diatom_port.h"
 #include "libretro.h"
 #include "corefail.h"
+#include "diatom_vk.h"
 
 /* How many cores one Diatom process keeps open (the resident registry in
  * core.c, whose comment says why 64), and so how many need a table of their
@@ -202,6 +203,10 @@ void diatom_env_poll_hook(diatom_poll_hook fn);
  * (the core then gives the game 0xFF, as before). NULL for none. */
 #define DIATOM_ENV_LINK_HOLD (RETRO_ENVIRONMENT_PRIVATE | 0x5A4C)
 #define DIATOM_ENV_LINK_LOST (RETRO_ENVIRONMENT_PRIVATE | 0x5A4D)
+/* And the Vulkan core's three, after them (src/diatom_vk.h) */
+_Static_assert(DIATOM_ENV_VK_OFFERED == (RETRO_ENVIRONMENT_PRIVATE | 0x5A56) &&
+               DIATOM_ENV_VK_IMAGES == (RETRO_ENVIRONMENT_PRIVATE | 0x5A58),
+               "the Vulkan calls are in libretro's private range");
 struct diatom_link_hold {
 	int fd;       /* in */
 	int result;   /* out */

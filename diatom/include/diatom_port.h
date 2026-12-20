@@ -294,6 +294,26 @@ typedef struct {
 	bool top_down;          /* its first row at the top, not GL's way up */
 } diatom_gpu_spec;
 
+/* The frames a GPU core draws into in turn: the port's mailbox slots. A
+ * Vulkan core is told this many sync indices (src/vkhw.c). */
+#define DIATOM_GPU_SLOTS 3
+
+/* The images a Vulkan core draws into and shares (src/vkhw.c), image i the
+ * one it draws at sync index i: each a dma-buf of one plane, `fourcc` a
+ * DRM_FORMAT_ code. */
+typedef struct {
+	int      fd;
+	uint64_t modifier;      /* DRM format modifier, 0 = linear */
+	uint32_t offset, pitch; /* plane 0, bytes */
+} diatom_gpu_image;
+
+typedef struct {
+	int              w, h;
+	uint32_t         fourcc;
+	int              count;
+	diatom_gpu_image img[DIATOM_GPU_SLOTS];
+} diatom_gpu_images;
+
 bool  diatom_port_gpu_begin(const diatom_gpu_spec *spec);
 void  diatom_port_gpu_end(void);
 /* The framebuffer to draw into, as a GL name: always the same one, with the
