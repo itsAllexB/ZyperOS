@@ -545,6 +545,9 @@ def render_feed(posts):
 #     name, short   its name and short name, when it has no device
 #     crumb      its short name, for the breadcrumb
 #     family     its group on the hub: TrimUI, R36S, GKD or More
+#     clone      optional: yes on a page about the R36S's clone boards, which
+#                are R36S, not a handheld of their own in the count the README
+#                and the site state (tools/facts.py)
 #     card       the line under its name on its share card (site/og/<slug>.png,
 #                tools/site-og-handhelds.sh)
 #     since      the first release that runs it, X.Y.Z

@@ -17,15 +17,24 @@ tools/readme-shots.py takes the File Transfer page. The PNGs are transparent
 outside their rounded shapes, so they sit on GitHub's light and dark pages.
 The README picks the file for each theme with <picture>.
 
-    python3 tools/readme-art.py [--version 1.1.2] [--chrome PATH]
+    python3 tools/readme-art.py [--chrome PATH]   draw them all
+    python3 tools/readme-art.py --check           fail if one is stale
+                                                  (make check-facts)
 
-Run it again at a release (the Download button and the banner name the
-version, the latest tag unless --version says), after the handhelds' renders
-change, or when a count below changes, and commit what it writes. The two
-live pictures, the Board's state and the community's numbers, are drawn by
-the Board itself (portal/, /board/readme*.png).
+The version on the Download button and the banner, and the systems,
+handhelds and languages they count, are tools/facts.py's: the newest release
+notes, config/systems.cfg's shelves, zyperos.com's handheld pages and
+tools/i18n.py's languages. Each drawing writes what it was drawn from, and
+each picture's SHA-256, to res/readme/readme-art.json, and --check holds
+them to the facts as they are now: a release, a new system, handheld or
+language, or a picture changed by other hands, asks for this to run again.
+It needs Google Chrome, so make check only checks; run it, after
+the handhelds' renders change too, and commit what it writes. The two live
+pictures, the Board's state and the community's numbers, are drawn by the
+Board itself (portal/, /board/readme*.png).
 """
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -33,18 +42,52 @@ import sys
 import tempfile
 from pathlib import Path
 
+import facts
+
 ROOT = Path(__file__).resolve().parents[1]
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 OUT = ROOT / "res/readme"
-
-# The counts the README states: systems (config/systems.cfg's shelves, as the
-# README's Supported systems lists them), handhelds (each model a card can
-# run, the R36S family's included) and languages (res/strings)
-COUNTS = {"systems": 45, "handhelds": 13, "languages": 10}
+STAMP = OUT / "readme-art.json"
 
 # kind -> (width, height)
 PICTURES = {"hero": (1280, 600), "numbers": (1280, 230),
             **{f"btn-{b}": (360, 76) for b in ("download", "board", "discord", "bug", "idea")}}
+# The facts each picture shows
+SHOWS = {"hero": ("release", "handhelds", "systems"), "numbers": ("systems", "handhelds", "languages"),
+         "btn-download": ("release",)}
+
+
+def drawn_from():
+    f = facts.facts(ROOT)
+    return {"release": f["release"], **facts.counts(f)}
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def stale():
+    """Each way the pictures and their record disagree with the facts now"""
+    if not STAMP.exists():
+        return [f"no {STAMP.relative_to(ROOT)}: run python3 tools/readme-art.py and commit what it writes"]
+    stamp = json.loads(STAMP.read_text(encoding="utf-8"))
+    now, problems = drawn_from(), []
+    for key, value in now.items():
+        was = stamp["drawn_from"].get(key)
+        if was != value:
+            kinds = [k for k, shows in SHOWS.items() if key in shows]
+            problems.append(f"res/readme/{{{','.join(kinds)}}}-*.png show {was} for {key}; the repository has {value} "
+                            "(tools/facts.py): run python3 tools/readme-art.py (Google Chrome) and commit the pictures")
+    for name, digest in stamp["pictures"].items():
+        path = OUT / name
+        if not path.exists() or sha(path) != digest:
+            problems.append(f"res/readme/{name} is not the picture tools/readme-art.py drew (its SHA-256 in "
+                            f"{STAMP.relative_to(ROOT)} differs): run python3 tools/readme-art.py and commit it")
+    for kind in PICTURES:
+        for theme in ("light", "dark"):
+            if f"{kind}-{theme}.png" not in stamp["pictures"]:
+                problems.append(f"{STAMP.relative_to(ROOT)} has no {kind}-{theme}.png: run python3 tools/readme-art.py")
+    return problems
 
 
 def glyphs(*names):
@@ -56,22 +99,23 @@ def glyphs(*names):
     return out
 
 
-def latest_version():
-    tag = subprocess.run(["git", "-C", str(ROOT), "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*"],
-                         capture_output=True, text=True).stdout.strip()
-    if not tag:
-        sys.exit("readme-art: no release tag; pass --version")
-    return tag.lstrip("v").split("-")[0]
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", help="the version the banner and Download name (default: the latest tag)")
     ap.add_argument("--chrome", default=os.environ.get("CHROME", CHROME))
+    ap.add_argument("--check", action="store_true", help="fail if a picture is stale (no Chrome needed)")
     a = ap.parse_args()
-    version = a.version or latest_version()
+    if a.check:
+        problems = stale()
+        for p in problems:
+            print("  FAIL " + p)
+        if problems:
+            return 1
+        print(f"readme-art: res/readme's pictures show {', '.join(f'{v} {k}' for k, v in drawn_from().items())}, as the repository says")
+        return 0
+    now = drawn_from()
     page = (ROOT / "tools/readme-art.html").as_uri()
-    query = {"v": version, "g": json.dumps(glyphs("bug", "idea"), separators=(",", ":")), **{k: str(v) for k, v in COUNTS.items()}}
+    query = {"v": now["release"], "g": json.dumps(glyphs("bug", "idea"), separators=(",", ":")),
+             **{k: str(v) for k, v in now.items() if k != "release"}}
     from urllib.parse import urlencode
     with tempfile.TemporaryDirectory() as profile:
         for kind, (w, h) in PICTURES.items():
@@ -89,7 +133,13 @@ def main():
                 if not out.exists() or out.stat().st_mtime <= before:
                     sys.exit(f"readme-art: Chrome did not draw {out.relative_to(ROOT)}")
                 print(out.relative_to(ROOT))
+    pictures = {f"{kind}-{theme}.png": sha(OUT / f"{kind}-{theme}.png") for kind in PICTURES for theme in ("light", "dark")}
+    STAMP.write_text(json.dumps({"about": "What tools/readme-art.py drew res/readme's pictures from, and each one's SHA-256: "
+                                          "--check (make check-facts) holds them to tools/facts.py's facts. Written by it; never by hand.",
+                                 "drawn_from": now, "pictures": pictures}, indent=2) + "\n", encoding="utf-8")
+    print(STAMP.relative_to(ROOT))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

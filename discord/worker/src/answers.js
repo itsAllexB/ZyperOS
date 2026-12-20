@@ -1,5 +1,12 @@
 // Zyper's answers to the common questions. Each one is short and links to the
 // README or guide section that says it in full; keep them in step with them.
+// The handhelds each one names, and System Update's battery, come from
+// facts.js, which tools/facts.py writes from the repository.
+
+import { FACTS } from "./facts.js";
+
+// "the A, the B or the C"
+const the = (names, last) => names.map((n) => "the " + n).join(", ").replace(/, (?=[^,]*$)/, ` ${last} `);
 
 const R = "https://github.com/tarikbc/ZyperOS#";
 const G = "https://github.com/tarikbc/ZyperOS/blob/main/docs/guide.md#";
@@ -23,9 +30,9 @@ export const ANSWERS = {
     url: R + "install-in-three-steps",
     text:
       "1. **Download ZyperOS Installer** for macOS, Windows or Linux from https://github.com/tarikbc/ZyperOS/releases/latest\n" +
-      "2. **Write the card.** Put the microSD card in the computer. The installer asks one thing at a time: your handheld (the GKD Pixel 2, the TrimUI Brick, the TrimUI Smart Pro or the R36S, and the R36S's board), then the card, then **Erase and install**. It erases the card.\n" +
-      "3. **Play.** Put the card in the handheld and turn it on (on the R36S, in the slot marked **TF1-OS**). The first start sets the card up in about a minute, then shows you each button.\n\n" +
-      "Use a spare card if you want to keep the stock one as it is. The Brick and the Smart Pro need the installer: it adds the closed files their graphics and Wi-Fi need. On the R36S, the board's name is under its back cover; clone boards aren't supported yet.",
+      `2. **Write the card.** Put the microSD card in the computer. The installer asks one thing at a time: your handheld (${the(FACTS.installer, "or")}), and its board or screen panel where it asks, then the card, then **Erase and install**. It erases the card.\n` +
+      "3. **Play.** Put the card in the handheld and turn it on (on a handheld with two card slots, in the one marked **TF1-OS**, or the first). The first start sets the card up in about a minute, then shows you each button.\n\n" +
+      `Use a spare card if you want to keep the stock one as it is. ${the(FACTS.closed, "and").replace(/^t/, "T")} need the installer: it adds the closed files they need. On the R36S, the board's name is under its back cover, and a clone board is in the installer's **Clone boards** list.`,
   },
   bios: {
     title: "BIOS files",
@@ -45,8 +52,8 @@ export const ANSWERS = {
     title: "Wi-Fi on your handheld",
     url: R + "the-handhelds",
     text:
-      "**TrimUI Brick and Smart Pro:** Wi-Fi is built in. Join a network in **MENU > Wi-Fi**.\n\n" +
-      "**GKD Pixel 2 and R36S:** no Wi-Fi of their own. A **USB Wi-Fi adapter** gives them Wi-Fi while it's plugged in, and with it box art, RetroAchievements, System Update and Wi-Fi File Transfer. It needs a Realtek chip ZyperOS has a driver for, like the **TP-Link TL-WN725N**.\n" +
+      `**Built in** on ${the(FACTS.wifi_built_in, "and")}: join a network in **MENU > Wi-Fi**. On the R36S's card, the R36XX and the R36 Ultra have a Wi-Fi chip of their own too, which their board's row in the installer turns on.\n\n` +
+      `**No Wi-Fi of their own:** ${the(FACTS.wifi_adapter, "and")}. A **USB Wi-Fi adapter** gives them Wi-Fi while it's plugged in, and with it box art, RetroAchievements, System Update and Wi-Fi File Transfer. Nearly every USB Wi-Fi chip Linux drives works, such as the **TP-Link TL-WN725N**'s.\n` +
       "• **Pixel 2:** the adapter goes in its USB-C port, on a USB-C adapter. When the shelf asks **What did you plug in?**, choose **USB Accessory**, or set **MENU > USB Accessories** to **Automatic**.\n" +
       "• **R36S:** the adapter goes in its OTG port, on a USB-C to USB-A adapter.\n\n" +
       "No adapter? **USB File Transfer** moves games over the USB cable instead, and no network around? Wi-Fi File Transfer makes the handheld its own hotspot, if its Wi-Fi can make one.",
@@ -74,7 +81,7 @@ export const ANSWERS = {
     title: "Updating ZyperOS",
     url: G + "system-update",
     text:
-      "**MENU > System Update** gets new versions over Wi-Fi. **A** downloads, checks and installs it, and **Restart Now** starts it. It needs 25% battery or the charger.\n\n" +
+      `**MENU > System Update** gets new versions over Wi-Fi. **A** downloads, checks and installs it, and **Restart Now** starts it. It needs ${FACTS.update_battery}% battery or the charger.\n\n` +
       "No Wi-Fi? **Update ZyperOS** on the File Transfer page installs it over the USB cable.\n\n" +
       "A new version starts on trial, and goes back to the one before by itself if it doesn't start. **Y** rolls back one version by hand.",
   },
