@@ -23,7 +23,7 @@ mkdir -p "$D/root/mk/patches" "$D/vendor/cores" || exit 1
 # patch can be changed without touching the repository's
 cp mk/core-stamp.sh "$D/root/mk/" || exit 1
 cp mk/patches/*.patch "$D/root/mk/patches/" || exit 1
-for b in build-dsperate.sh build-fake08.sh build-flycast2021.sh build-freej2me.sh build-mupen64plus-next.sh build-parallel-n64.sh; do
+for b in build-dsperate.sh build-fake08.sh build-flycast2021.sh build-freej2me.sh build-mupen64plus-next.sh build-parallel-n64.sh build-ppsspp.sh; do
 	cp "mk/$b" "$D/root/mk/" || exit 1
 done
 S="sh $D/root/mk/core-stamp.sh"
@@ -111,6 +111,35 @@ $S adopt flycast2021 -v "$V" > /dev/null 2>&1 && $S check "$V" > /dev/null 2>&1 
 rm "$V/cores/freej2me_plus_libretro.so" "$V/cores/freej2me_plus_libretro.stamp"
 $S check "$V" > /dev/null 2>&1 && ok "a patched core that is not in vendor/ is passed over" ||
 	bad "a missing core fails the stamp check"
+
+# A core built for each CPU (vendor/cores-<ZYDEV_CPU>/, mk/vendor-cores.sh):
+# each build has its own stamp beside it, checked as the others are
+rm -f "$V/cores/ppsspp_libretro.so" "$V/cores/ppsspp_libretro.stamp"
+mkdir -p "$V/cores-cortex-a35" "$V/cores-cortex-a53"
+echo "made-up ppsspp, A35" > "$V/cores-cortex-a35/ppsspp_libretro.so"
+echo "made-up ppsspp, A53" > "$V/cores-cortex-a53/ppsspp_libretro.so"
+$S write ppsspp "$V" > /dev/null 2>&1 &&
+	[ -f "$V/cores-cortex-a35/ppsspp_libretro.stamp" ] && [ -f "$V/cores-cortex-a53/ppsspp_libretro.stamp" ] &&
+	ok "write stamps each CPU's build of a core" || bad "write did not stamp each CPU's build"
+$S check "$V" > "$D/out" 2>&1 && ok "and each of them passes" ||
+	bad "stamped CPU builds fail: $(cat "$D/out")"
+echo "made-up ppsspp, A53, built again by hand" > "$V/cores-cortex-a53/ppsspp_libretro.so"
+if $S check "$V" > "$D/out" 2>&1; then
+	bad "a CPU's build changed after its stamp passes"
+else
+	grep -q 'cores-cortex-a53/ppsspp_libretro.so is not the build of the patches here' "$D/out" &&
+		ok "a CPU's build changed after its stamp fails, named with its folder" ||
+		bad "the stale CPU build's message: $(cat "$D/out")"
+fi
+# adopt takes each CPU's pin (SHA_A35, SHA_A53) for that CPU's build
+for c in a35 a53; do
+	sha=$(shasum -a 256 "$V/cores-cortex-$c/ppsspp_libretro.so" 2>/dev/null | cut -d' ' -f1)
+	[ -n "$sha" ] || sha=$(sha256sum "$V/cores-cortex-$c/ppsspp_libretro.so" | cut -d' ' -f1)
+	C=$(echo "$c" | tr a-z A-Z)
+	sed -i.bak "s/^SHA_$C=[0-9a-f]\{64\}/SHA_$C=$sha/" "$D/root/mk/build-ppsspp.sh"
+done
+$S adopt ppsspp -v "$V" > "$D/out" 2>&1 && $S check "$V" > /dev/null 2>&1 &&
+	ok "adopt stamps each CPU's build its script pins" || bad "adopt of CPU builds: $(cat "$D/out")"
 
 # A patch that no core claims
 : > "$D/root/mk/patches/newcore-fix.patch"

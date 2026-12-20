@@ -778,6 +778,12 @@ build-native/dscache-check: tools/dscache-check.c src/dscache.c src/dscache.h sr
 check-core-stamp:
 	@sh tools/core-stamp-check.sh
 
+# The cores a handheld's payload gets (mk/vendor-cores.sh): vendor/cores/,
+# then the builds for its CPU, vendor/cores-<ZYDEV_CPU>/, over them. On a
+# scratch vendor/ of made-up cores.
+check-vendor-cores:
+	@sh tools/vendor-cores-check.sh
+
 # Diatom's resident registry against the cores systems.cfg ships
 # (tools/core-room-check.sh: 1.0.5 had 34 for 32 slots)
 check-core-room:

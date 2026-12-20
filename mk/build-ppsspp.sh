@@ -11,16 +11,32 @@
 # Diatom, which gives a core OpenGL ES in its GPU frames (diatom/src/hw.c).
 # The notes on the four systems are in this change's PR.
 #
-# The flags are ROCKNIX's ppsspp-lr OpenGL ES set without its Vulkan and
-# Wayland (the Pixel 2 has neither in Diatom): USING_GLES2, the one OpenGL ES
-# build PPSSPP has (it uses OpenGL ES 3 when the context is 3.x, and Mesa's
-# Mali is allowed it at this release, Common/GPU/OpenGL/GLFeatures.cpp),
-# FBDEV without EGL, the libretro core. And ROCKNIX's two build patches as
-# compiler flags: -Ofast -fno-tree-slp-vectorize, -mno-outline-atomics (the
-# Cortex-A35 has no LSE atomics, so the inline LL/SC loops are what it runs
-# anyway), with the RK3326's CPU, -mcpu=cortex-a35. FFmpeg (the PSP's movies
-# and some of its sound) is the static aarch64 build in PPSSPP's own ffmpeg
-# submodule, as Knulli and ArkOS link it: plastron has no FFmpeg.
+# The flags are ROCKNIX's ppsspp-lr OpenGL ES set without its Wayland:
+# USING_GLES2, the one OpenGL ES build PPSSPP has (it uses OpenGL ES 3 when
+# the context is 3.x, and Mesa's Mali is allowed it at this release,
+# Common/GPU/OpenGL/GLFeatures.cpp), FBDEV without EGL, the libretro core.
+# And ROCKNIX's two build patches as compiler flags: -Ofast
+# -fno-tree-slp-vectorize, -mno-outline-atomics (the inline atomics, LL/SC
+# loops on a CPU with no LSE and LSE's own where -mcpu has it). FFmpeg (the
+# PSP's movies and some of its sound) is the static aarch64 build in
+# PPSSPP's own ffmpeg submodule, as Knulli and ArkOS link it: plastron has no
+# FFmpeg.
+#
+# One build for each CPU the handhelds have (config/device/<device>.mk's
+# ZYDEV_CPU), each with that CPU's -mcpu, into vendor/cores-<cpu>/, which
+# mk/vendor-cores.sh puts in each handheld's payload:
+#   cortex-a35  the RK3326's (Pixel 2, R36S, G350), with Vulkan: Diatom runs
+#               the core on PanVK there (diatom/src/vkhw.c), where Tekken 6
+#               ran at 100% of its speed against 76% on OpenGL ES, and GTA
+#               Vice City Stories at 95% against 72% (2026-12-20)
+#   cortex-a55  the A523's (Smart Pro S), with Vulkan, not yet used: Diatom
+#               offers Vulkan there once it is tried on its Mali-G57
+#   cortex-a53  the A133's and the H700's (Brick, Smart Pro, RG35XX SP),
+#               OpenGL ES only
+# A build with Vulkan has USE_VULKAN_DISPLAY_KHR too: in a libretro build it
+# is what has the core ask for a surface on Linux with no X11 or Wayland, and
+# there it only asks the frontend for the one it made (VulkanContext.cpp,
+# WINDOWSYSTEM_DISPLAY under __LIBRETRO__).
 #
 # The source is PPSSPP's git tree at the release's commit with its
 # submodules, at the commits the tree records: git checks every object by its
@@ -102,18 +118,31 @@
 # OpenGL ES's and EGL's own (it would not dlopen), then against the sha256s
 # here, the core's and the assets' (every file's sha256, in path order).
 #
-#   vendor/cores/ppsspp_libretro.so
+#   vendor/cores-<cpu>/ppsspp_libretro.so   one for each CPU built (and
+#                                   vendor/cores/ppsspp_libretro.so removed)
 #   vendor/ppsspp/                  assets/, as PPSSPP ships it; mk/payload.sh
 #                                   ships it as ZyperOS/ppsspp and launch.sh
 #                                   puts it in Bios/PPSSPP
 #
-# Usage: mk/build-ppsspp.sh [work dir]
+# Usage: mk/build-ppsspp.sh [--cpu cortex-a35|cortex-a53|cortex-a55] [work dir]
+#        (every CPU when --cpu is not given)
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+CPUS="cortex-a35 cortex-a53 cortex-a55"
+if [ "${1:-}" = --cpu ]; then
+	case ${2:-} in
+	cortex-a35|cortex-a53|cortex-a55) CPUS=$2 ;;
+	*) echo "build-ppsspp: --cpu takes cortex-a35, cortex-a53 or cortex-a55" >&2; exit 2 ;;
+	esac
+	shift 2
+fi
 WORK=${1:-/tmp/zyperos-ppsspp}
 PIN=fa50bb1976065c4f8b1b47af227d367fe9771555   # hrydgard/ppsspp v1.20.4
 EPOCH=1778934711                               # v1.20.4's commit time
-SHA=c0f6cce69464242a3246d8e76f53fdb462d50b3a2a488b115f8048f5dbd15d66
+# The core's sha256 for each CPU's build
+SHA_A35=0000000000000000000000000000000000000000000000000000000000000000
+SHA_A53=0000000000000000000000000000000000000000000000000000000000000000
+SHA_A55=0000000000000000000000000000000000000000000000000000000000000000
 DATA_SHA=28710ec72df453e824376c055b49d33197bb91bf4245c7c2fda6b59b287f4b30
 # What the libretro core builds from (OpenXR's SDK and miniupnp for their
 # headers alone: Common/VR and Core/Util/PortManager.h include them on every
@@ -152,55 +181,66 @@ git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-gl3-frontend-procs.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-gl3-fallback.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-copy-caps.patch"
 
-docker run --rm --platform linux/arm64 -v "$SRC:/src" -v "$ROOT/mk:/mk:ro" -e SOURCE_DATE_EPOCH="$EPOCH" \
-	zyperos-cmake-cores bash -c '
+GOT_DATA=$(cd "$SRC/assets" && find . -type f ! -name .git | LC_ALL=C sort |
+	while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -d' ' -f1)
+if [ "$GOT_DATA" != "$DATA_SHA" ]; then
+	echo "!! ppsspp assets sha256 $GOT_DATA, expected $DATA_SHA" >&2
+	exit 1
+fi
+
+for CPU in $CPUS; do
+	case $CPU in
+	cortex-a53) VK=OFF ;;
+	*) VK=ON ;;
+	esac
+	docker run --rm --platform linux/arm64 -v "$SRC:/src" -v "$ROOT/mk:/mk:ro" -e SOURCE_DATE_EPOCH="$EPOCH" \
+		-e CPU="$CPU" -e VK="$VK" zyperos-cmake-cores bash -c '
 set -e
-FLAGS="-Ofast -fno-tree-slp-vectorize -mno-outline-atomics -mcpu=cortex-a35"
+FLAGS="-Ofast -fno-tree-slp-vectorize -mno-outline-atomics -mcpu=$CPU"
 mkdir -p /tmp/b && cd /tmp/b
 cmake /src -DCMAKE_BUILD_TYPE=Release -DLIBRETRO=ON -DFORCED_CPU=aarch64 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
 	-DCMAKE_C_FLAGS="$FLAGS" -DCMAKE_CXX_FLAGS="$FLAGS" \
 	-DUSING_GLES2=ON -DUSING_FBDEV=ON -DUSING_EGL=OFF \
-	-DVULKAN=OFF -DUSE_VULKAN_DISPLAY_KHR=OFF -DUSING_X11_VULKAN=OFF -DUSE_WAYLAND_WSI=OFF \
+	-DVULKAN=$VK -DUSE_VULKAN_DISPLAY_KHR=$VK -DUSING_X11_VULKAN=OFF -DUSE_WAYLAND_WSI=OFF \
 	-DUSE_FFMPEG=ON -DUSE_SYSTEM_FFMPEG=OFF -DBUILD_SHARED_LIBS=OFF \
 	-DANDROID=OFF -DWIN32=OFF -DAPPLE=OFF -DUSING_QT_UI=OFF -DUNITTEST=OFF \
 	-DSIMULATOR=OFF -DHEADLESS=OFF -DUSE_DISCORD=OFF -DUSE_MINIUPNPC=OFF \
 	> cmake.log 2>&1 || { tail -30 cmake.log >&2; exit 1; }
-# A framebuffer copy offered only with an extension whose call the core
-# loads (mk/ppsspp-copy-check.py: the Brick and Smart Pro called address 0)
 python3 /mk/ppsspp-copy-check.py /tmp/b || exit 1
 make -j3 ppsspp_libretro > make.log 2>&1 ||
 	{ grep -E -B2 -A6 "error:|Error [0-9]|undefined reference" make.log | head -60 >&2; exit 1; }
 so=$(find . -name ppsspp_libretro.so | head -1)
 strip --strip-unneeded $so
-# OpenGL ES, EGL and zlib functions are unversioned and come from
-# libGLESv2, libEGL and libz, which the core names (NEEDED) and plastron
-# has; anything else would not resolve
+# Vulkan comes from the frontend (its get_instance_proc_addr), so no vk*
+# call is left undefined either
 Z=" (gl|egl)[A-Z]| (adler32|crc32|deflate|inflate|gz|compress|uncompress|zError|zlibVersion)"
 [ "$(nm -D -u $so | grep -v " w " | grep -v "@" | grep -Evc "$Z")" = 0 ] \
   || { nm -D -u $so | grep -v " w " | grep -v "@" | grep -Ev "$Z" >&2;
        echo "!! undefined symbols - the core will not dlopen" >&2; exit 1; }
 ! readelf -d $so | grep -q "libGL\." || { echo "!! $so links desktop OpenGL" >&2; exit 1; }
-cp $so /src/ppsspp_libretro.so
+! readelf -d $so | grep -q "libvulkan" || { echo "!! $so links the Vulkan loader" >&2; exit 1; }
+cp $so /src/ppsspp_libretro-$CPU.so
 '
-SO="$SRC/ppsspp_libretro.so"
-GOT=$(shasum -a 256 "$SO" | cut -d' ' -f1)
-GOT_DATA=$(cd "$SRC/assets" && find . -type f ! -name .git | LC_ALL=C sort |
-	while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -d' ' -f1)
-if [ "$GOT" != "$SHA" ] || [ "$GOT_DATA" != "$DATA_SHA" ]; then
-	echo "!! ppsspp sha256 $GOT, expected $SHA" >&2
-	echo "!! ppsspp assets sha256 $GOT_DATA, expected $DATA_SHA" >&2
-	echo "  The toolchain image or the source changed. Verify the core, then" >&2
-	echo "  update SHA and DATA_SHA here." >&2
-	exit 1
-fi
-mkdir -p "$ROOT/vendor/cores"
-cp "$SO" "$ROOT/vendor/cores/ppsspp_libretro.so"
+	SO="$SRC/ppsspp_libretro-$CPU.so"
+	GOT=$(shasum -a 256 "$SO" | cut -d' ' -f1)
+	VAR=SHA_$(echo "${CPU#cortex-}" | tr a-z A-Z)
+	eval "WANT=\$$VAR"
+	if [ "$GOT" != "$WANT" ]; then
+		echo "!! ppsspp ($CPU) sha256 $GOT, expected $WANT" >&2
+		echo "  The toolchain image or the source changed. Verify the core, then" >&2
+		echo "  update $VAR here." >&2
+		exit 1
+	fi
+	mkdir -p "$ROOT/vendor/cores-$CPU"
+	cp "$SO" "$ROOT/vendor/cores-$CPU/ppsspp_libretro.so"
+	echo "  built  ppsspp for $CPU ($PIN)"
+	echo "  sha256 $GOT"
+done
+# No build for every handheld any more: each takes its CPU's
+rm -f "$ROOT/vendor/cores/ppsspp_libretro.so" "$ROOT/vendor/cores/ppsspp_libretro.stamp"
 rm -rf "$ROOT/vendor/ppsspp"
 mkdir -p "$ROOT/vendor/ppsspp"
 ( cd "$SRC/assets" && find . -type f ! -name .git | LC_ALL=C sort |
 	while IFS= read -r f; do mkdir -p "$ROOT/vendor/ppsspp/${f%/*}"; cp "$f" "$ROOT/vendor/ppsspp/$f"; done )
 echo "$PIN" > "$ROOT/vendor/ppsspp/.pin"
-echo "  built  ppsspp ($PIN)"
-echo "  sha256 $GOT"
-# Which patches are in it, for mk/payload.sh to hold it to (mk/core-stamp.sh)
 sh "$ROOT/mk/core-stamp.sh" write ppsspp

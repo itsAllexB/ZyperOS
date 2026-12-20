@@ -195,9 +195,11 @@ sh "$ROOT/mk/core-stamp.sh" check "$VENDOR_DIR" ||
 # ...and no core, built here or fetched, with libco's old aarch64 co_switch,
 # which handed the frontend's d8-d15 and the core's cothread's to each other
 # at every switch (mk/libco-aarch64.sh)
-sh "$ROOT/mk/libco-aarch64.sh" scan "$VENDOR_DIR/cores/"*.so ||
+sh "$ROOT/mk/libco-aarch64.sh" scan $(ls "$VENDOR_DIR"/cores/*.so "$VENDOR_DIR"/cores-*/*.so 2>/dev/null) ||
 	{ echo "payload: a core in $VENDOR_DIR has libco's old co_switch" >&2; exit 1; }
-cp "$VENDOR_DIR/cores/"*.so "$P/cores/"
+# Every core in vendor/cores, then the ones built for this handheld's CPU
+# over them (vendor/cores-<ZYDEV_CPU>/: the PSP's, mk/build-ppsspp.sh)
+sh "$ROOT/mk/vendor-cores.sh" "$DEVICE" "$VENDOR_DIR" "$P/cores"
 # ScummVM's engine data and GUI theme, from mk/build-scummvm.sh with its core.
 # The core reads them from Bios/scummvm, which launch.sh fills from here: a
 # payload cannot write Bios/ over a player's card, and a ZyperOS update brings

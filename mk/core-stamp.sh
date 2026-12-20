@@ -12,7 +12,8 @@
 # option ignores it.
 #
 # So each build script that applies patches of ours writes a stamp beside the
-# core it installs, vendor/cores/<core>_libretro.stamp: the core's sha256 and
+# core it installs, vendor/cores/<core>_libretro.stamp (and beside each of a
+# core built for each CPU, vendor/cores-<cpu>/, mk/vendor-cores.sh): the core's sha256 and
 # the name and sha256 of every patch it applied. mk/payload.sh, and
 # tools/release.sh before its long build, refuse a core whose stamp is missing
 # or names other patches, or another core, than the ones here now.
@@ -89,14 +90,29 @@ patches_of() {
 	done
 }
 
-# The stamp NAME's core in VENDOR would have now: its own line, then one a
-# patch
+# The stamp NAME's core at SO would have now: its own line, then one a patch
 expected() {
-	so=$2/cores/$1_libretro.so
+	so=$2
 	echo "core $1_libretro.so $(sha "$so")"
 	patches_of "$1" | while read -r p; do
 		echo "patch ${p##*/} $(sha "$p")"
 	done
+}
+
+# Every copy of NAME's core in VENDOR: the one for every handheld
+# (VENDOR/cores/) and the ones built for a CPU (VENDOR/cores-<cpu>/)
+copies() {
+	for so in "$2/cores/$1_libretro.so" "$2"/cores-*/"$1_libretro.so"; do
+		if [ -f "$so" ]; then echo "$so"; fi
+	done
+}
+
+# A copy's name in messages: the core's file, after its CPU's folder if it has one
+shown() {
+	case $1 in
+	*/cores/*) echo "${1##*/}" ;;
+	*) d=${1%/*}; echo "${d##*/}/${1##*/}" ;;
+	esac
 }
 
 # The patches in mk/patches that no core claims
@@ -119,9 +135,12 @@ write)
 	name=${1:-}
 	vendor=${2:-$ROOT/vendor}
 	[ -n "$(field "$name" 1)" ] || die "$name is not a core ZyperOS patches (mk/core-stamp.sh CORES)"
-	[ -f "$vendor/cores/${name}_libretro.so" ] || die "no $vendor/cores/${name}_libretro.so"
-	expected "$name" "$vendor" > "$vendor/cores/${name}_libretro.stamp"
-	echo "  stamp  $vendor/cores/${name}_libretro.stamp"
+	sos=$(copies "$name" "$vendor")
+	[ -n "$sos" ] || die "no $vendor/cores/${name}_libretro.so (nor a CPU's in $vendor/cores-*/)"
+	for so in $sos; do
+		expected "$name" "$so" > "${so%.so}.stamp"
+		echo "  stamp  ${so%.so}.stamp"
+	done
 	;;
 check)
 	vendor=${1:-$ROOT/vendor}
@@ -131,24 +150,24 @@ check)
 		bad=1
 	done
 	for name in $(echo "$CORES" | awk '{ print $1 }'); do
-		so=$vendor/cores/${name}_libretro.so
-		stamp=$vendor/cores/${name}_libretro.stamp
-		[ -f "$so" ] || continue
 		build=mk/$(field "$name" 3)
-		if [ ! -f "$stamp" ]; then
-			echo "core-stamp: ${name}_libretro.so has no stamp, so nothing says which patches are in it" >&2
-			echo "core-stamp:   run sh $build (or sh mk/core-stamp.sh adopt $name, for a core $build already made)" >&2
-			bad=1
-			continue
-		fi
-		want=$(expected "$name" "$vendor")
-		if [ "$want" != "$(cat "$stamp")" ]; then
-			echo "core-stamp: ${name}_libretro.so is not the build of the patches here:" >&2
-			printf '%s\n' "$want" | diff "$stamp" - |
-				sed -n 's/^< /core-stamp:   stamp  /p; s/^> /core-stamp:   now    /p' >&2 || true
-			echo "core-stamp:   run sh $build" >&2
-			bad=1
-		fi
+		for so in $(copies "$name" "$vendor"); do
+			stamp=${so%.so}.stamp
+			if [ ! -f "$stamp" ]; then
+				echo "core-stamp: $(shown "$so") has no stamp, so nothing says which patches are in it" >&2
+				echo "core-stamp:   run sh $build (or sh mk/core-stamp.sh adopt $name, for a core $build already made)" >&2
+				bad=1
+				continue
+			fi
+			want=$(expected "$name" "$so")
+			if [ "$want" != "$(cat "$stamp")" ]; then
+				echo "core-stamp: $(shown "$so") is not the build of the patches here:" >&2
+				printf '%s\n' "$want" | diff "$stamp" - |
+					sed -n 's/^< /core-stamp:   stamp  /p; s/^> /core-stamp:   now    /p' >&2 || true
+				echo "core-stamp:   run sh $build" >&2
+				bad=1
+			fi
+		done
 	done
 	[ $bad = 0 ] || exit 1
 	;;
@@ -165,15 +184,23 @@ adopt)
 	for name in $names; do
 		build=$(field "$name" 3)
 		[ -n "$build" ] || die "$name is not a core ZyperOS patches (mk/core-stamp.sh CORES)"
-		so=$vendor/cores/${name}_libretro.so
-		[ -f "$so" ] || die "no $so"
-		pin=$(sed -n 's/^SHA=\([0-9a-f]\{64\}\).*/\1/p' "$ROOT/mk/$build")
-		[ -n "$pin" ] || die "mk/$build pins no SHA= for its core"
-		got=$(sha "$so")
-		[ "$got" = "$pin" ] ||
-			die "${name}_libretro.so is $got, and mk/$build makes $pin: run sh mk/$build"
-		expected "$name" "$vendor" > "$vendor/cores/${name}_libretro.stamp"
-		echo "  stamp  $vendor/cores/${name}_libretro.stamp (the core mk/$build pins)"
+		sos=$(copies "$name" "$vendor")
+		[ -n "$sos" ] || die "no $vendor/cores/${name}_libretro.so (nor a CPU's in $vendor/cores-*/)"
+		for so in $sos; do
+			# SHA= pins the build for every handheld, SHA_A35= the one in
+			# cores-cortex-a35/, and so on
+			case $so in
+			*/cores/*) var=SHA ;;
+			*) d=${so%/*}; var=SHA_$(echo "${d##*/cores-cortex-}" | tr a-z A-Z) ;;
+			esac
+			pin=$(sed -n "s/^$var=\([0-9a-f]\{64\}\).*/\1/p" "$ROOT/mk/$build")
+			[ -n "$pin" ] || die "mk/$build pins no $var= for $(shown "$so")"
+			got=$(sha "$so")
+			[ "$got" = "$pin" ] ||
+				die "$(shown "$so") is $got, and mk/$build makes $pin: run sh mk/$build"
+			expected "$name" "$so" > "${so%.so}.stamp"
+			echo "  stamp  ${so%.so}.stamp (the core mk/$build pins)"
+		done
 	done
 	;;
 list)
