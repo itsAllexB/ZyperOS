@@ -117,22 +117,23 @@ def main():
     query = {"v": now["release"], "g": json.dumps(glyphs("bug", "idea"), separators=(",", ":")),
              **{k: str(v) for k, v in now.items() if k != "release"}}
     from urllib.parse import urlencode
-    with tempfile.TemporaryDirectory() as profile:
-        for kind, (w, h) in PICTURES.items():
-            for theme in ("light", "dark"):
-                out = OUT / f"{kind}-{theme}.png"
-                before = out.stat().st_mtime if out.exists() else 0
-                # A profile of its own: a shared one can hold a second headless Chrome forever
+    for kind, (w, h) in PICTURES.items():
+        for theme in ("light", "dark"):
+            out = OUT / f"{kind}-{theme}.png"
+            before = out.stat().st_mtime if out.exists() else 0
+            # Each Chrome a profile of its own: a shared one, even the one before's, can
+            # hold a second headless Chrome forever
+            with tempfile.TemporaryDirectory() as profile:
                 subprocess.run([a.chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
                                 f"--user-data-dir={profile}", "--allow-file-access-from-files",
                                 "--default-background-color=00000000", "--force-device-scale-factor=1",
                                 "--virtual-time-budget=3000", f"--window-size={w},{h}", f"--screenshot={out}",
                                 page + "?" + urlencode({**query, "k": kind, "t": theme})],
                                capture_output=True, timeout=120)
-                # Chrome can exit non-zero after it wrote the picture: judge by the file
-                if not out.exists() or out.stat().st_mtime <= before:
-                    sys.exit(f"readme-art: Chrome did not draw {out.relative_to(ROOT)}")
-                print(out.relative_to(ROOT))
+            # Chrome can exit non-zero after it wrote the picture: judge by the file
+            if not out.exists() or out.stat().st_mtime <= before:
+                sys.exit(f"readme-art: Chrome did not draw {out.relative_to(ROOT)}")
+            print(out.relative_to(ROOT))
     pictures = {f"{kind}-{theme}.png": sha(OUT / f"{kind}-{theme}.png") for kind in PICTURES for theme in ("light", "dark")}
     STAMP.write_text(json.dumps({"about": "What tools/readme-art.py drew res/readme's pictures from, and each one's SHA-256: "
                                           "--check (make check-facts) holds them to tools/facts.py's facts. Written by it; never by hand.",
