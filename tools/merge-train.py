@@ -102,7 +102,8 @@ cause, said in the report and left out, and with --merge a train of the
 rest runs from the start, the whole gate again. A check main fails too, or
 one no PR fails alone (a flake, or two PRs together), leaves out nothing:
 its cause is a root fix, never a run again until it passes. Each tree runs
-each check once.
+each check once. A check that failed here and in Ubuntu with the same FAIL
+lines runs again on one only, where it took less time.
 
 Nothing is pushed without --push or --merge, and main is never pushed to:
 --merge merges each PR on GitHub, and pushes only a merge of main into a
@@ -822,15 +823,36 @@ def run_checks(tree, tmp, checks, where):
     return {c: c in failed or ("ok   " + c) not in text for c in checks}, log
 
 
+def fail_lines(log, check):
+    """Every FAIL line of a check's own part of a log, in order (not
+    check-run.py's last line, which lands in the last part and names every
+    check that failed)"""
+    text = Path(log).read_text(errors="replace") if log and Path(log).is_file() else ""
+    m = re.search(r"^=== %s \(.*\) ===$" % re.escape(check), text, re.M)
+    if not m:
+        return []
+    body = re.split(r"^=== \S+ \(.*\) ===$|^\d+ checks in [\d.]+ s", text[m.end():], maxsplit=1, flags=re.M)[0]
+    return [l.strip() for l in body.splitlines() if "FAIL" in l and not l.startswith("some checks FAILED: ")]
+
+
+def fail_time(log, check):
+    """The seconds a check took to fail in a log, None if it says none"""
+    text = Path(log).read_text(errors="replace") if log and Path(log).is_file() else ""
+    m = re.search(r"^FAIL %s\s+([\d.]+) s" % re.escape(check), text, re.M)
+    return float(m.group(1)) if m else None
+
+
 def culprits(base, prs, name, tmp, parts):
     """The PRs that fail a train's failed checks alone. Each failed check
     is run again, where it failed (here or in Ubuntu), on main alone and on
     main with each PR alone; a PR whose tree fails it, where main's does
-    not, is that check's cause. Lines for the report, and the culprits'
-    numbers. Nothing is run twice to see it pass: each tree runs each
-    check once, and a check main fails too, or no PR fails alone (a flake,
-    or two PRs together), drops nothing"""
-    asked = {}
+    not, is that check's cause. A check that failed on both with the same
+    FAIL lines failed the same way: it is run again on one, where it took
+    less time (here, when neither says). Lines for the report, and the
+    culprits' numbers. Nothing is run twice to see it pass: each tree runs
+    each check once, and a check main fails too, or no PR fails alone (a
+    flake, or two PRs together), drops nothing"""
+    asked, logs = {}, {}
     for what, ok, _, log in parts:
         if ok or not log:
             continue
@@ -838,9 +860,24 @@ def culprits(base, prs, name, tmp, parts):
         if where:
             for c in failures(log):
                 asked.setdefault(where, []).append(c)
+                logs.setdefault((where, c), log)
     if not asked:
         return ["no check of its own failed (a build, Docker): nothing to look for"], []
     said, bad = [], set()
+    for c in [c for c in dict.fromkeys(asked.get("macOS", [])) if c in asked.get("Linux", [])]:
+        lines = fail_lines(logs[("macOS", c)], c)
+        if not lines or lines != fail_lines(logs[("Linux", c)], c):
+            continue
+        took = {w: fail_time(logs[(w, c)], c) for w in ("macOS", "Linux")}
+        one = "Linux" if took["Linux"] is not None and (took["macOS"] is None or
+                                                         took["Linux"] < took["macOS"]) else "macOS"
+        other = "macOS" if one == "Linux" else "Linux"
+        asked[other] = [x for x in asked[other] if x != c]
+        said.append("%s failed on macOS and Linux with the same FAIL lines: looked for on %s only, "
+                    "where it took less time (%s)" % (c, one, ", ".join(
+                        "%s %s" % (w, "%.0f s" % took[w] if took[w] is not None else "unknown")
+                        for w in ("macOS", "Linux"))))
+    asked = {w: cs for w, cs in asked.items() if cs}
     trees = {}
     try:
         for p in [None] + list(prs):

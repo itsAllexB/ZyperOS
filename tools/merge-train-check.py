@@ -299,6 +299,38 @@ def bisect(tmp):
         said, bad = mt.culprits(base, prs, 't', tmp, parts)
         check(bad == [] and any('a flake, or two PRs together' in l for l in said),
               f'bisect: a check no PR fails alone leaves out nothing ({said})')
+        # A check that failed on macOS and on Linux with the same FAIL lines
+        # is looked for on one of them: where it took less time. Failing
+        # otherwise there, on both
+        mac, lin = tmp / 'bisect-mac.log', tmp / 'bisect-linux.log'
+
+        # (check-run.py's last line, on stderr, lands in the last check's
+        # part, and names every check that failed there)
+        def logs(mac_s, lin_s, lin_lines):
+            mac.write_text('FAIL check-x              %s s\n\n=== check-x (x.log) ===\n'
+                           'FAIL a: no shot\nFAIL b: no shot\nsome checks FAILED: check-w check-x\n'
+                           '2 checks in 9.0 s\n' % mac_s)
+            lin.write_text('FAIL check-x              %s s\n\n=== check-x (x.log) ===\n%s'
+                           'some checks FAILED: check-x\n1 checks in 9.0 s\n' % (lin_s, lin_lines))
+            return [('make check (macOS): 2 checks', False, 1.0, mac),
+                    ('check-linux in Ubuntu 24.04: make check', False, 1.0, lin)]
+        wheres = []
+
+        def stood_in(tree, tmp_, checks, where):
+            wheres.append(where)
+            return {c: 'BAD' in (tree / 'docs/building.md').read_text() for c in checks}, None
+        mt.run_checks = stood_in
+        said, bad = mt.culprits(base, prs, 't', tmp, logs('3056.3', '2472.0', 'FAIL a: no shot\nFAIL b: no shot\n'))
+        check(bad == [2] and set(wheres) == {'Linux'} and any('Linux only' in l for l in said),
+              f'bisect: the same FAIL lines on both, looked for on Linux only, the quicker ({wheres}, {said})')
+        wheres.clear()
+        said, bad = mt.culprits(base, prs, 't', tmp, logs('40.0', '2472.0', 'FAIL a: no shot\nFAIL b: no shot\n'))
+        check(bad == [2] and set(wheres) == {'macOS'} and any('macOS only' in l for l in said),
+              f'bisect: the same FAIL lines on both, looked for on macOS only, the quicker ({wheres}, {said})')
+        wheres.clear()
+        said, bad = mt.culprits(base, prs, 't', tmp, logs('3056.3', '2472.0', 'FAIL a: no shot\nFAIL c: no shot\n'))
+        check(bad == [2] and set(wheres) == {'macOS', 'Linux'} and not any(' only' in l for l in said),
+              f'bisect: other FAIL lines on each, looked for on both ({wheres}, {said})')
     finally:
         mt.ROOT, mt.run_checks = old
 
