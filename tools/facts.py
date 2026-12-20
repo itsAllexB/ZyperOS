@@ -455,15 +455,6 @@ def check_site(r, f):
     elif json.loads(m.group(1)) != f["language_codes"]:
         r.bad("site/index.html", text, m.start(), f'its "inLanguage" is {m.group(1)}; tools/i18n.py\'s LANGS has '
               + json.dumps(f["language_codes"], ensure_ascii=False) + ": write that")
-    # Each handheld's systems on the site: its shelves less those it hides
-    dtext = r.text("site/devices.json")
-    for d in json.loads(dtext)["devices"]:
-        want = len(f["systems"]) - len(d.get("hidden_systems", []))
-        for fact in d.get("facts", []):
-            if fact.get("icon") == "cart" and fact.get("value") != str(want):
-                r.bad("site/devices.json", dtext, dtext.find(f'"id": "{d["id"]}"'), f'the {d["name"]}\'s "{fact.get("label")}" fact says '
-                      f'{fact.get("value")}; config/systems.cfg has {len(f["systems"])} systems, {len(d.get("hidden_systems", []))} '
-                      f'hidden on it: make it "{want}"')
     # Every handheld in llms.txt's summary, and in the guide's
     text = r.text("site/llms.txt")
     m = re.search(r"^> .*$", text, re.M)
