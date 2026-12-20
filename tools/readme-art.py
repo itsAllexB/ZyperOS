@@ -2,7 +2,7 @@
 """The README's drawn pictures, from the design system.
 
     res/readme/hero-light.png, hero-dark.png       the handhelds' banner: their
-                                                   3D renders (site/models/),
+                                                   3D renders (web/site/models/),
                                                    the lockup and one line
     res/readme/numbers-light.png, numbers-dark.png 2 s back in your game, and
                                                    the systems, handhelds and
@@ -22,7 +22,7 @@ Run it again at a release (the Download button and the banner name the
 version, the latest tag unless --version says), after the handhelds' renders
 change, or when a count below changes, and commit what it writes. The two
 live pictures, the Board's state and the community's numbers, are drawn by
-the Board itself (portal/, /board/readme*.png).
+the Board itself (web/portal/, /board/readme*.png).
 """
 import argparse
 import json

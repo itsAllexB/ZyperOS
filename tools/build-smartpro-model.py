@@ -5,7 +5,7 @@ blender --background --python tools/build-smartpro-model.py -- [--render]
 
 With --smartpros (tools/build-smartpros-model.py runs it so) it builds the
 TrimUI Smart Pro S instead: the same body and parts, with what the S changes
-on the outside (S below), into build/smartpros-model and site/models/smartpros.*.
+on the outside (S below), into build/smartpros-model and web/site/models/smartpros.*.
 
 Source dimensions: the published outline (188 wide x 80 tall x 17 deep mm)
 and the key places measured on the line drawing in TrimUI's user manual, the
@@ -24,7 +24,7 @@ Blender coordinates, as tools/build-pixel2-model.py's: x right, -y front,
 z up, millimetres, the body's middle at the origin (the launcher's art uses
 the same x, y and z). glTF export converts to y-up. The editable .blend and
 review renders go in build/smartpro-model/; the deployment asset goes in
-site/models/smartpro.glb. --render also draws the poster and its thumbnail
+web/site/models/smartpro.glb. --render also draws the poster and its thumbnail
 in the Pixel 2 poster's pose and scale (8.807 px a millimetre), with the
 Smart Pro's home (res/readme/smartpro/systems.png, the Pixel 2's README shot
 as the Smart Pro draws it, 16:9) on its screen, or SMARTPRO_SCREEN, and the
@@ -205,7 +205,7 @@ def cylinder(name,r,depth,loc,mat,axis='Y',bevel=.12):
 body=rounded('Plastic shell',W,2*TOP,BACK-FRONT,R,(0,0,0),shell,1.4,16)
 
 # The glass, 122.1 x 69.1 about z 0.8, and the picture in it, 113.3 x 63.7
-# (16:9). A separate named mesh, so site/pixel2.js can draw the launcher on it.
+# (16:9). A separate named mesh, so web/site/pixel2.js can draw the launcher on it.
 GZ=.8
 cut(body,rounded('Glass recess cutter',122.2,69.2,1.0,2.6,(0,FRONT,GZ),None))
 rounded('Black glass',122.1,69.1,.5,2.5,(0,FRONT+.3,GZ),glass,.08)
@@ -429,10 +429,10 @@ body.name='Housing and controls'
 bpy.ops.object.select_all(action='DESELECT')
 root.select_set(True); body.select_set(True); screen.select_set(True)
 root.scale=(.001,)*3
-(ROOT/'site/models').mkdir(parents=True,exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(ROOT/f'site/models/{ID}.glb'),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
+(ROOT/'web/site/models').mkdir(parents=True,exist_ok=True)
+bpy.ops.export_scene.gltf(filepath=str(ROOT/f'web/site/models/{ID}.glb'),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
 root.scale=(1,1,1)
-# The site's camera (site/pixel2.js), for the poster and the music picture:
+# The site's camera (web/site/pixel2.js), for the poster and the music picture:
 # in perspective, EYE_LONG times the handheld's longest side from the middle
 # of what the GLB holds (the page turns it about that middle), seeing `frame`
 # mm across the picture's longer side there, so the poster is the page's
@@ -484,15 +484,15 @@ if '--render' in sys.argv:
     # its colours at quality 90. The thumbnail and the music picture stay PNG
     settings=scene.render.image_settings; was=(settings.file_format,settings.color_mode,settings.quality)
     settings.file_format='WEBP'; settings.color_mode='RGBA'; settings.quality=90
-    bpy.data.images['Render Result'].save_render(str(ROOT/f'site/models/{ID}-poster.webp'))
+    bpy.data.images['Render Result'].save_render(str(ROOT/f'web/site/models/{ID}-poster.webp'))
     settings.file_format,settings.color_mode,settings.quality=was
     thumb=bpy.data.images.load(str(OUT/'hero.png'))
     thumb.scale(thumb.size[0]//4,thumb.size[1]//4)
-    thumb.filepath_raw=str(ROOT/f'site/models/{ID}-thumb.png'); thumb.file_format='PNG'; thumb.save()
+    thumb.filepath_raw=str(ROOT/f'web/site/models/{ID}-thumb.png'); thumb.file_format='PNG'; thumb.save()
     # The music section's picture, as the Pixel 2's: the same pose and
     # scale, its own Now Playing (res/readme/<id>/nowplaying.png) on the screen
     image.image=bpy.data.images.load(str(ROOT/f'res/readme/{ID}/nowplaying.png'))
     scene.render.filepath=str(OUT/'music.png')
     bpy.ops.render.render(write_still=True)
-    bpy.data.images['Render Result'].save_render(str(ROOT/f'site/models/{ID}-music.png'))
-print('Smart Pro S asset:' if S else 'Smart Pro asset:',ROOT/f'site/models/{ID}.glb')
+    bpy.data.images['Render Result'].save_render(str(ROOT/f'web/site/models/{ID}-music.png'))
+print('Smart Pro S asset:' if S else 'Smart Pro asset:',ROOT/f'web/site/models/{ID}.glb')

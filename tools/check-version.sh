@@ -6,9 +6,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 MAKE_V=$(sed -n 's/^VERSION ?= //p' Makefile)
-CARGO_V=$(sed -n 's/^version = "\(.*\)"$/\1/p' installer/src-tauri/Cargo.toml | head -1)
-LOCK_V=$(sed -n '/^name = "zyperos-installer"$/{n;s/^version = "\(.*\)"$/\1/p;}' installer/src-tauri/Cargo.lock)
-APK_V=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' android/app/build.gradle.kts)
+CARGO_V=$(sed -n 's/^version = "\(.*\)"$/\1/p' apps/installer/src-tauri/Cargo.toml | head -1)
+LOCK_V=$(sed -n '/^name = "zyperos-installer"$/{n;s/^version = "\(.*\)"$/\1/p;}' apps/installer/src-tauri/Cargo.lock)
+APK_V=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' apps/android/app/build.gradle.kts)
 if [ -n "$MAKE_V" ] && [ "$MAKE_V" = "$CARGO_V" ] && [ "$MAKE_V" = "$LOCK_V" ] && [ "$MAKE_V" = "$APK_V" ]; then
 	echo "check-version: $MAKE_V everywhere"
 else

@@ -209,13 +209,13 @@ device_log
 # yet. Read on that start only: no other boot mounts anything.
 #
 # Your PICO-8: the player's own pico8_64 and pico8.dat (and its license and
-# version.txt) in pico8/ (installer/src-tauri/src/pico8.rs), copied into
+# version.txt) in pico8/ (apps/installer/src-tauri/src/pico8.rs), copied into
 # Bios/PICO-8, where the PICO-8 shelf looks (src/pico8.h), with no PICO-8
 # there already. The files stay in the boot partition; ZyperOS never ships
 # PICO-8, and these are this card's player's own.
 #
 # The home's systems: zyperos-home.txt, the tags the installer's Systems
-# step turned off (installer/src-tauri/src/home.rs), copied beside the
+# step turned off (apps/installer/src-tauri/src/home.rs), copied beside the
 # device database for the launcher, which sets MENU > Display > Home Systems
 # from it once and takes the copy away (src/homesys.h, homesys_setup).
 if [ -n "$FIRST_START" ] && device_boot_mount; then
@@ -790,7 +790,7 @@ device_radios &
 #     Flash Drive since (Computer Connected > USB Drive, below, takes the
 #     mark away before the card is the computer's);
 #   - a computer's own folder is at its top. macOS writes .fseventsd on any
-#     FAT card it mounts (installer/src-tauri/src/device.rs found one on
+#     FAT card it mounts (apps/installer/src-tauri/src/device.rs found one on
 #     PX2BOOT, 2026-11-05) and Windows writes System Volume Information; the
 #     sweep takes them away, so one that is there again is a new visit.
 #     .fseventsd holding card_marks' no_log alone is ZyperOS's own, not a

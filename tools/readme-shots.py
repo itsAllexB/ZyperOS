@@ -254,7 +254,7 @@ SHOTS={
     'tour-home':('demo','PS1',['--tour','home','2000','--tour-music','--tour-pick','1']),
     'tour-sounds':('demo','PS1',['--tour','sounds','2000','--tour-music','--tour-pick','1']),
     'tour-music':('demo','PS1',['--tour','music','2000','--tour-music','--tour-pick','0']),
-    # The blog's battery guide (site/blog/): the charging screen of a handheld
+    # The blog's battery guide (web/site/blog/): the charging screen of a handheld
     # that is off, and Zyper's heat warning on the home
     'charging':('demo','PS1',['--charging','4000']),
     'heat':('demo','PS1',['--heatpop','1600']),

@@ -8,7 +8,7 @@ export type Take = { fps: number; ms: number; presses?: [number, string, number]
 export type Footage = Record<string, Take>;
 export type Cam = { k: number; x: number; y: number; blur?: number; rot?: number };
 
-/** The site's tokens (site/index.html) */
+/** The site's tokens (web/site/index.html) */
 export const LIGHT = { ground: "#e6e4da", text: "#1a1c1a", soft: "#3d403e", dim: "#5a5d5a", ink: "#476b00", accent: "#bef23c" };
 export const DARK = { ground: "#111310", text: "#e4e2d8", soft: "#c3c3ba", dim: "#969998", ink: "#bef23c", accent: "#bef23c" };
 export const theme = (k: number) => ({

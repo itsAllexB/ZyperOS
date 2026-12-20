@@ -14,7 +14,7 @@ The logo/wordmark files remain the branding generator's output.
 `hero-*`, `numbers-*` and `btn-*` are the README's drawn pictures, each in
 a light and a dark file (the README picks one with `<picture>`):
 `tools/readme-art.py` draws them in headless Chrome from the design system,
-the handhelds' 3D renders in `site/models/`, the lockup, the launcher's
+the handhelds' 3D renders in `web/site/models/`, the lockup, the launcher's
 Lexend and the pixel icons. Run it again at a release (the banner and the
 Download button name the version) and after the renders change. The
 README's two live pictures, the Board's state and the community's numbers,

@@ -8,8 +8,8 @@
      takes its screenshot. Everything comes from the design system: the
      colors are Beard (light) and Salt & Pepper (dark) from tools/designdef.py,
      the type is res/fonts/menu.ttf and title.ttf (Lexend Regular and
-     SemiBold), the handhelds are site/models/'s renders, the icons are
-     site/pixel/icons/ and res/readme/board-step-*, the one-color glyphs come
+     SemiBold), the handhelds are web/site/models/'s renders, the icons are
+     web/site/pixel/icons/ and res/readme/board-step-*, the one-color glyphs come
      from res/pixel/glyphs/ (passed in by the script), and Zyper is the
      lockup. -->
 <style>
@@ -76,7 +76,7 @@ if (kind === "hero") {
     <div class="left"><img class="lockup" src="${lock}" alt="">
       <h1>A fast, light OS for retro handhelds</h1>
       <div class="chips"><span class="chip hi">${version}</span><span class="chip">${q.get("handhelds")} handhelds</span><span class="chip">${q.get("systems")} systems</span><span class="chip">Free and open source</span></div></div>
-    ${devs.map(([d, h, x, z]) => `<img class="dev" src="../site/models/${d}-poster.webp" style="height:${h}px;left:${x}px;z-index:${z}" alt="">`).join("")}
+    ${devs.map(([d, h, x, z]) => `<img class="dev" src="../web/site/models/${d}-poster.webp" style="height:${h}px;left:${x}px;z-index:${z}" alt="">`).join("")}
   </div>`;
 }
 
@@ -88,7 +88,7 @@ if (kind === "numbers") {
 if (kind.startsWith("btn-")) {
   const ink = dark ? "#e4e2d8" : "#1a1c1a";
   /* [label, icon, look]: an icon is a picture of the design system, a res/pixel glyph, or Discord's mark */
-  const B = { download: [`Download ${version}`, "img:../site/pixel/icons/sd.png", "hi"], board: ["Bugs and ideas", "img:../res/readme/board-step-board.png", ""],
+  const B = { download: [`Download ${version}`, "img:../web/site/pixel/icons/sd.png", "hi"], board: ["Bugs and ideas", "img:../res/readme/board-step-board.png", ""],
               discord: ["Discord", "discord", "discord"], bug: ["Report a bug", "bug", "hi"], idea: ["Suggest an idea", "idea", ""] }[kind.slice(4)];
   const icon = B[1] === "discord" ? DISCORD : B[1].startsWith("img:") ? `<img src="${B[1].slice(4)}" alt="">` : glyph(G[B[1]], B[2] === "hi" ? "#111310" : ink);
   root.innerHTML = `<div style="position:relative;width:360px;height:76px"><div class="btn ${B[2]}">${icon}<span>${B[0]}</span></div></div>`;

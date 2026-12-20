@@ -2,8 +2,8 @@
 <!-- A handheld page's social card (og:image, 1200 x 630): the lockup, the
      page's own line for it and the handheld's poster, on the ground and type
      of tools/site-og.html. tools/site-og-handhelds.sh draws one for each page
-     in site/handhelds/ with its words in the address (?name=, line=, path=, and
-     poster= for a handheld with a poster in site/models/, else shot=, a
+     in web/site/handhelds/ with its words in the address (?name=, line=, path=, and
+     poster= for a handheld with a poster in web/site/models/, else shot=, a
      screenshot in res/readme/); open it in a browser with them to look at one
      first. -->
 <html lang="en">
@@ -45,7 +45,7 @@
     document.getElementById('line').textContent = q.get('line');
     document.getElementById('path').textContent = 'zyperos.com' + q.get('path');
     const img = document.getElementById('poster');
-    if (q.get('poster')) img.src = '../site/' + q.get('poster');
+    if (q.get('poster')) img.src = '../web/site/' + q.get('poster');
     else { img.className = 'shot'; img.src = '../res/readme/' + q.get('shot') + '.png'; }
   </script>
 </body>

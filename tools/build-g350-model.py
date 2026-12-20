@@ -20,7 +20,7 @@ and in src/device/g350_model.c.
 Blender coordinates, as tools/build-pixel2-model.py's: x right, -y front,
 z up, millimetres, the body's middle at the origin. glTF export converts to
 y-up. The editable .blend and review renders go in build/g350-model/; the
-deployment asset goes in site/models/g350.glb. --render also draws the poster
+deployment asset goes in web/site/models/g350.glb. --render also draws the poster
 and its thumbnail in the Pixel 2 poster's pose and scale (8.807 px a
 millimetre), with the G350's home (res/readme/g350/systems.png, or G350_SCREEN,
 falling back to res/readme/systems.png) on its screen, and the music section's
@@ -354,7 +354,7 @@ gw, gh, gx, gz = 73.2, 55.0, 0.0, 32.0
 cut(body, rounded('Glass recess cutter', gw + .1, gh + .1, 1.0, 1.4, (gx, FRONT, gz), None))
 rounded('Black glass', gw, gh, .5, 1.35, (gx, FRONT + .3, gz), glass, .08)
 
-# Lit 3.5 in 4:3 screen: separate named 'Screen' mesh for site/pixel2.js
+# Lit 3.5 in 4:3 screen: separate named 'Screen' mesh for web/site/pixel2.js
 display = material('Display', '080b08', 0, .5)
 dp = display.node_tree.nodes.get('Principled BSDF')
 dp.inputs['Emission Color'].default_value = (.01, .01, .01, 1)
@@ -765,9 +765,9 @@ root.select_set(True)
 body.select_set(True)
 screen.select_set(True)
 root.scale = (.001,) * 3
-(ROOT / 'site/models').mkdir(parents=True, exist_ok=True)
+(ROOT / 'web/site/models').mkdir(parents=True, exist_ok=True)
 bpy.ops.export_scene.gltf(
-    filepath=str(ROOT / 'site/models/g350.glb'),
+    filepath=str(ROOT / 'web/site/models/g350.glb'),
     export_format='GLB',
     use_selection=True,
     export_apply=True,
@@ -777,7 +777,7 @@ bpy.ops.export_scene.gltf(
 )
 root.scale = (1, 1, 1)
 
-# The site's camera (site/pixel2.js), for the poster and the music picture:
+# The site's camera (web/site/pixel2.js), for the poster and the music picture:
 # in perspective, EYE_LONG times the handheld's longest side from the middle
 # of what the GLB holds (the page turns it about that middle), seeing `frame`
 # mm across the picture's longer side there, so the poster is the page's
@@ -865,11 +865,11 @@ if '--render' in sys.argv:
     settings.file_format = 'WEBP'
     settings.color_mode = 'RGBA'
     settings.quality = 90
-    bpy.data.images['Render Result'].save_render(str(ROOT / 'site/models/g350-poster.webp'))
+    bpy.data.images['Render Result'].save_render(str(ROOT / 'web/site/models/g350-poster.webp'))
     settings.file_format, settings.color_mode, settings.quality = was
     thumb = bpy.data.images.load(str(OUT / 'hero.png'))
     thumb.scale(thumb.size[0] // 4, thumb.size[1] // 4)
-    thumb.filepath_raw = str(ROOT / 'site/models/g350-thumb.png')
+    thumb.filepath_raw = str(ROOT / 'web/site/models/g350-thumb.png')
     thumb.file_format = 'PNG'
     thumb.save()
 
@@ -880,6 +880,6 @@ if '--render' in sys.argv:
     image.image = bpy.data.images.load(str(default_np))
     scene.render.filepath = str(OUT / 'music.png')
     bpy.ops.render.render(write_still=True)
-    bpy.data.images['Render Result'].save_render(str(ROOT / 'site/models/g350-music.png'))
+    bpy.data.images['Render Result'].save_render(str(ROOT / 'web/site/models/g350-music.png'))
 
-print('G350 asset:', ROOT / 'site/models/g350.glb')
+print('G350 asset:', ROOT / 'web/site/models/g350.glb')

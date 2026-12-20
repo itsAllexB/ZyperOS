@@ -143,7 +143,7 @@ if [ -n "$CORES_TAG" ]; then
 	with the exact binaries, and for each core under a GPL or an LGPL an
 	archive of its source at the commit of that binary,
 	<core>-<commit>-source.tar.gz, all in its SHA256SUMS. Each core, its
-	license and its source are listed in THIRD-PARTY-LICENSES.md in
+	license and its source are listed in LICENSES/THIRD-PARTY-LICENSES.md in
 	ZyperOS's repository and in the card's Licenses folder.
 	EOF
 fi

@@ -6,7 +6,7 @@ homesys_setup).
     make check-homesys-setup
 
 An erase with systems turned off puts their tags in zyperos-home.txt on the
-card's boot partition (installer/src-tauri/src/home.rs), and the first start
+card's boot partition (apps/installer/src-tauri/src/home.rs), and the first start
 copies it beside the device database as home-setup.txt (sd/zyperos/launch.sh,
 tools/launch-start-check.sh holds that half). The real host launcher, on a
 card with games on the SNES and the GBA:

@@ -11,7 +11,7 @@ MARKER = re.compile(r'<!-- site-header active="([A-Za-z]*)" current="(page|true|
 
 
 def render(out):
-    template = (ROOT / 'site/_includes/header.html').read_text(encoding='utf-8')
+    template = (ROOT / 'web/site/_includes/header.html').read_text(encoding='utf-8')
     labels = set(re.findall(r'data-site-link="([^"]+)"', template))
     versions = {kind: hashlib.sha256((out / ('header.' + kind)).read_bytes()).hexdigest()[:12]
                 for kind in ('css', 'js')}

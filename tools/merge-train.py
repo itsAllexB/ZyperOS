@@ -1412,7 +1412,7 @@ def lane_checks(tree, files, log):
     if "check-board" in checks:
         # the packages' own install scripts are not run: the lock pins them,
         # and a PR could change both
-        ok = step("npm ci in portal/", [*NPM, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], tree / "portal",
+        ok = step("npm ci in web/portal/", [*NPM, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], tree / "web/portal",
                   Path(str(log) + ".npm"))
     targets = [c for c in checks if c not in docs_lane.PSEUDO]
     if ok and targets:

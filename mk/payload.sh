@@ -128,7 +128,7 @@ done
 mkdir -p "$P/res/loading"
 cp "$ROOT/res/loading/"zyper-*.png "$P/res/loading/"
 # Menu music for a card with none of its own in Menu Music (src/bgm.h): ZyperOS's few
-# free tracks, credited in THIRD-PARTY-LICENSES.md, which goes to Licenses/
+# free tracks, credited in LICENSES/THIRD-PARTY-LICENSES.md, which goes to Licenses/
 # below. The OGGs only, so a .DS_Store left in the folder does not ship;
 # `make check-bgm-tracks` holds them to their licenses and their size cap.
 mkdir -p "$P/res/bgm"

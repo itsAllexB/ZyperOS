@@ -60,7 +60,7 @@ bool homesys_set(const char *tag, bool shown);
 /* How many tags are off */
 int homesys_hidden_count(void);
 
-/* ZyperOS Installer's Systems step (installer/src-tauri/src/home.rs): an
+/* ZyperOS Installer's Systems step (apps/installer/src-tauri/src/home.rs): an
  * erase puts the tags it turned off in zyperos-home.txt on the card's boot
  * partition, a hidden= line and comments; launch.sh copies the file here,
  * into the device's folder in .userdata, at the card's first start, and the

@@ -40,9 +40,9 @@ the release's file names (`ZyperOS-v<version>-<id>.img.xz`) and the site's
 | Diatom, over a game | `diatom/port/<port>.c`, `diatom/port/<port>.mk` | 3 |
 | portkeys, over a port | `tools/pkdev_<backend>.c` (`tools/pkdev.h`): the codec, the backlight and the battery as portkeys drives them, and where its overlay goes, the DRM display's cursor window or a layer of the display's own (`pkdev_layer`, `tools/pklayer.h`) | 4 |
 | The drawing for the tutorial and Controls | `src/device/<id>_model.c`, its art in `src/tourdevice.c` | 5 |
-| The site's 3D model | `tools/build-<id>-model.py` → `site/models/<id>.glb` and its pictures | 5 |
-| The site and the README | `site/devices.json`, `README.md` | 9 |
-| The installer | one row of `DEVICES` in `installer/src-tauri/src/cards.rs`, and its copy in `installer/ui/app.js` | 8 |
+| The site's 3D model | `tools/build-<id>-model.py` → `web/site/models/<id>.glb` and its pictures | 5 |
+| The site and the README | `web/site/devices.json`, `README.md` | 9 |
+| The installer | one row of `DEVICES` in `apps/installer/src-tauri/src/cards.rs`, and its copy in `apps/installer/ui/app.js` | 8 |
 | Its page | `docs/devices/<id>.md` | all |
 
 The Smart Pro's `<backend>` and `<port>` are `brick`: a handheld whose board
@@ -474,9 +474,9 @@ has a model of its own and no row fails), `make check-simhandhelds`,
 check-keymap` for a button no handheld had before.
 
 **The site's model:** `tools/build-<id>-model.py`, a Blender script, writes
-`site/models/<id>.glb` and its poster, thumb and music pictures
-(`site/models/README.md` says how the Pixel 2's was made and reviewed). The
-site's hero picker reads `site/devices.json` (step 9) and puts that model
+`web/site/models/<id>.glb` and its poster, thumb and music pictures
+(`web/site/models/README.md` says how the Pixel 2's was made and reviewed). The
+site's hero picker reads `web/site/devices.json` (step 9) and puts that model
 on the stage. `video/device/render-device.py` renders it for the videos.
 
 ## 6. Controls, tutorial chords, glyphs
@@ -524,16 +524,16 @@ check-confirm`. They are heavy: run them under a heavy slot
 
 ## 8. The installer
 
-ZyperOS Installer ([installer/README.md](../installer/README.md)) knows
+ZyperOS Installer ([apps/installer/README.md](../apps/installer/README.md)) knows
 each handheld from one row of `DEVICES` in
-`installer/src-tauri/src/cards.rs`: its id, its name as the profile says
+`apps/installer/src-tauri/src/cards.rs`: its id, its name as the profile says
 it, its name in a sentence ("the R36S"), the line under its button, its
 boot label, the variable that names a test image (`ZYPEROS_<ID>_IMAGE`),
 where its card's boot loader starts (`boot_loader_at`: an update writes
 from there through the root), whether its images list closed files
 (`closed`), whether it runs ports, and its boards where a card differs by
 board. Nothing else in the installer names a device. Add the row, and the
-same words in `installer/ui/app.js`'s `DEVICES`, which draws the page's
+same words in `apps/installer/ui/app.js`'s `DEVICES`, which draws the page's
 device buttons. The tests hold the row to the profile's `name` and
 `boot_label`, `boot_loader_at` to the u-boot offset in its board's
 `genimage.cfg` (the plastron flavor whose `DEVICE` is its image's),
@@ -544,7 +544,7 @@ builds writes a list in `/usr/share/zyperos/closed`), `ports` to
 A handheld another's image carries with a board of its own (the TrimUI
 Brick Pro on the Brick's) has a row too, its `carried_by` that handheld's id:
 its card is that image, written with `zy_handheld=<id>` in `brick-boot.txt`
-(`installer/src-tauri/src/carried.rs`), and the installer offers it for an
+(`apps/installer/src-tauri/src/carried.rs`), and the installer offers it for an
 image with its device tree (`a/<id>.dtb`) and refuses an older one. One on
 an image whose boards are picked (the Powkiddy RGB20S on the R36S's) is that
 image's board of the same id in its module (`r36s.rs`): its card gets that
@@ -552,18 +552,18 @@ board's lines, and an image with no overlays for them is refused.
 
 A handheld whose boards differ in a way the card must know (the R36S's
 panels) has a module of its own for the choice, as
-`installer/src-tauri/src/r36s.rs` is, named in its row's `boards`. The
+`apps/installer/src-tauri/src/r36s.rs` is, named in its row's `boards`. The
 installer offers a test device to everyone, with In testing under its
 name, and writes its card only from an image file the tester picks, until a
 release carries it. At that first release its id joins `config/devices` and
 the `CARRIED` list in `app.js`.
 
-ZyperOS Installer for Android ([android/README.md](../android/README.md))
+ZyperOS Installer for Android ([apps/android/README.md](../apps/android/README.md))
 has no table of handhelds of its own. It reads
-`android/app/src/main/assets/installer-data.json`, which
+`apps/android/app/src/main/assets/installer-data.json`, which
 `tools/installer-data.py` writes from `config/handhelds`, `config/devices`,
 the profiles (`name`, `boot_label`), and the desktop installer's tables in
-`installer/src-tauri/src/` (`cards.rs`, `carried.rs`, `r36s.rs`, `install.rs`,
+`apps/installer/src-tauri/src/` (`cards.rs`, `carried.rs`, `r36s.rs`, `install.rs`,
 `closed.rs`). The desktop installer's tests hold the same file to those
 tables. So after the row above, a new `config/handhelds` line or a change to
 one of those tables, run `make installer-data` and commit the file; never edit
@@ -572,11 +572,11 @@ code change.
 
 Checks: `make check-installer`, `make check-installer-data` (it fails when the
 file is stale), and the Rust tests (`cargo test --locked` in
-`installer/src-tauri`, which CI runs).
+`apps/installer/src-tauri`, which CI runs).
 
 ## 9. The site and the README
 
-- `site/devices.json`: one entry a handheld, with `"test": true` until a
+- `web/site/devices.json`: one entry a handheld, with `"test": true` until a
   release carries it. Copy the R36S's: its name, size, color, model and
   pictures, captures, facts, what it is missing and why, and its own lines.
   `make check-site-devices` builds the site with made-up handhelds added
@@ -738,7 +738,7 @@ yet. Each is said here so a port does not take it for a rule.
   every build).
 - **Licenses.** Every source file has its SPDX line; code taken from another
   project keeps its license and its credit in `plastron/THIRD-PARTY.md` or
-  `THIRD-PARTY-LICENSES.md`; art that is not ours never goes in.
+  `LICENSES/THIRD-PARTY-LICENSES.md`; art that is not ours never goes in.
 - **A test card for testers,** and its results on the handheld's page.
 - **The pull request's sections** (the template): Root cause ("Not a fix"
   for a new handheld), Why this is the proper fix (how the stock firmware

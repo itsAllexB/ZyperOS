@@ -4,7 +4,7 @@ steps), drawn as the ZyperOS videos draw theirs (video/src/kit/icons.ts): a
 20 x 20 grid, flat colours lit from the left and shaded on the right, and an
 outline in a dark shade of the icon's own colour. The microSD card and the
 padlock are the kit's own, reviewed for the videos. Each icon is written at
-4 video pixels an art pixel, site/pixel/icons/<name>.png, and the page shows
+4 video pixels an art pixel, web/site/pixel/icons/<name>.png, and the page shows
 it at half that size.
 
     python3 tools/site-pixel-icons.py [--sheet OUT.png]
@@ -157,7 +157,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sheet", help="also write every icon on one sheet, for a review")
     a = ap.parse_args()
-    out = ROOT / "site/pixel/icons"
+    out = ROOT / "web/site/pixel/icons"
     out.mkdir(parents=True, exist_ok=True)
     for name, (grid, pal) in ICONS.items():
         draw(rows_of(grid), pal, 4).save(out / f"{name}.png")

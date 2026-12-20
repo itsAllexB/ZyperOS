@@ -8,7 +8,7 @@ nineteen pins no longer matched it and `make vendor` failed on a fresh clone.
 So: the script fetches from the release and nowhere else; the release's tag
 is not v<number>, so the installer and System Update never take it for a
 ZyperOS version; every pin is one sha256, every core pinned once, and every
-one has its source in THIRD-PARTY-LICENSES.md, which mk/release-cores.sh
+one has its source in LICENSES/THIRD-PARTY-LICENSES.md, which mk/release-cores.sh
 puts in the release's notes. Whether vendor/ holds those files is
 mk/release-cores.sh's to say (and mk/payload.sh's); this needs no network
 and no vendor/."""
@@ -18,7 +18,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 fetch = (ROOT / 'mk/fetch-vendor.sh').read_text()
-licenses = (ROOT / 'THIRD-PARTY-LICENSES.md').read_text()
+licenses = (ROOT / 'LICENSES/THIRD-PARTY-LICENSES.md').read_text()
 code = '\n'.join(l for l in fetch.splitlines() if not l.lstrip().startswith('#'))
 fails = []
 
@@ -40,7 +40,7 @@ for n, sha in pins:
     if names.count(n) > 1:
         fails.append(f'{n} is pinned {names.count(n)} times')
     if not re.search(r'^\| `' + re.escape(n) + r'_libretro\.so` \|', licenses, re.M):
-        fails.append(f'{n} has no row in THIRD-PARTY-LICENSES.md, so the release would name no source for it')
+        fails.append(f'{n} has no row in LICENSES/THIRD-PARTY-LICENSES.md, so the release would name no source for it')
 # 18 since 1.0.6, when the PlayStation's core left the release to be built
 # with a patch (mk/build-pcsx-rearmed.sh)
 if len(pins) < 18:

@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZyperOS Installer's own words: the desktop installer's page (apps/installer/ui/app.js and index.html),
+     word for word where a phone does the same, and in its terms ("write", never "flash") and the
+     firmware's (res/strings/GLOSSARY.md). Every language the firmware has: values-de, -es, -fr, -it,
+     -ja, -ko, -pt-rBR, -vi and -zh-rCN. -->
+<resources>
+    <!-- The header -->
+    <string name="zy_product">安装器</string>
+    <string name="zy_credit">ZyperOS Installer for Android，作者 Jason3x。基于 EtchDroid 构建。</string>
+
+    <!-- The track: each step's name -->
+    <string name="zy_track_device">掌机</string>
+    <string name="zy_track_card">存储卡</string>
+    <string name="zy_track_action">要做什么</string>
+    <string name="zy_track_board">主板</string>
+    <string name="zy_track_source">ZyperOS</string>
+    <string name="zy_track_extras">附加项</string>
+    <string name="zy_track_systems">系统</string>
+    <string name="zy_track_review">确认</string>
+    <string name="zy_track_write">写入</string>
+
+    <!-- Under the steps: Back, what keeps Next off, Next -->
+    <string name="zy_back">上一步</string>
+    <string name="zy_next">下一步</string>
+    <string name="zy_step_problem">%1$s：%2$s</string>
+    <string name="zy_change">更改</string>
+    <string name="zy_choose">选择</string>
+    <string name="zy_all">全部</string>
+    <string name="zy_none">无</string>
+
+    <!-- Handheld -->
+    <string name="zy_device_title">这张存储卡用于哪台掌机？</string>
+    <string name="zy_device_sub">选择你想安装 ZyperOS 的那台。</string>
+    <string name="zy_device_your_card">你的存储卡里有适用于 %1$s 的 ZyperOS。</string>
+    <string name="zy_device_your_file">你的镜像文件 %1$s 适用于 %2$s。</string>
+    <string name="zy_in_testing">测试中</string>
+    <string name="zy_need_device">请选择掌机。</string>
+
+    <!-- Card: a USB card reader plugged into the phone, and the card in it -->
+    <string name="zy_card_title">哪张存储卡？</string>
+    <string name="zy_card_sub">插入读卡器后，它会自动显示在这里。</string>
+    <string name="zy_card_none_title">请把 USB 读卡器插到这部手机上</string>
+    <string name="zy_card_none_what">读卡器里要放好 microSD 卡。它会自动显示在这里。手机自带的存储卡插槽无法写入。</string>
+    <string name="zy_card_new">新的 %1$s 存储卡</string>
+    <string name="zy_card_zyperos">适用于 %1$s 的 ZyperOS</string>
+    <string name="zy_card_not_started">尚未启动</string>
+    <string name="zy_card_no_zyperos">上面没有 ZyperOS</string>
+    <string name="zy_card_large">大容量磁盘：请确认它是你的存储卡 · %1$s</string>
+    <string name="zy_card_unread">选择它以读取里面的存储卡。</string>
+    <string name="zy_card_reading">正在读取存储卡</string>
+    <string name="zy_card_held">自上次写入后，应用一直占用这个读卡器。请拔出后再使用。</string>
+    <string name="zy_card_none">这个读卡器里没有存储卡。</string>
+    <string name="zy_card_unreadable">无法读取存储卡：%1$s</string>
+    <string name="zy_flash_drive">这是掌机的 Flash Drive：只是存储卡上的 ZYPEROS 部分。要安装或更新，请把存储卡放进读卡器。</string>
+    <string name="zy_card_other">这张存储卡适用于 %1$s：请返回“掌机”一步来选择它。</string>
+    <string name="zy_card_gone">存储卡已不在。请重新插入，或选择另一张。</string>
+    <string name="zy_need_reader">请把读卡器插到这部手机上。</string>
+    <string name="zy_need_card_reader">请把存储卡放进读卡器。</string>
+    <string name="zy_need_card">请选择存储卡。</string>
+    <string name="zy_card_denied">应用无权使用这个读卡器。请重新选择它，并允许使用。</string>
+    <string name="zy_card_asking">请允许应用使用读卡器，这样它才能读取存储卡。</string>
+    <string name="zy_card_reading_note">正在读取存储卡。</string>
+
+    <!-- What to do -->
+    <string name="zy_action_title">你想做什么？</string>
+    <string name="zy_update_card">更新存储卡</string>
+    <string name="zy_update_what">写入新系统。保留游戏、音乐和存档。</string>
+    <string name="zy_update_none">这张存储卡上没有可更新的 ZyperOS。</string>
+    <string name="zy_erase_install">擦除并安装</string>
+    <string name="zy_erase_what">擦除存储卡上的所有内容，然后装入 ZyperOS。</string>
+    <string name="zy_action_add_note">给已有 ZyperOS 的存储卡添加 PICO-8 或 PortMaster，以及通过 Flash Drive 更新，需要在电脑上的 ZyperOS Installer 中进行。它们要写入存储卡的游戏分区，这个应用做不到。</string>
+    <string name="zy_need_action">请选择要做什么。</string>
+
+    <!-- Board: the R36S's -->
+    <string name="zy_board_title">你的 %1$s 用的是哪块主板？</string>
+    <string name="zy_board_sub">名称印在主板上，后盖下面。它告诉存储卡该驱动哪种屏幕。左上角、紧挨 Rockchip 芯片处只有一颗 RAM 芯片，就是克隆主板，即使印着 R36S-V12 也一样：它在克隆主板里。</string>
+    <string name="zy_board_group_common">最常见</string>
+    <string name="zy_board_group_other">其他主板</string>
+    <string name="zy_board_group_clone">克隆主板</string>
+    <string name="zy_board_group_panel">按屏幕</string>
+    <string name="zy_board_clone_hint">左上角、紧挨 Rockchip 芯片处只有一颗 RAM 芯片的主板是克隆板，即使上面印着 R36S-V12 也一样（正版 V12 有两颗）。这些名称来自 dArkOS。目前都还没有运行过 ZyperOS。</string>
+    <string name="zy_board_group_motor">振动马达</string>
+    <string name="zy_motor_title">为这台 R36S 加装的振动马达</string>
+    <string name="zy_motor_off">仅当你或店家在机内加装了马达时选择。不选的话，它会一直转。</string>
+    <string name="zy_motor_on">游戏振动时才转动，其余时间保持静止。</string>
+    <string name="zy_board_not_sure">不确定</string>
+    <string name="zy_board_not_sure_desc">不会写入任何内容：存储卡将驱动屏幕 %1$s，也就是它自己的默认值。</string>
+    <string name="zy_board_clone_tested">dArkOS 可以在上面运行。尚未用 ZyperOS 试过。</string>
+    <string name="zy_board_clone_untested">尚未用 ZyperOS 或 dArkOS 试过。</string>
+    <string name="zy_board_hint_black">如果屏幕一直是黑的，请选择另一块主板，再安装一次。</string>
+    <string name="zy_panel_title">你的 %1$s 用的是哪种屏幕面板？</string>
+    <string name="zy_panel_sub">机器会配两种面板中的一种，而卡无法分辨你的是哪一种。如果屏幕一直是黑的，请换另一个再安装一次。</string>
+
+    <!-- Which ZyperOS -->
+    <string name="zy_source_title">哪个 ZyperOS？</string>
+    <string name="zy_source_sub">对大多数玩家来说，最新版本最合适。</string>
+    <string name="zy_source_sub_none">现在没有可下载的版本：请选择镜像文件。</string>
+    <string name="zy_source_sub_no_image">最新版本没有适用于 %1$s 的存储卡镜像：请为它选择镜像文件。</string>
+    <string name="zy_latest">最新版本</string>
+    <string name="zy_looking_github">正在 GitHub 上查找</string>
+    <string name="zy_release_has_none">没有适用于 %1$s 的存储卡镜像</string>
+    <string name="zy_release_checked">来自 GitHub，已用该版本的 SHA256SUMS 校验</string>
+    <string name="zy_release_error">无法连接 GitHub：%1$s。</string>
+    <string name="zy_looking">正在 GitHub 上查找 ZyperOS。</string>
+    <string name="zy_release_no_image">ZyperOS %1$s 没有适用于 %2$s 的存储卡镜像。请为它选择镜像文件。</string>
+    <string name="zy_image_file">镜像文件</string>
+    <string name="zy_image_what">这部手机上的 .img.xz 或 .img 文件。</string>
+    <string name="zy_image_for">适用于 %1$s · %2$s · 未用 SHA256SUMS 校验</string>
+    <string name="zy_image_copying">正在复制到应用中 · %1$s / %2$s MB</string>
+    <string name="zy_image_checking">正在检查镜像文件。</string>
+    <string name="zy_image_not_zyperos">%1$s 不是 ZyperOS 存储卡镜像：它没有 ZyperOS 启动分区。</string>
+    <string name="zy_image_another">%1$s 请选择另一个文件。</string>
+    <string name="zy_need_image">请选择镜像文件。</string>
+    <string name="zy_image_other">%1$s 适用于 %2$s。请选择适用于 %3$s 的文件，或返回并选择 %2$s。</string>
+
+    <!-- Extras: what the desktop installer adds, and how it goes on from a phone -->
+    <string name="zy_extras_title">这张存储卡还要加点别的吗？</string>
+    <string name="zy_extras_sub">在手机上这里没有可选项。选择“下一步”继续。</string>
+    <string name="zy_pico8_title">你的 PICO-8</string>
+    <string name="zy_pico8_phone">应用无法添加它。存储卡首次启动后，用文件传输把 Raspberry Pi 版 PICO-8 的 zip 复制到 Bios/PICO-8，或在电脑上用 ZyperOS Installer 添加。</string>
+    <string name="zy_pm_title">无需 Wi-Fi 使用的 PortMaster</string>
+    <string name="zy_pm_phone">应用无法添加它。有 Wi-Fi 时，在 Ports 游戏列表中选择安装即可获取 PortMaster。没有 Wi-Fi 时，请在存储卡首次启动后，在电脑上用 ZyperOS Installer 添加。</string>
+
+    <!-- Systems: an erase's home -->
+    <string name="zy_systems_title">哪些系统要显示在主屏幕上？</string>
+    <string name="zy_systems_sub">全部已开启。关掉你不玩的，或选择“下一步”全部保留。</string>
+    <string name="zy_systems_systems">系统</string>
+    <string name="zy_systems_apps">引擎和应用</string>
+    <string name="zy_systems_count">%1$d / %2$d</string>
+    <string name="zy_systems_hint">存储卡上不会删除任何内容。关闭的系统会从主屏幕消失，但它的游戏仍可从收藏和最近启动。可在 MENU &gt; 显示 &gt; 主屏幕系统 中重新开启。</string>
+    <string name="zy_need_system">请至少开启一个系统。</string>
+
+    <!-- Review -->
+    <string name="zy_review_title_erase">擦除这张存储卡？</string>
+    <string name="zy_review_title_update">更新这张存储卡？</string>
+    <string name="zy_review_sub">请检查存储卡和你的选择，然后开始。</string>
+    <string name="zy_review_gone">存储卡已不在</string>
+    <string name="zy_review_gone_what">请重新插入，或返回“存储卡”一步选择另一张。</string>
+    <string name="zy_review_release">ZyperOS %1$s，来自 GitHub</string>
+    <string name="zy_review_file">%1$s，未用 SHA256SUMS 校验</string>
+    <string name="zy_none_extras">无</string>
+    <string name="zy_review_systems_all">全部 %1$d 个</string>
+    <string name="zy_review_systems_some">主屏幕显示 %1$d / %2$d 个</string>
+    <string name="zy_zyperos_version">ZyperOS %1$s</string>
+    <string name="zy_review_erase_what">上面的所有内容都会被擦除。然后装入适用于 %2$s 的 %1$s。</string>
+    <string name="zy_review_update_what">%1$s 会替换存储卡上的系统。游戏、音乐和存档会保留。</string>
+    <string name="zy_review_board">主板：%1$s。</string>
+    <string name="zy_review_panel">屏幕面板：%1$s。</string>
+    <string name="zy_review_motor_added">已加装振动马达</string>
+    <string name="zy_review_motor">你加装的振动马达只在游戏中转动，不会一直转。</string>
+    <string name="zy_review_erase_tick">擦除 %1$s，%2$s</string>
+    <string name="zy_review_hint">写入存储卡期间，请保持手机和读卡器不动：读卡器一动就可能断开连接。</string>
+    <string name="zy_need_tick">请勾选复选框以擦除这张存储卡。</string>
+
+    <!-- The write -->
+    <string name="zy_working_install">正在安装 ZyperOS</string>
+    <string name="zy_working_update">正在更新存储卡</string>
+    <string name="zy_working_card_only">正在写入存储卡</string>
+    <string name="zy_working_card">%1$s · %2$s · 适用于 %3$s</string>
+    <string name="zy_step_get">下载</string>
+    <string name="zy_step_check">校验</string>
+    <string name="zy_step_write">写入</string>
+    <string name="zy_step_read_back">回读</string>
+    <string name="zy_phase_bytes">%1$s · %2$s / %3$s MB</string>
+    <string name="zy_phase_speed">%1$s MB/s</string>
+    <string name="zy_eta_s">约剩 %1$d 秒</string>
+    <string name="zy_eta_min">约剩 %1$d 分钟</string>
+    <string name="zy_phase_starting">正在启动</string>
+    <string name="zy_phase_stopping">正在停止</string>
+    <string name="zy_phase_downloading">正在下载</string>
+    <string name="zy_detail_downloading">来自 GitHub，然后用该版本的 SHA256SUMS 校验。</string>
+    <string name="zy_phase_checking">正在校验镜像</string>
+    <string name="zy_detail_checking">之前保留的下载内容，用该版本的 SHA256SUMS 校验。</string>
+    <string name="zy_phase_reading">正在读取镜像</string>
+    <string name="zy_detail_reading_closed">为了获得它的系统所需的显卡和 Wi-Fi 文件列表，让这张存储卡正好得到这些文件。</string>
+    <string name="zy_detail_reading">为了确认它是适用于 %1$s 的 ZyperOS。</string>
+    <string name="zy_phase_fetching">正在获取显卡和 Wi-Fi 文件</string>
+    <string name="zy_detail_fetching">从镜像列表所说的发布位置获取，每个文件都用校验和核对，然后只放到这张存储卡上。ZyperOS 自己不能包含它们。</string>
+    <string name="zy_phase_unpacking">正在准备启动分区</string>
+    <string name="zy_detail_unpacking">在这部手机上解压，并放入这张存储卡专属的文件。镜像的其余部分在写入时解压。</string>
+    <string name="zy_phase_writing">正在写入</string>
+    <string name="zy_phase_reading_back">正在回读</string>
+    <string name="zy_detail_write_fresh">整张存储卡：ZyperOS 和它下面的系统。</string>
+    <string name="zy_detail_write_update">只有系统部分。游戏、音乐和存档会保留。</string>
+    <string name="zy_detail_read_back">写入的所有内容都会被读回并比对，确保存储卡里确实有它们。</string>
+    <string name="zy_stop">停止</string>
+    <string name="zy_notify">结束时通知我</string>
+
+    <!-- How it ended -->
+    <string name="zy_finished_fresh">ZyperOS 已装入存储卡</string>
+    <string name="zy_finished_update">存储卡已更新</string>
+    <string name="zy_finished_written">存储卡已写入</string>
+    <string name="zy_finished_held">应用占用着读卡器，所以手机不会动存储卡。你可以拔出读卡器，取出存储卡。</string>
+    <string name="zy_finished_fresh_what">把它放进 %1$s 并开机。首次启动会为你的游戏创建 ZYPEROS 分区，所以会久一点。</string>
+    <string name="zy_finished_update_what">把它放进 %1$s 并开机。游戏、音乐和存档和之前一样。</string>
+    <string name="zy_finished_put_in">把它放进你的掌机并开机。</string>
+    <string name="zy_finished_board">如果屏幕一直是黑的，请选择另一块主板，再安装一次。</string>
+    <string name="zy_finished_panel">如果屏幕一直是黑的，请换另一种屏幕面板再安装一次。</string>
+    <string name="zy_done">完成</string>
+    <string name="zy_stopped">已停止</string>
+    <string name="zy_stopped_nothing">未写入任何内容。</string>
+    <string name="zy_stopped_nothing_what">存储卡和之前一样。请返回再试一次。</string>
+    <string name="zy_stopped_partway">中途停止</string>
+    <string name="zy_stopped_fresh">存储卡上现在没有系统。</string>
+    <string name="zy_stopped_fresh_what">请返回重新安装以完成。</string>
+    <string name="zy_stopped_update">更新完成之前，存储卡无法启动。</string>
+    <string name="zy_stopped_update_what">请返回重新更新。游戏、音乐和存档仍然在。</string>
+    <string name="zy_failed">没有成功</string>
+    <string name="zy_failed_unknown">出了点问题。</string>
+    <string name="zy_failed_wrote">存储卡上的内容现在都不可信。请返回重新安装。</string>
+    <string name="zy_failed_nothing">没有向存储卡写入任何内容。请返回再试一次。</string>
+
+    <!-- What stops a write before it starts: each one writes nothing -->
+    <string name="zy_err_image">无法读取此镜像（%1$s）。未写入任何内容。</string>
+    <string name="zy_err_wrong_image">此镜像不是适用于 %1$s 的 ZyperOS。未写入任何内容。</string>
+    <string name="zy_err_closed_list">无法使用镜像中的 GPU 和 Wi-Fi 文件列表：%1$s。未写入任何内容。</string>
+    <string name="zy_err_closed_get">无法下载 GPU 或 Wi-Fi 文件：%1$s。请检查网络连接后重试。未写入任何内容。</string>
+    <string name="zy_err_closed_wrong">有一个 GPU 或 Wi-Fi 文件不是镜像所需的那个：%1$s。未写入任何内容。</string>
+    <string name="zy_err_no_room">GPU 和 Wi-Fi 文件放不进镜像的启动分区（%1$s）。未写入任何内容。</string>
+    <string name="zy_err_no_overlay">此镜像不支持该主板（%1$s）。请选择其他主板，或使用更新的 ZyperOS。未写入任何内容。</string>
+    <string name="zy_err_older">此镜像比这台掌机旧，没有 %1$s。请选择更新的 ZyperOS。未写入任何内容。</string>
+    <string name="zy_err_read_back">镜像的启动分区回读结果与写入的不一致（%1$s）。未写入任何内容。</string>
+    <string name="zy_err_checksum">无法校验下载内容：%1$s。请重试。未写入任何内容。</string>
+    <string name="zy_err_no_image">最新的 ZyperOS 版本没有适用于 %1$s 的镜像。</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s 没有适用于 %2$s 的镜像。</string>
+    <string name="zy_err_not_an_image">%1$s 不是存储卡镜像。请选择 .img 或 .img.xz 文件。</string>
+    <string name="zy_err_other">出了点问题：%1$s。未写入任何内容。</string>
+    <string name="zy_err_update_refused">未写入任何内容。%1$s</string>
+    <string name="zy_err_flash_drive">这是掌机的 Flash Drive：只是存储卡上的 ZYPEROS 部分。要安装或更新，请把存储卡放进读卡器。未写入任何内容。</string>
+    <string name="zy_err_busy">正在写入存储卡。请等待完成后再试。</string>
+
+    <!-- About: the app's legal notices -->
+    <string name="zy_about_app">ZyperOS Installer for Android，作者 Jason3x。</string>
+    <string name="zy_about_copyright">ZyperOS：版权所有 © 2026 Tarik Caramanico。本应用基于 EtchDroid 构建：版权所有 © Davide Depau 和 EtchDroid 贡献者。</string>
+    <string name="zy_about_license">本应用是自由软件：你可以依据 GNU General Public License 第 3 版分享和修改它。NOTICE 中 ZyperOS 的附加条款适用于本应用，但 EtchDroid 的代码除外，它仅适用 GNU GPL 第 3 版。在法律允许的范围内，不提供任何担保。</string>
+    <string name="zy_about_marks">ZyperOS、ZyperOS Installer、Zyper 和 ZyperOS 标志是商标（NOTICE、LICENSES/TRADEMARK.md）。</string>
+    <string name="zy_about_libraries">本应用还使用了 libaums、XZ for Java、Android Jetpack 和 Compose、Material Components 和 Kotlin，各自遵循其自己的许可证；字体为 Lexend，遵循 SIL Open Font License。</string>
+    <string name="zy_about_privacy">本应用会下载 ZyperOS 以及各掌机的 GPU 和 Wi-Fi 文件，不会发送任何关于你或你手机的信息。</string>
+    <string name="zy_about_license_button">许可证</string>
+    <string name="zy_about_notices_button">第三方声明</string>
+    <string name="zy_about_source_button">源代码</string>
+
+    <string name="zy_update_available">更新到 %1$s</string>
+    <string name="zy_update_downloading">正在下载 %1$s</string>
+    <string name="zy_update_ready">安装 %1$s</string>
+    <string name="zy_update_installing">正在安装 %1$s</string>
+    <string name="zy_update_failed">无法更新 · 在 GitHub 获取 %1$s</string>
+    <string name="zy_update_page">安装器 %1$s 已发布</string>
+    <string name="zy_update_test_build">此应用是测试版本，无法自行更新。请先卸载它，再从 GitHub 安装 %1$s。</string>
+    <string name="zy_update_other_key">下载的文件不是用此应用的密钥签名的，因此 Android 不会替换它。请先卸载此应用，再从 GitHub 安装 %1$s。</string>
+    <string name="zy_update_not_it">下载的文件不是 ZyperOS Installer %1$s。</string>
+    <string name="zy_update_err_sum">无法校验下载内容：%1$s。</string>
+    <string name="zy_update_busy">正在写入存储卡。请在完成后再安装。</string>
+    <string name="zy_board_kept">更新会保留存储卡现在的主板。只有想更改时才需要选择。</string>
+    <string name="zy_review_board_kept">主板：存储卡现在的主板。</string>
+    <string name="zy_review_board_kept_named">主板：存储卡现在的主板，%1$s。</string>
+    <string name="zy_err_kept_value">存储卡上有一行此应用不认识的主板设置（%1$s）。请回到主板步骤，选择主板。未写入任何内容。</string>
+    <string name="zy_err_kept_older">此镜像比存储卡上的主板旧，没有 %1$s。请选择更新的 ZyperOS，或在主板步骤选择主板。未写入任何内容。</string>
+</resources>

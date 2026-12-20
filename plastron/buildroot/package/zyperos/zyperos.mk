@@ -14,7 +14,7 @@ ZYPEROS_DEPENDENCIES += libcurl openssl
 # libdbus for btplayer, where the device's payload carries it (below)
 ZYPEROS_DEPENDENCIES += $(if $(filter btplayer,$(ZYDEV_HELPERS)),dbus)
 ZYPEROS_LICENSE = GPL-3.0+
-ZYPEROS_LICENSE_FILES = LICENSE THIRD-PARTY-LICENSES.md
+ZYPEROS_LICENSE_FILES = LICENSE LICENSES/THIRD-PARTY-LICENSES.md
 # Its source is public (github.com/tarikbc/ZyperOS), so legal-info names
 # it rather than packing up the copy below, which is a working tree's
 ZYPEROS_REDISTRIBUTE = NO

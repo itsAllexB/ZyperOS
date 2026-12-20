@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZyperOS Installer's own words: the desktop installer's page (apps/installer/ui/app.js and index.html),
+     word for word where a phone does the same, and in its terms ("write", never "flash") and the
+     firmware's (res/strings/GLOSSARY.md). Every language the firmware has: values-de, -es, -fr, -it,
+     -ja, -ko, -pt-rBR, -vi and -zh-rCN. -->
+<resources>
+    <!-- The header -->
+    <string name="zy_product">Installer</string>
+    <string name="zy_credit">ZyperOS Installer cho Android, do Jason3x làm. Xây dựng trên EtchDroid.</string>
+
+    <!-- The track: each step's name -->
+    <string name="zy_track_device">Máy cầm tay</string>
+    <string name="zy_track_card">Thẻ</string>
+    <string name="zy_track_action">Việc cần làm</string>
+    <string name="zy_track_board">Bo mạch</string>
+    <string name="zy_track_source">ZyperOS</string>
+    <string name="zy_track_extras">Thêm</string>
+    <string name="zy_track_systems">Hệ máy</string>
+    <string name="zy_track_review">Xem lại</string>
+    <string name="zy_track_write">Ghi</string>
+
+    <!-- Under the steps: Back, what keeps Next off, Next -->
+    <string name="zy_back">Quay lại</string>
+    <string name="zy_next">Tiếp</string>
+    <string name="zy_step_problem">%1$s: %2$s</string>
+    <string name="zy_change">Đổi</string>
+    <string name="zy_choose">Chọn</string>
+    <string name="zy_all">Tất cả</string>
+    <string name="zy_none">Không có</string>
+
+    <!-- Handheld -->
+    <string name="zy_device_title">Thẻ này dành cho máy nào?</string>
+    <string name="zy_device_sub">Chọn máy bạn muốn cài ZyperOS.</string>
+    <string name="zy_device_your_card">Thẻ của bạn có ZyperOS cho %1$s.</string>
+    <string name="zy_device_your_file">Tệp ảnh đĩa %1$s của bạn dành cho %2$s.</string>
+    <string name="zy_in_testing">Đang thử nghiệm</string>
+    <string name="zy_need_device">Hãy chọn máy.</string>
+
+    <!-- Card: a USB card reader plugged into the phone, and the card in it -->
+    <string name="zy_card_title">Thẻ nào?</string>
+    <string name="zy_card_sub">Đầu đọc thẻ tự hiện ở đây khi bạn cắm vào.</string>
+    <string name="zy_card_none_title">Cắm một đầu đọc thẻ USB vào điện thoại này</string>
+    <string name="zy_card_none_what">Có thẻ microSD bên trong. Nó tự hiện ở đây. Khe thẻ của chính điện thoại không ghi được.</string>
+    <string name="zy_card_new">Thẻ %1$s mới</string>
+    <string name="zy_card_zyperos">ZyperOS cho %1$s</string>
+    <string name="zy_card_not_started">chưa khởi động lần nào</string>
+    <string name="zy_card_no_zyperos">Không có ZyperOS</string>
+    <string name="zy_card_large">Ổ đĩa lớn: hãy chắc đây là thẻ của bạn · %1$s</string>
+    <string name="zy_card_unread">Chọn để đọc thẻ bên trong.</string>
+    <string name="zy_card_reading">Đang đọc thẻ</string>
+    <string name="zy_card_held">Ứng dụng vẫn giữ đầu đọc này từ lần ghi trước. Hãy rút ra để dùng lại.</string>
+    <string name="zy_card_none">Đầu đọc này không có thẻ.</string>
+    <string name="zy_card_unreadable">Không đọc được thẻ: %1$s</string>
+    <string name="zy_flash_drive">Flash Drive của một máy cầm tay: chỉ phần ZYPEROS của thẻ. Để cài đặt hoặc cập nhật, hãy cho thẻ vào đầu đọc thẻ.</string>
+    <string name="zy_card_other">Thẻ này dành cho %1$s: hãy quay lại Máy cầm tay để chọn máy đó.</string>
+    <string name="zy_card_gone">Thẻ không còn ở đó. Hãy cắm lại, hoặc chọn thẻ khác.</string>
+    <string name="zy_need_reader">Hãy cắm đầu đọc thẻ vào điện thoại này.</string>
+    <string name="zy_need_card_reader">Hãy cho thẻ vào đầu đọc thẻ.</string>
+    <string name="zy_need_card">Hãy chọn thẻ.</string>
+    <string name="zy_card_denied">Ứng dụng chưa được phép dùng đầu đọc thẻ này. Hãy chọn lại và cho phép.</string>
+    <string name="zy_card_asking">Hãy cho phép ứng dụng dùng đầu đọc thẻ để nó đọc được thẻ.</string>
+    <string name="zy_card_reading_note">Đang đọc thẻ.</string>
+
+    <!-- What to do -->
+    <string name="zy_action_title">Bạn muốn làm gì?</string>
+    <string name="zy_update_card">Cập nhật thẻ</string>
+    <string name="zy_update_what">Ghi hệ thống mới. Giữ lại trò chơi, nhạc và bản lưu.</string>
+    <string name="zy_update_none">Thẻ này không có ZyperOS để cập nhật.</string>
+    <string name="zy_erase_install">Xóa và cài đặt</string>
+    <string name="zy_erase_what">Xóa mọi thứ trên thẻ, rồi cài ZyperOS lên.</string>
+    <string name="zy_action_add_note">Thêm PICO-8 hoặc PortMaster vào thẻ đã có ZyperOS, và Cập nhật qua Flash Drive, có trong ZyperOS Installer trên máy tính. Chúng ghi vào phân vùng trò chơi của thẻ, việc mà ứng dụng này không làm được.</string>
+    <string name="zy_need_action">Hãy chọn việc cần làm.</string>
+
+    <!-- Board: the R36S's -->
+    <string name="zy_board_title">%1$s của bạn dùng bo mạch nào?</string>
+    <string name="zy_board_sub">Tên được in trên bo mạch, dưới nắp lưng. Nó cho thẻ biết cần điều khiển màn hình nào. Một chip RAM ở góc trên bên trái, cạnh chip Rockchip, nghĩa là bo mạch nhái, kể cả khi in R36S-V12: nó nằm trong Bo mạch nhái.</string>
+    <string name="zy_board_group_common">Phổ biến nhất</string>
+    <string name="zy_board_group_other">Bo mạch khác</string>
+    <string name="zy_board_group_clone">Bo mạch nhái</string>
+    <string name="zy_board_group_panel">Theo màn hình</string>
+    <string name="zy_board_clone_hint">Bo mạch có một chip RAM ở góc trên bên trái, cạnh chip Rockchip, là bản nhái, kể cả khi in R36S-V12 (V12 thật có hai chip). Tên gọi theo dArkOS. Chưa bo nào chạy ZyperOS.</string>
+    <string name="zy_board_group_motor">Động cơ rung</string>
+    <string name="zy_motor_title">Động cơ rung được lắp thêm vào R36S này</string>
+    <string name="zy_motor_off">Chỉ khi bạn hoặc cửa hàng đã lắp một cái bên trong. Nếu không bật, nó sẽ chạy liên tục.</string>
+    <string name="zy_motor_on">Nó chạy khi trò chơi rung và đứng yên trong thời gian còn lại.</string>
+    <string name="zy_board_not_sure">Không chắc</string>
+    <string name="zy_board_not_sure_desc">Không ghi gì: thẻ dùng màn hình %1$s, mặc định của nó.</string>
+    <string name="zy_board_clone_tested">dArkOS chạy được trên bo này. Chưa thử với ZyperOS.</string>
+    <string name="zy_board_clone_untested">Chưa thử với ZyperOS hay dArkOS.</string>
+    <string name="zy_board_hint_black">Nếu màn hình vẫn đen, hãy chọn bo mạch khác và cài lại.</string>
+    <string name="zy_panel_title">%1$s của bạn dùng tấm nền màn hình nào?</string>
+    <string name="zy_panel_sub">Máy có thể dùng một trong hai tấm nền, và thẻ không biết máy của bạn dùng tấm nào. Nếu màn hình vẫn đen, hãy cài lại với tấm còn lại.</string>
+
+    <!-- Which ZyperOS -->
+    <string name="zy_source_title">ZyperOS nào?</string>
+    <string name="zy_source_sub">Bản phát hành mới nhất hợp với hầu hết người chơi.</string>
+    <string name="zy_source_sub_none">Hiện không tải được bản phát hành nào: hãy chọn một tệp ảnh đĩa.</string>
+    <string name="zy_source_sub_no_image">Bản phát hành mới nhất không có ảnh đĩa cho %1$s: hãy chọn một tệp ảnh đĩa cho máy đó.</string>
+    <string name="zy_latest">Bản phát hành mới nhất</string>
+    <string name="zy_looking_github">Đang tìm trên GitHub</string>
+    <string name="zy_release_has_none">Không có ảnh đĩa cho %1$s</string>
+    <string name="zy_release_checked">Từ GitHub, đã kiểm tra với SHA256SUMS của bản phát hành</string>
+    <string name="zy_release_error">Không kết nối được GitHub: %1$s.</string>
+    <string name="zy_looking">Đang tìm ZyperOS trên GitHub.</string>
+    <string name="zy_release_no_image">ZyperOS %1$s không có ảnh đĩa cho %2$s. Hãy chọn một tệp ảnh đĩa cho máy đó.</string>
+    <string name="zy_image_file">Tệp ảnh đĩa</string>
+    <string name="zy_image_what">Một tệp .img.xz hoặc .img trên điện thoại này.</string>
+    <string name="zy_image_for">Cho %1$s · %2$s · chưa kiểm tra với SHA256SUMS</string>
+    <string name="zy_image_copying">Đang chép vào ứng dụng · %1$s / %2$s MB</string>
+    <string name="zy_image_checking">Đang kiểm tra tệp ảnh đĩa.</string>
+    <string name="zy_image_not_zyperos">%1$s không phải ảnh đĩa ZyperOS: nó không có phân vùng khởi động ZyperOS.</string>
+    <string name="zy_image_another">%1$s Hãy chọn tệp khác.</string>
+    <string name="zy_need_image">Hãy chọn một tệp ảnh đĩa.</string>
+    <string name="zy_image_other">%1$s dành cho %2$s. Hãy chọn tệp cho %3$s, hoặc quay lại và chọn %2$s.</string>
+
+    <!-- Extras: what the desktop installer adds, and how it goes on from a phone -->
+    <string name="zy_extras_title">Thêm gì cho thẻ này không?</string>
+    <string name="zy_extras_sub">Trên điện thoại không có gì để chọn ở đây. Chọn Tiếp để đi tiếp.</string>
+    <string name="zy_pico8_title">PICO-8 của bạn</string>
+    <string name="zy_pico8_phone">Ứng dụng không thêm được. Sau lần khởi động đầu của thẻ, hãy chép tệp zip PICO-8 cho Raspberry Pi vào Bios/PICO-8 bằng Truyền tệp, hoặc thêm bằng ZyperOS Installer trên máy tính.</string>
+    <string name="zy_pm_title">PortMaster để dùng không cần Wi-Fi</string>
+    <string name="zy_pm_phone">Ứng dụng không thêm được. Có Wi-Fi thì Cài đặt trong danh sách trò chơi Ports sẽ lấy PortMaster. Không có Wi-Fi thì hãy thêm sau lần khởi động đầu của thẻ bằng ZyperOS Installer trên máy tính.</string>
+
+    <!-- Systems: an erase's home -->
+    <string name="zy_systems_title">Hệ máy nào hiện trên màn hình chính?</string>
+    <string name="zy_systems_sub">Tất cả đều đang bật. Hãy tắt những hệ máy bạn không chơi, hoặc chọn Tiếp để giữ tất cả.</string>
+    <string name="zy_systems_systems">Hệ máy</string>
+    <string name="zy_systems_apps">Engine và ứng dụng</string>
+    <string name="zy_systems_count">%1$d / %2$d</string>
+    <string name="zy_systems_hint">Không có gì bị xóa khỏi thẻ. Hệ máy đã tắt sẽ rời màn hình chính, nhưng trò chơi của nó vẫn mở được từ Yêu thích và Gần đây. Bật lại trong MENU &gt; Màn hình &gt; Hệ máy trên màn hình chính.</string>
+    <string name="zy_need_system">Hãy bật ít nhất một hệ máy.</string>
+
+    <!-- Review -->
+    <string name="zy_review_title_erase">Xóa thẻ này?</string>
+    <string name="zy_review_title_update">Cập nhật thẻ này?</string>
+    <string name="zy_review_sub">Hãy kiểm tra thẻ và các lựa chọn của bạn, rồi bắt đầu.</string>
+    <string name="zy_review_gone">Thẻ không còn ở đó</string>
+    <string name="zy_review_gone_what">Hãy cắm lại, hoặc quay lại Thẻ và chọn thẻ khác.</string>
+    <string name="zy_review_release">ZyperOS %1$s, từ GitHub</string>
+    <string name="zy_review_file">%1$s, chưa kiểm tra với SHA256SUMS</string>
+    <string name="zy_none_extras">Không có</string>
+    <string name="zy_review_systems_all">Tất cả %1$d</string>
+    <string name="zy_review_systems_some">%1$d / %2$d trên màn hình chính</string>
+    <string name="zy_zyperos_version">ZyperOS %1$s</string>
+    <string name="zy_review_erase_what">Mọi thứ trên thẻ sẽ bị xóa. Sau đó %1$s cho %2$s được cài lên.</string>
+    <string name="zy_review_update_what">%1$s thay hệ thống trên thẻ. Trò chơi, nhạc và bản lưu vẫn còn.</string>
+    <string name="zy_review_board">Bo mạch: %1$s.</string>
+    <string name="zy_review_panel">Tấm nền màn hình: %1$s.</string>
+    <string name="zy_review_motor_added">đã lắp thêm động cơ rung</string>
+    <string name="zy_review_motor">Động cơ rung bạn lắp thêm chạy trong trò chơi, không chạy liên tục.</string>
+    <string name="zy_review_erase_tick">Xóa %1$s, %2$s</string>
+    <string name="zy_review_hint">Hãy giữ yên điện thoại và đầu đọc thẻ trong lúc ghi thẻ: đầu đọc bị xê dịch có thể mất kết nối.</string>
+    <string name="zy_need_tick">Hãy đánh dấu ô để xóa thẻ này.</string>
+
+    <!-- The write -->
+    <string name="zy_working_install">Đang cài ZyperOS</string>
+    <string name="zy_working_update">Đang cập nhật thẻ</string>
+    <string name="zy_working_card_only">Đang ghi thẻ</string>
+    <string name="zy_working_card">%1$s · %2$s · cho %3$s</string>
+    <string name="zy_step_get">Tải về</string>
+    <string name="zy_step_check">Kiểm tra</string>
+    <string name="zy_step_write">Ghi</string>
+    <string name="zy_step_read_back">Đọc lại</string>
+    <string name="zy_phase_bytes">%1$s · %2$s / %3$s MB</string>
+    <string name="zy_phase_speed">%1$s MB/s</string>
+    <string name="zy_eta_s">còn khoảng %1$d giây</string>
+    <string name="zy_eta_min">còn khoảng %1$d phút</string>
+    <string name="zy_phase_starting">Đang bắt đầu</string>
+    <string name="zy_phase_stopping">Đang dừng</string>
+    <string name="zy_phase_downloading">Đang tải về</string>
+    <string name="zy_detail_downloading">Từ GitHub, rồi kiểm tra với SHA256SUMS của bản phát hành.</string>
+    <string name="zy_phase_checking">Đang kiểm tra ảnh đĩa</string>
+    <string name="zy_detail_checking">Bản tải giữ từ trước, kiểm tra với SHA256SUMS của bản phát hành.</string>
+    <string name="zy_phase_reading">Đang đọc ảnh đĩa</string>
+    <string name="zy_detail_reading_closed">Để lấy danh sách tệp đồ họa và Wi-Fi mà hệ thống của nó cần, để thẻ này nhận đúng những tệp đó.</string>
+    <string name="zy_detail_reading">Để chắc đó là ZyperOS cho %1$s.</string>
+    <string name="zy_phase_fetching">Đang lấy tệp đồ họa và Wi-Fi</string>
+    <string name="zy_detail_fetching">Từ nơi danh sách của ảnh đĩa ghi là chúng được phát hành, kiểm tra từng tệp với checksum của nó, rồi chỉ đưa lên thẻ này. ZyperOS không thể tự kèm chúng.</string>
+    <string name="zy_phase_unpacking">Đang chuẩn bị phân vùng khởi động</string>
+    <string name="zy_detail_unpacking">Giải nén trên điện thoại này, kèm các tệp riêng của thẻ này. Phần còn lại của ảnh đĩa được giải nén trong lúc ghi.</string>
+    <string name="zy_phase_writing">Đang ghi</string>
+    <string name="zy_phase_reading_back">Đang đọc lại</string>
+    <string name="zy_detail_write_fresh">Toàn bộ thẻ: ZyperOS và hệ thống bên dưới.</string>
+    <string name="zy_detail_write_update">Chỉ phần hệ thống. Trò chơi, nhạc và bản lưu vẫn còn.</string>
+    <string name="zy_detail_read_back">Mọi thứ đã ghi được đọc lại và so sánh, để chắc thẻ giữ đúng.</string>
+    <string name="zy_stop">Dừng</string>
+    <string name="zy_notify">Báo cho tôi khi xong</string>
+
+    <!-- How it ended -->
+    <string name="zy_finished_fresh">ZyperOS đã có trên thẻ</string>
+    <string name="zy_finished_update">Thẻ đã được cập nhật</string>
+    <string name="zy_finished_written">Thẻ đã được ghi</string>
+    <string name="zy_finished_held">Ứng dụng giữ đầu đọc thẻ, nên điện thoại không đụng đến thẻ. Bạn có thể rút ra và lấy thẻ ra.</string>
+    <string name="zy_finished_fresh_what">Hãy cho thẻ vào %1$s và bật máy. Lần khởi động đầu tạo phân vùng ZYPEROS cho trò chơi của bạn, nên lâu hơn một chút.</string>
+    <string name="zy_finished_update_what">Hãy cho thẻ vào %1$s và bật máy. Trò chơi, nhạc và bản lưu vẫn như cũ.</string>
+    <string name="zy_finished_put_in">Hãy cho thẻ vào máy cầm tay và bật máy.</string>
+    <string name="zy_finished_board">Nếu màn hình vẫn đen, hãy chọn bo mạch khác và cài lại.</string>
+    <string name="zy_finished_panel">Nếu màn hình vẫn đen, hãy cài lại với tấm nền màn hình còn lại.</string>
+    <string name="zy_done">Xong</string>
+    <string name="zy_stopped">Đã dừng</string>
+    <string name="zy_stopped_nothing">Chưa ghi gì.</string>
+    <string name="zy_stopped_nothing_what">Thẻ vẫn như cũ. Hãy quay lại để thử lại.</string>
+    <string name="zy_stopped_partway">Đã dừng giữa chừng</string>
+    <string name="zy_stopped_fresh">Thẻ hiện không có hệ thống.</string>
+    <string name="zy_stopped_fresh_what">Hãy quay lại và cài lại để hoàn tất.</string>
+    <string name="zy_stopped_update">Thẻ sẽ không khởi động cho đến khi cập nhật xong.</string>
+    <string name="zy_stopped_update_what">Hãy quay lại và cập nhật lại. Trò chơi, nhạc và bản lưu vẫn còn.</string>
+    <string name="zy_failed">Không thành công</string>
+    <string name="zy_failed_unknown">Đã có lỗi.</string>
+    <string name="zy_failed_wrote">Giờ không thể tin bất cứ thứ gì trên thẻ. Hãy quay lại và cài lại.</string>
+    <string name="zy_failed_nothing">Chưa ghi gì lên thẻ. Hãy quay lại để thử lại.</string>
+
+    <!-- What stops a write before it starts: each one writes nothing -->
+    <string name="zy_err_image">Không đọc được ảnh đĩa này (%1$s). Chưa ghi gì.</string>
+    <string name="zy_err_wrong_image">Ảnh đĩa này không phải ZyperOS cho %1$s. Chưa ghi gì.</string>
+    <string name="zy_err_closed_list">Danh sách tệp GPU và Wi-Fi của ảnh đĩa không dùng được: %1$s. Chưa ghi gì.</string>
+    <string name="zy_err_closed_get">Không tải được một tệp GPU hoặc Wi-Fi: %1$s. Hãy kiểm tra kết nối và thử lại. Chưa ghi gì.</string>
+    <string name="zy_err_closed_wrong">Một tệp GPU hoặc Wi-Fi không phải tệp ảnh đĩa cần: %1$s. Chưa ghi gì.</string>
+    <string name="zy_err_no_room">Tệp GPU và Wi-Fi không vừa phân vùng khởi động của ảnh đĩa (%1$s). Chưa ghi gì.</string>
+    <string name="zy_err_no_overlay">Ảnh đĩa này không có gì cho bo mạch đó (%1$s). Hãy chọn bo khác, hoặc dùng ZyperOS mới hơn. Chưa ghi gì.</string>
+    <string name="zy_err_older">Ảnh đĩa này cũ hơn máy này: nó không có %1$s. Hãy chọn ZyperOS mới hơn. Chưa ghi gì.</string>
+    <string name="zy_err_read_back">Đọc lại phân vùng khởi động của ảnh đĩa không khớp với lúc ghi (%1$s). Chưa ghi gì.</string>
+    <string name="zy_err_checksum">Không kiểm tra được bản tải: %1$s. Hãy thử lại. Chưa ghi gì.</string>
+    <string name="zy_err_no_image">Bản phát hành ZyperOS mới nhất không có ảnh đĩa cho %1$s.</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s không có ảnh đĩa cho %2$s.</string>
+    <string name="zy_err_not_an_image">%1$s không phải ảnh đĩa của thẻ. Hãy chọn tệp .img hoặc .img.xz.</string>
+    <string name="zy_err_other">Đã xảy ra lỗi: %1$s. Chưa ghi gì.</string>
+    <string name="zy_err_update_refused">Chưa ghi gì. %1$s</string>
+    <string name="zy_err_flash_drive">Đây là Ổ USB của một máy cầm tay: chỉ là phần ZYPEROS trên thẻ của nó. Để cài đặt hoặc cập nhật, hãy cắm thẻ vào đầu đọc thẻ. Chưa ghi gì.</string>
+    <string name="zy_err_busy">Đang ghi một thẻ. Hãy chờ xong, rồi thử lại.</string>
+
+    <!-- About: the app's legal notices -->
+    <string name="zy_about_app">ZyperOS Installer cho Android, do Jason3x làm.</string>
+    <string name="zy_about_copyright">ZyperOS: bản quyền © 2026 Tarik Caramanico. Ứng dụng này xây dựng trên EtchDroid: bản quyền © Davide Depau và những người đóng góp cho EtchDroid.</string>
+    <string name="zy_about_license">Ứng dụng này là phần mềm tự do: bạn có thể chia sẻ và sửa đổi theo Giấy phép Công cộng GNU, phiên bản 3. Các điều khoản bổ sung của ZyperOS trong NOTICE áp dụng cho nó, trừ mã của EtchDroid, vốn chỉ theo GNU GPL phiên bản 3. Không có bảo hành, trong phạm vi pháp luật cho phép.</string>
+    <string name="zy_about_marks">ZyperOS, ZyperOS Installer, Zyper và logo ZyperOS là nhãn hiệu (NOTICE, LICENSES/TRADEMARK.md).</string>
+    <string name="zy_about_libraries">Ứng dụng cũng dùng libaums, XZ for Java, Android Jetpack và Compose, Material Components và Kotlin, mỗi thư viện theo giấy phép riêng, và phông chữ Lexend, theo SIL Open Font License.</string>
+    <string name="zy_about_privacy">Ứng dụng tải ZyperOS cùng các tệp GPU và Wi-Fi của máy cầm tay, và không gửi gì về bạn hay điện thoại của bạn.</string>
+    <string name="zy_about_license_button">Giấy phép</string>
+    <string name="zy_about_notices_button">Thông báo bên thứ ba</string>
+    <string name="zy_about_source_button">Mã nguồn</string>
+
+    <string name="zy_update_available">Cập nhật lên %1$s</string>
+    <string name="zy_update_downloading">Đang tải về %1$s</string>
+    <string name="zy_update_ready">Cài %1$s</string>
+    <string name="zy_update_installing">Đang cài %1$s</string>
+    <string name="zy_update_failed">Không cập nhật được · Tải %1$s trên GitHub</string>
+    <string name="zy_update_page">Đã có Installer %1$s</string>
+    <string name="zy_update_test_build">Bản ứng dụng này là bản thử nghiệm, không tự cập nhật được. Hãy gỡ nó, rồi cài %1$s từ GitHub.</string>
+    <string name="zy_update_other_key">Bản tải không được ký bằng khóa của bản này, nên Android sẽ không thay thế. Hãy gỡ bản này, rồi cài %1$s từ GitHub.</string>
+    <string name="zy_update_not_it">Bản tải không phải là ZyperOS Installer %1$s.</string>
+    <string name="zy_update_err_sum">Không kiểm tra được bản tải: %1$s.</string>
+    <string name="zy_update_busy">Đang ghi một thẻ. Hãy cài khi xong.</string>
+    <string name="zy_board_kept">Bản cập nhật giữ bo mạch mà thẻ đang có. Chỉ chọn một bo mạch khi muốn đổi.</string>
+    <string name="zy_review_board_kept">Bo mạch: cái thẻ đang có.</string>
+    <string name="zy_review_board_kept_named">Bo mạch: cái thẻ đang có, %1$s.</string>
+    <string name="zy_err_kept_value">Thẻ có một dòng bo mạch mà ứng dụng này không biết (%1$s). Hãy quay lại bước bo mạch và chọn bo mạch. Chưa ghi gì.</string>
+    <string name="zy_err_kept_older">Ảnh đĩa này cũ hơn bo mạch trên thẻ: nó không có %1$s. Hãy chọn ZyperOS mới hơn, hoặc chọn bo mạch ở bước bo mạch. Chưa ghi gì.</string>
+</resources>

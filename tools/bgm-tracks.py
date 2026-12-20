@@ -79,7 +79,7 @@ PEAKS = 160                  # bars in the lab's picture of a track
 
 # Licenses that let ZyperOS ship a track on its card image and in
 # its public repository: no NC, no ND, no "personal use". The name is how
-# THIRD-PARTY-LICENSES.md writes it; the text is res/bgm/LICENSE-<id>.txt.
+# LICENSES/THIRD-PARTY-LICENSES.md writes it; the text is res/bgm/LICENSE-<id>.txt.
 LICENSES = {
     "CC0-1.0": ("CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
     "CC-BY-3.0": ("CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/"),
@@ -245,7 +245,7 @@ def check():
         return 1
     m = load(MANIFEST)
     tracks = m["tracks"]
-    third = open(os.path.join(ROOT, "THIRD-PARTY-LICENSES.md")).read()
+    third = open(os.path.join(ROOT, "LICENSES/THIRD-PARTY-LICENSES.md")).read()
     readme = open(os.path.join(ROOT, "README.md")).read()
     payload = open(os.path.join(ROOT, "mk", "payload.sh")).read()
 
@@ -291,9 +291,9 @@ def check():
         # Credited where the card and the repository say who made what
         name, url = LICENSES.get(lic, ("?", "?"))
         entry = next((ln for ln in third.split("\n- ") if t["page"] in ln), "")
-        ck(bool(entry), "%s: THIRD-PARTY-LICENSES.md does not link %s" % (who, t["page"]))
+        ck(bool(entry), "%s: LICENSES/THIRD-PARTY-LICENSES.md does not link %s" % (who, t["page"]))
         for word in (t["title"], t["author"], name):
-            ck(word in " ".join(entry.split()), "%s: THIRD-PARTY-LICENSES.md's entry lacks %r" % (who, word))
+            ck(word in " ".join(entry.split()), "%s: LICENSES/THIRD-PARTY-LICENSES.md's entry lacks %r" % (who, word))
         ck(t["title"] in readme and t["author"] in readme, "%s: not in the README's credits" % who)
         ck(os.path.isfile(os.path.join(BGM, "LICENSE-%s.txt" % lic)), "%s: no res/bgm/LICENSE-%s.txt" % (who, lic))
     ck(total <= CAP_BYTES, "the tracks take %d bytes, over the %d cap" % (total, CAP_BYTES))

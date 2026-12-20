@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the landing page's device parts from site/devices.json.
+"""Build the landing page's device parts from web/site/devices.json.
 
 python3 mk/site_devices.py --out OUT [--devices FILE]
 
@@ -15,7 +15,7 @@ versions the page's addresses. Every handheld in the list gets:
   name ("test": true, a handheld with no release yet)
 - its own handheld in Player 2's demo and in the music section
 - its facts and their note, its install note, its FAQ entries, each with
-  a link to its own page ("page": its slug in site/handhelds/)
+  a link to its own page ("page": its slug in web/site/handhelds/)
 - a mark wherever the page offers something it doesn't have yet (an
   element's data-needs="<key>", the key in its "missing"; only the chosen
   handheld's shows), on the systems it
@@ -88,15 +88,15 @@ def load(path):
         if len(d["facts"]) != 3:
             fail(f"{d['id']}: three facts, beside the page's own fourth")
         for f in d["facts"]:
-            if not (ROOT / "site/pixel/icons" / (f.get("icon", "") + ".png")).is_file():
-                fail(f"{d['id']}: the fact {f['value']!r} has no icon in site/pixel/icons (tools/site-pixel-icons.py)")
+            if not (ROOT / "web/site/pixel/icons" / (f.get("icon", "") + ".png")).is_file():
+                fail(f"{d['id']}: the fact {f['value']!r} has no icon in web/site/pixel/icons (tools/site-pixel-icons.py)")
         d.setdefault("captures", "")
         d.setdefault("test", False)
         for key, empty in (("swap", {}), ("alts", {}), ("missing", {}), ("lines", {}),
                            ("hidden_systems", []), ("faq", [])):
             d.setdefault(key, empty)
-        if d.get("page") and not (ROOT / "site/handhelds" / (d["page"] + ".html")).is_file():
-            fail(f"{d['id']}: page {d['page']} has no site/handhelds/{d['page']}.html")
+        if d.get("page") and not (ROOT / "web/site/handhelds" / (d["page"] + ".html")).is_file():
+            fail(f"{d['id']}: page {d['page']} has no web/site/handhelds/{d['page']}.html")
     return devices
 
 
@@ -112,9 +112,9 @@ def copy_assets(out, devices):
     for d in devices:
         for key in ("glb", "poster", "thumb", "music"):
             rel = d["model"][key]
-            src = ROOT / "site" / rel
+            src = ROOT / "web/site" / rel
             if not src.is_file():
-                fail(f"{d['id']}: no site/{rel}")
+                fail(f"{d['id']}: no web/site/{rel}")
             (out / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, out / rel)
         d["shots"], d["dark"] = [], []
@@ -380,12 +380,12 @@ def download_names(out, devices, names):
     page = path.read_text(encoding="utf-8")
     token = "<!--devices:names-->"
     if page.count(token) != 1:
-        fail(f"site/download/index.html needs one {token}")
+        fail(f"web/site/download/index.html needs one {token}")
     text = json.dumps({d["id"]: d["name"] for d in devices}, separators=(",", ":")).replace("</", "<\\/")
     page = fill_names(page.replace(token, f'<script type="application/json" id="device-names">{text}</script>'),
-                      names, "site/download/index.html")
+                      names, "web/site/download/index.html")
     if "{{device" in page:
-        fail("site/download/index.html: a device placeholder left in the page")
+        fail("web/site/download/index.html: a device placeholder left in the page")
     path.write_text(page, encoding="utf-8")
 
 
@@ -400,14 +400,14 @@ def build(out, devices_file):
             fail(f"{d['id']}: the page already has an element with that id")
     # The handhelds a release carries; every one, if none is released yet
     names = [d["name"] for d in devices if not d["test"]] or [d["name"] for d in devices]
-    page = fill_names(page, names, "site/index.html")
+    page = fill_names(page, names, "web/site/index.html")
     for place, part in (("hero", hero(out, devices)), ("facts", facts(devices)), ("fact-notes", fact_notes(devices)),
                         ("install", install(devices)), ("after-install", after_install(devices)),
                         ("player-two", player_two(out, devices)), ("music", music(out, devices)),
                         ("faq", faq(devices)), ("data", rules(devices) + "\n" + data(out, devices))):
         token = f"<!--devices:{place}-->"
         if page.count(token) != 1:
-            fail(f"site/index.html needs one {token}")
+            fail(f"web/site/index.html needs one {token}")
         page = page.replace(token, part)
     page = marks(page, devices)
     page = systems(page, devices)
@@ -422,6 +422,6 @@ def build(out, devices_file):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--devices", type=Path, default=ROOT / "site/devices.json")
+    ap.add_argument("--devices", type=Path, default=ROOT / "web/site/devices.json")
     a = ap.parse_args()
     build(a.out, a.devices)

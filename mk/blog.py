@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""zyperos.com's blog: every post in site/blog/, laid out as pages under /blog/.
+"""zyperos.com's blog: every post in web/site/blog/, laid out as pages under /blog/.
 
-A post is one file, site/blog/<slug>.html: a few `key: value` lines, a line of
+A post is one file, web/site/blog/<slug>.html: a few `key: value` lines, a line of
 three dashes, then the article as plain HTML. The slug is the file's name and
 the page's address, https://zyperos.com/blog/<slug>/. The keys:
 
@@ -16,7 +16,7 @@ the page's address, https://zyperos.com/blog/<slug>/. The keys:
     crumb        optional: a shorter name for the breadcrumb
     related      optional: up to three slugs for Read next, comma-separated
     weight       optional: lower comes first among posts of the same day (50)
-    device       optional: the handheld a guide is for, an id in site/devices.json
+    device       optional: the handheld a guide is for, an id in web/site/devices.json
                  (pixel2); its side box points to that handheld's install guide
 
 In the article, the first paragraph is the lead, and the ZyperOS box goes
@@ -26,13 +26,13 @@ with its size filled in. In a table cell, [yes: what it has], [no: what it
 lacks] and [unk] (or [unk: why]) become the landing page's tick, cross and
 dash, the words as the mark's tooltip. Comparison posts end with a Sources section.
 First-party guides can explain the product without a research section.
-A post written ahead of the release it describes waits in site/blog/drafts/,
-which nothing here reads; it goes live when it moves up to site/blog/ with
+A post written ahead of the release it describes waits in web/site/blog/drafts/,
+which nothing here reads; it goes live when it moves up to web/site/blog/ with
 its days set.
 
 It also writes a page for each handheld a release carries, from
-site/handhelds/ (the keys are at "The handheld pages" below), and their hub,
-/handhelds/, each page with its share card from site/og/.
+web/site/handhelds/ (the keys are at "The handheld pages" below), and their hub,
+/handhelds/, each page with its share card from web/site/og/.
 
 mk/site.sh runs this with --out after it lays out the landing page, so
 Cloudflare Pages builds the blog with it: python3's standard library only, as
@@ -64,7 +64,7 @@ from email.utils import format_datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "site" / "blog"
+SRC = ROOT / "web/site" / "blog"
 SHOTS = ROOT / "res" / "readme"
 SITE = "https://zyperos.com"
 AUTHOR = {"@type": "Person", "@id": SITE + "/#tarik", "name": "Tarik Caramanico", "url": "https://github.com/tarikbc"}
@@ -212,9 +212,9 @@ def headings(body):
 
 
 def captures():
-    """The folders of handhelds' own captures in res/readme/ (site/devices.json's
+    """The folders of handhelds' own captures in res/readme/ (web/site/devices.json's
     captures), light theme; mk/site_devices.py copies them beside the page."""
-    data = json.loads((ROOT / "site" / "devices.json").read_text(encoding="utf-8"))
+    data = json.loads((ROOT / "web/site" / "devices.json").read_text(encoding="utf-8"))
     return {d["captures"] for d in data["devices"] if d.get("captures")}
 
 
@@ -264,13 +264,13 @@ def lockup(cls, href=None, eager=False):
     return '<span class="%s">%s</span>' % (cls, pic)
 
 
-# The share card every page has unless it has its own: site/og.png, the Pixel 2
+# The share card every page has unless it has its own: web/site/og.png, the Pixel 2
 OG = ("/og.png", "ZyperOS, custom firmware for retro handhelds: Pick up. Play on., beside five handhelds it runs on")
 
 
 def head(title, desc, url, og_type, graph, assets, extra="", og=OG):
     return """<!doctype html>
-<!-- Written by mk/blog.py: change the post in site/blog/, or the script. -->
+<!-- Written by mk/blog.py: change the post in web/site/blog/, or the script. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -371,8 +371,8 @@ INSTALL = {"pixel2": "install-custom-firmware-gkd-pixel-2/#installing-zyperos",
 
 
 def handhelds():
-    """site/devices.json's handhelds that a release carries: {id: (name, short)}."""
-    data = json.loads((ROOT / "site" / "devices.json").read_text(encoding="utf-8"))
+    """web/site/devices.json's handhelds that a release carries: {id: (name, short)}."""
+    data = json.loads((ROOT / "web/site" / "devices.json").read_text(encoding="utf-8"))
     return {d["id"]: (d["name"], d["short"]) for d in data["devices"] if not d.get("test")}
 
 
@@ -431,7 +431,7 @@ def render_post(post, posts, assets, used):
              '<meta property="article:modified_time" content="%s">\n'
              '<meta property="article:section" content="%s">\n' % (post["published"], post["updated"], label))
     if 'data-downloads' in body:
-        extra += '<script src="/downloads.js?v=%s" defer></script>\n' % version(ROOT / 'site/downloads.js')
+        extra += '<script src="/downloads.js?v=%s" defer></script>\n' % version(ROOT / 'web/site/downloads.js')
     page = head(post["title"], post["description"], post["url"], "article", graph, assets, extra, og_card(post.get("device")))
     active = "Guide" if post["topic"] == "guide" else "Blog"
     exact_page = post["slug"] == "zyperos-guide"
@@ -534,18 +534,18 @@ def render_feed(posts):
 # --- The handheld pages -------------------------------------------------------
 #
 # One page for each handheld ZyperOS runs on, at /handhelds/<slug>/, from
-# site/handhelds/<slug>.html: key lines, three dashes and the article, as a
+# web/site/handhelds/<slug>.html: key lines, three dashes and the article, as a
 # post. Its keys:
 #
 #     title, description, summary, published, updated   as a post's
-#     device     optional: its id in site/devices.json, for its poster and
+#     device     optional: its id in web/site/devices.json, for its poster and
 #                captures; a handheld with none there (a board the R36S's
 #                image carries) names itself with name and short, and wears
 #                the R36S's poster until it has a model of its own
 #     name, short   its name and short name, when it has no device
 #     crumb      its short name, for the breadcrumb
 #     family     its group on the hub: TrimUI, R36S, GKD or More
-#     card       the line under its name on its share card (site/og/<slug>.png,
+#     card       the line under its name on its share card (web/site/og/<slug>.png,
 #                tools/site-og-handhelds.sh)
 #     since      the first release that runs it, X.Y.Z
 #     version    the release the page describes, X.Y.Z
@@ -554,7 +554,7 @@ def render_feed(posts):
 #     weight     optional: its place among its family's on the hub, lower first (50)
 #     install    optional: its install guide's slug, for the side box
 #
-# site/release.json says which release is out (latest, and its day once it
+# web/site/release.json says which release is out (latest, and its day once it
 # is known) and which is in testing (candidate, or null). A page about a
 # release candidate says so under its lead, with where it is.
 #
@@ -562,7 +562,7 @@ def render_feed(posts):
 # under an <h2> is that heading's HowTo, its steps; and <h2 id="questions">
 # holds the questions, each an <h3> with its answer after it, the FAQPage.
 
-HSRC = ROOT / "site" / "handhelds"
+HSRC = ROOT / "web/site" / "handhelds"
 HREQUIRED = ("title", "description", "summary", "published", "updated", "crumb", "family", "card",
              "since", "version", "image")
 # The hub's groups, in the site's order of handhelds: TrimUI, the R36S, GKD, the rest
@@ -582,17 +582,17 @@ def vkey(v):
 
 
 def release():
-    """site/release.json: the release that is out, its day, and the one in testing."""
-    r = json.loads((ROOT / "site" / "release.json").read_text(encoding="utf-8"))
+    """web/site/release.json: the release that is out, its day, and the one in testing."""
+    r = json.loads((ROOT / "web/site" / "release.json").read_text(encoding="utf-8"))
     if not re.fullmatch(r"\d+\.\d+\.\d+", r["latest"]) or (r.get("day") and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", r["day"])):
-        raise Fail("site/release.json: latest is X.Y.Z and day YYYY-MM-DD or null")
+        raise Fail("web/site/release.json: latest is X.Y.Z and day YYYY-MM-DD or null")
     if r.get("candidate") and vkey(r["candidate"]) <= vkey(r["latest"]):
-        raise Fail("site/release.json: the candidate is not newer than the latest release")
+        raise Fail("web/site/release.json: the candidate is not newer than the latest release")
     return r
 
 
 def device_model(device):
-    data = json.loads((ROOT / "site" / "devices.json").read_text(encoding="utf-8"))
+    data = json.loads((ROOT / "web/site" / "devices.json").read_text(encoding="utf-8"))
     return next((d for d in data["devices"] if d["id"] == device), None)
 
 
@@ -614,7 +614,7 @@ def load_handhelds(posts):
         if page.get("device"):
             d = device_model(page["device"])
             if not d:
-                raise Fail("%s: device %s is not in site/devices.json" % (path.name, page["device"]))
+                raise Fail("%s: device %s is not in web/site/devices.json" % (path.name, page["device"]))
             page.setdefault("name", d["name"])
             page.setdefault("short", d["short"])
             page["model"] = d["model"]
@@ -643,14 +643,14 @@ def og_card(device):
     page for it has one, else the site's."""
     for path in sorted(HSRC.glob("*.html")) if device else ():
         head = path.read_text(encoding="utf-8").partition("\n---\n")[0]
-        if re.search(r"^device:\s*%s\s*$" % re.escape(device), head, re.M) and (ROOT / "site" / "og" / (path.stem + ".png")).is_file():
+        if re.search(r"^device:\s*%s\s*$" % re.escape(device), head, re.M) and (ROOT / "web/site" / "og" / (path.stem + ".png")).is_file():
             name = re.search(r"^crumb:\s*(.+)$", head, re.M).group(1).strip()
             return ("/og/%s.png" % path.stem, "ZyperOS, custom firmware for the %s" % name)
     return OG
 
 
 def page_card(page):
-    if (ROOT / "site" / "og" / (page["slug"] + ".png")).is_file():
+    if (ROOT / "web/site" / "og" / (page["slug"] + ".png")).is_file():
         return ("/og/%s.png" % page["slug"], "ZyperOS, custom firmware for the %s" % page["name"])
     return OG
 
@@ -1046,8 +1046,8 @@ def llms_full(posts):
 def build(out, home_day):
     posts = load_posts()
     if not posts:
-        raise Fail("no posts in site/blog/")
-    assets = {"css": version(ROOT / "site" / "blog.css"), "js": version(ROOT / "site" / "blog.js")}
+        raise Fail("no posts in web/site/blog/")
+    assets = {"css": version(ROOT / "web/site" / "blog.css"), "js": version(ROOT / "web/site" / "blog.js")}
     used = {p["image"] for p in posts} | {"lockup", "lockup-light"}
     (out / "blog").mkdir(parents=True, exist_ok=True)
     for p in posts:
@@ -1074,8 +1074,8 @@ def build(out, home_day):
                     'from <strong>MENU &gt; System Update</strong> with <strong>MENU &gt; System &gt; Update Channel</strong> '
                     'on Test.</p>' % (rel["candidate"], RELEASES))
         download.write_text(download.read_text(encoding="utf-8").replace("<!--release:candidate-->", note), encoding="utf-8")
-    if (ROOT / "site" / "og").is_dir():
-        shutil.copytree(ROOT / "site" / "og", out / "og", dirs_exist_ok=True)
+    if (ROOT / "web/site" / "og").is_dir():
+        shutil.copytree(ROOT / "web/site" / "og", out / "og", dirs_exist_ok=True)
     (out / "sitemap.xml").write_text(render_sitemap(posts, home_day, pages), encoding="utf-8")
     (out / "img").mkdir(exist_ok=True)
     for name in sorted(used):
@@ -1179,13 +1179,13 @@ def check(out, posts):
         offset = text[:len(text) - len(body)].count("\n")
         for e in balance(body):
             problems.append("%s: %s" % (src.name, re.sub(r"line (\d+)", lambda m: "line %d" % (int(m.group(1)) + offset), e)))
-    landing = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
-    css = (ROOT / "site" / "blog.css").read_text(encoding="utf-8")
+    landing = (ROOT / "web/site" / "index.html").read_text(encoding="utf-8")
+    css = (ROOT / "web/site" / "blog.css").read_text(encoding="utf-8")
     style = re.search(r"<style>(.*?)</style>", landing, re.S).group(1)
     for name, a, b in zip(("light", "dark"), tokens(style), tokens(css)):
         if a != b:
             diff = sorted(set(a.items()) ^ set(b.items()))
-            problems.append("site/blog.css's %s colors differ from site/index.html's: %s" % (name, diff))
+            problems.append("web/site/blog.css's %s colors differ from web/site/index.html's: %s" % (name, diff))
     sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
     locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
     for p in posts:
@@ -1214,8 +1214,8 @@ def check(out, posts):
                 problems.append("handhelds/%s: no %s in its structured data" % (p["slug"], kind))
         if not (out / "handhelds" / p["slug"] / "llms.txt").is_file():
             problems.append("handhelds/%s: no llms.txt" % p["slug"])
-        if not (ROOT / "site" / "og" / (p["slug"] + ".png")).is_file():
-            problems.append("handhelds/%s: no site/og/%s.png (sh tools/site-og-handhelds.sh)" % (p["slug"], p["slug"]))
+        if not (ROOT / "web/site" / "og" / (p["slug"] + ".png")).is_file():
+            problems.append("handhelds/%s: no web/site/og/%s.png (sh tools/site-og-handhelds.sh)" % (p["slug"], p["slug"]))
         if 'href="/handhelds/%s/"' % p["slug"] not in (out / "handhelds" / "index.html").read_text(encoding="utf-8"):
             problems.append("handhelds/: no link to the %s's page" % p["name"])
     full = (out / "llms-full.txt").read_text(encoding="utf-8")
@@ -1248,7 +1248,7 @@ def check(out, posts):
                 continue
             if href.partition("#")[0].partition("?")[0] in redirected:
                 continue
-            # The ZyperOS Board is a Worker on zyperos.com/board (portal/), not a page here
+            # The ZyperOS Board is a Worker on zyperos.com/board (web/portal/), not a page here
             if re.match(r"/board(?:[/?#]|$)", href):
                 continue
             f, frag = target(out, page, href)
@@ -1264,7 +1264,7 @@ def check(out, posts):
             if not d or len(html.unescape(d.group(1))) > DESC_MAX:
                 problems.append("%s: the description is missing or over %d characters" % (rel, DESC_MAX))
     if 'href="/blog/"' not in landing:
-        problems.append("site/index.html does not link to /blog/")
+        problems.append("web/site/index.html does not link to /blog/")
     return problems
 
 
@@ -1406,7 +1406,7 @@ def tip_problems(out):
 def run_check():
     posts = load_posts()
     with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "site"
+        out = Path(tmp) / "web/site"
         subprocess.run(["sh", str(ROOT / "mk" / "site.sh"), str(out)], check=True, stdout=subprocess.DEVNULL)
         problems = check(out, posts) + tip_problems(out)
     for p in problems:

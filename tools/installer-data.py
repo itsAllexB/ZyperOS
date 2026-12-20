@@ -5,39 +5,39 @@
     python3 tools/installer-data.py --check   fail if the app's copy is not
                                               what this writes
 
-Writes android/app/src/main/assets/installer-data.json, which the Android app
+Writes apps/android/app/src/main/assets/installer-data.json, which the Android app
 reads from its assets, from what is already the truth in this repository:
 
-  installer/src-tauri/src/cards.rs     the handhelds the installer offers, in
+  apps/installer/src-tauri/src/cards.rs     the handhelds the installer offers, in
                                        their order, which has boards to pick,
                                        which runs ports, whose images list
                                        closed files, and where an update
                                        starts (its boot loader)
-  installer/ui/app.js                  the line under a handheld's name on the
+  apps/installer/ui/app.js                  the line under a handheld's name on the
                                        page (DEVICES' note), and the home's
                                        systems the Systems step lists (its
                                        SYSTEMS, which home.rs's test holds to
                                        config/systems.cfg)
-  installer/src-tauri/src/home.rs      the file an erase's systems left off go
+  apps/installer/src-tauri/src/home.rs      the file an erase's systems left off go
                                        in, and its line
   config/handhelds, config/devices     which image carries a handheld ("id
                                        image"), and the images a release has
   src/device/<id>_profile.c            each one's name and boot label
-  installer/src-tauri/src/carried.rs   how a card names a handheld another's
+  apps/installer/src-tauri/src/carried.rs   how a card names a handheld another's
                                        image carries (the Brick Pro)
-  installer/src-tauri/src/install.rs   the partition an update ends with
-  installer/src-tauri/src/r36s.rs      the R36S's boards, clone boards and
+  apps/installer/src-tauri/src/install.rs   the partition an update ends with
+  apps/installer/src-tauri/src/r36s.rs      the R36S's boards, clone boards and
                                        panels, the handhelds a board names (the
                                        R36H, the R46H), a board's own parts (the
                                        RGB20S's, the R36XX's, the R46H's), and
                                        its boot file
-  installer/src-tauri/src/panels.rs    the screen panels of a handheld whose
+  apps/installer/src-tauri/src/panels.rs    the screen panels of a handheld whose
                                        panel is picked (the G350's, the RG35XX
                                        SP's), and the boot file its line goes in
-  installer/src-tauri/src/closed.rs    where an image keeps its closed files'
+  apps/installer/src-tauri/src/closed.rs    where an image keeps its closed files'
                                        lists, and the files of the images
                                        from before their sums (1.0.6-1.1.0)
-  installer/src-tauri/src/release.rs   the repository, and its sums' file
+  apps/installer/src-tauri/src/release.rs   the repository, and its sums' file
   plastron's package/usbdrive          what a handheld's Flash Drive says it
                                        is (its SCSI inquiry's vendor)
 
@@ -51,8 +51,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = "android/app/src/main/assets/installer-data.json"
-SRC = "installer/src-tauri/src"
+OUT = "apps/android/app/src/main/assets/installer-data.json"
+SRC = "apps/installer/src-tauri/src"
 
 
 def read(path):
@@ -105,7 +105,7 @@ def carriers():
 
 def page(name):
     """A list app.js keeps between /* name */ and /* /name */, as JSON"""
-    return json.loads(one(r"/\* %s \*/(.*?)/\* /%s \*/" % (name, name), read("installer/ui/app.js"), "app.js's " + name))
+    return json.loads(one(r"/\* %s \*/(.*?)/\* /%s \*/" % (name, name), read("apps/installer/ui/app.js"), "app.js's " + name))
 
 
 def handhelds():

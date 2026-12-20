@@ -11,7 +11,7 @@ This is a visual reconstruction, not manufacturer CAD or a printable part.
 
 Blender coordinates: x right, -y front, z up. glTF export converts to y-up.
 The editable .blend and review renders go in build/pixel2-model/; the
-self-contained deployment asset goes in site/models/pixel2.glb.
+self-contained deployment asset goes in web/site/models/pixel2.glb.
 """
 import math
 import sys
@@ -521,7 +521,7 @@ scene.render.image_settings.file_format='PNG'
 scene.render.film_transparent=False
 # A real studio around the product, for its reflections: Blender's own
 # studio light (Poly Haven's studio_small_01, CC0), the same one the web page
-# lights the 3D model with (site/models/studio.hdr)
+# lights the 3D model with (web/site/models/studio.hdr)
 scene.world.use_nodes=True
 world_nodes=scene.world.node_tree.nodes; world_nodes.clear()
 studio_image=world_nodes.new('ShaderNodeTexEnvironment')
@@ -559,10 +559,10 @@ body.name='Housing and controls'
 bpy.ops.object.select_all(action='DESELECT')
 root.select_set(True); body.select_set(True); screen.select_set(True)
 root.scale=(.001,)*3
-(ROOT/'site/models').mkdir(parents=True,exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(ROOT/'site/models/pixel2.glb'),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
+(ROOT/'web/site/models').mkdir(parents=True,exist_ok=True)
+bpy.ops.export_scene.gltf(filepath=str(ROOT/'web/site/models/pixel2.glb'),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
 root.scale=(1,1,1)
-# The site's camera (site/pixel2.js), for the poster and the music picture:
+# The site's camera (web/site/pixel2.js), for the poster and the music picture:
 # in perspective, EYE_LONG times the handheld's longest side from the middle
 # of what the GLB holds (the page turns it about that middle), seeing `frame`
 # mm across the picture's longer side there, so the poster is the page's
@@ -596,7 +596,7 @@ if '--render' in sys.argv:
         scene.render.filepath=str(OUT/(name+'.png'))
         bpy.ops.render.render(write_still=True)
     inspection.hide_render=True
-    # Same fixed pose and framing as site/pixel2.js. No background is baked
+    # Same fixed pose and framing as web/site/pixel2.js. No background is baked
     # into the poster, so both website themes show the identical silhouette.
     root.rotation_euler=(Matrix.Rotation(-.28,4,'Z')).to_euler()
     perspective(109)
@@ -615,16 +615,16 @@ if '--render' in sys.argv:
     # its colours at quality 90. The thumbnail and the music picture stay PNG
     settings=scene.render.image_settings; was=(settings.file_format,settings.color_mode,settings.quality)
     settings.file_format='WEBP'; settings.color_mode='RGBA'; settings.quality=90
-    bpy.data.images['Render Result'].save_render(str(ROOT/'site/models/pixel2-poster.webp'))
+    bpy.data.images['Render Result'].save_render(str(ROOT/'web/site/models/pixel2-poster.webp'))
     settings.file_format,settings.color_mode,settings.quality=was
-    # The page's row of handhelds shows a quarter of it (site/devices.json)
+    # The page's row of handhelds shows a quarter of it (web/site/devices.json)
     thumb=bpy.data.images.load(str(OUT/'hero.png'))
     thumb.scale(thumb.size[0]//4,thumb.size[1]//4)
-    thumb.filepath_raw=str(ROOT/'site/models/pixel2-thumb.png'); thumb.file_format='PNG'; thumb.save()
+    thumb.filepath_raw=str(ROOT/'web/site/models/pixel2-thumb.png'); thumb.file_format='PNG'; thumb.save()
     # Static product illustrations reuse the same geometry and real launcher
     # frames. Their screens are not AI-generated or edited mock interfaces.
-    image.image=bpy.data.images.load(str(ROOT/'site/music/now-playing.png'))
+    image.image=bpy.data.images.load(str(ROOT/'web/site/music/now-playing.png'))
     scene.render.filepath=str(OUT/'music.png')
     bpy.ops.render.render(write_still=True)
-    bpy.data.images['Render Result'].save_render(str(ROOT/'site/models/pixel2-music.png'))
-print('Pixel 2 asset:',ROOT/'site/models/pixel2.glb')
+    bpy.data.images['Render Result'].save_render(str(ROOT/'web/site/models/pixel2-music.png'))
+print('Pixel 2 asset:',ROOT/'web/site/models/pixel2.glb')

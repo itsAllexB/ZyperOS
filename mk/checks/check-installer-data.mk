@@ -1,6 +1,6 @@
 CHECKS += check-installer-data
 #@ handhelds
-#| ZyperOS Installer for Android's data (`android/app/src/main/assets/installer-data.json`): the
+#| ZyperOS Installer for Android's data (`apps/android/app/src/main/assets/installer-data.json`): the
 #| handhelds, the R36S's boards, the update's span and the closed files' lists, as
 #| `tools/installer-data.py` writes them from `config/handhelds`, the profiles and the desktop
 #| installer's tables (whose cargo tests hold the same file)

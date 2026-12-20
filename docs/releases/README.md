@@ -126,7 +126,7 @@ Thanks.
 5. The tag starts **Release** on GitHub (`.github/workflows/release.yml`): it
    builds the installer for macOS, Windows and Linux with its tests, signs
    the macOS and Windows update files with the installer's updater key (the
-   `INSTALLER_UPDATER_KEY` secret; see `installer/README.md`), checks those
+   `INSTALLER_UPDATER_KEY` secret; see `apps/installer/README.md`), checks those
    signatures against the key the installer carries, adds the files and
    `latest.json` to the draft, puts them in `SHA256SUMS`, and publishes the
    release. A tag pushed with no draft waiting is refused, and so is one

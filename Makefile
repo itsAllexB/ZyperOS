@@ -185,7 +185,7 @@ check-menu-button-game:
 check-blog:
 	@python3 mk/blog.py --check
 
-# zyperos.com with any number of handhelds (site/devices.json): the site built
+# zyperos.com with any number of handhelds (web/site/devices.json): the site built
 # with made-up ones added (one, then three more), each at a computer's and
 # a phone's width in headless Chrome, with no error, no sideways scroll and
 # every pick followed. Needs Google Chrome; --shots DIR keeps the heroes.
@@ -357,12 +357,12 @@ VERSION ?= 1.1.2
 release:
 	@bash tools/release.sh $(if $(KIT),--kit "$(KIT)") $(if $(RC),--rc) $(if $(PUBLISH),--publish)
 
-# ZyperOS Installer (installer/): its version is ZyperOS's, and its page
+# ZyperOS Installer (apps/installer/): its version is ZyperOS's, and its page
 # wears this repository's colors, fonts and Zyper. Its Rust tests run in CI
-# (.github/workflows/installer.yml) and with cargo test in installer/src-tauri.
+# (.github/workflows/installer.yml) and with cargo test in apps/installer/src-tauri.
 check-installer:
 	@sh tools/check-version.sh
-	@sh installer/tools/check-design.sh
+	@sh apps/installer/tools/check-design.sh
 
 # The ScreenScraper developer pair, from .screenscraper.env in this directory
 # (gitignored, never committed). A value already in the environment wins, and
@@ -2318,16 +2318,16 @@ check-portkeys-flow:
 check-design:
 	@python3 tools/designdef.py --check
 
-# The ZyperOS Board (portal/), its Worker's tests in workerd. It needs Node 22
-# or newer and portal/node_modules (cd portal && npm install); without them it
+# The ZyperOS Board (web/portal/), its Worker's tests in workerd. It needs Node 22
+# or newer and web/portal/node_modules (cd web/portal && npm install); without them it
 # says so and skips, as check-simulator does without Swift.
 check-board:
 	@if ! command -v node > /dev/null 2>&1 || [ "$$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then \
 		echo "check-board: skipped (needs Node 22 or newer)"; \
-	elif [ ! -d portal/node_modules ]; then \
-		echo "check-board: skipped (run: cd portal && npm install)"; \
+	elif [ ! -d web/portal/node_modules ]; then \
+		echo "check-board: skipped (run: cd web/portal && npm install)"; \
 	else \
-		cd portal && npm test --silent; \
+		cd web/portal && npm test --silent; \
 	fi
 
 # Every string a player reads, in English, 简体中文, Español, Português
@@ -2570,7 +2570,7 @@ build-native/bgm-check: tools/bgm-check.c src/bgm.c src/bgm.h src/bgm_menu.c \
 # ZyperOS's own menu music, the tracks a card with an empty Roms/BGM plays:
 # every file in res/bgm/ is the one res/bgm/tracks.json records, from a
 # source it names by checksum, under a license a ZyperOS card may ship (CC0
-# or CC BY), credited in THIRD-PARTY-LICENSES.md and the README, Ogg Vorbis
+# or CC BY), credited in LICENSES/THIRD-PARTY-LICENSES.md and the README, Ogg Vorbis
 # at the mix's 48 kHz, and all of them under the size cap. Python alone, so
 # it runs where the encoder does not; tools/bgm-tracks.py encode makes them.
 check-bgm-tracks:

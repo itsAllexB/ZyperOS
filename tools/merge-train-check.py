@@ -370,8 +370,8 @@ def merge_lock(tmp):
 
 
 DOCS_LIST = ('README.md\tcheck-bgm-tracks\n'
-             'site/**\tcheck-blog\n'
-             'portal/**\tcheck-board node-check\n'
+             'web/site/**\tcheck-blog\n'
+             'web/portal/**\tcheck-board node-check\n'
              'docs/**\t-\n')
 SECRETS = ('GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'SSH_AUTH_SOCK')
 STUB_MAKE = """import os, subprocess, sys
@@ -429,8 +429,8 @@ def docs_world(tmp, extra=None):
     for d in (root,):
         sh(d, 'git', 'config', 'user.name', 'train')
         sh(d, 'git', 'config', 'user.email', 'train@localhost')
-    files = {'README.md': 'ZyperOS\n', 'src/a.c': 'int a = 1;\n', 'site/index.html': '<p>site</p>\n',
-             'portal/x.js': 'export const x = 1;\n', 'docs/guide.md': 'The guide.\n',
+    files = {'README.md': 'ZyperOS\n', 'src/a.c': 'int a = 1;\n', 'web/site/index.html': '<p>site</p>\n',
+             'web/portal/x.js': 'export const x = 1;\n', 'docs/guide.md': 'The guide.\n',
              'tools/docs-lane.txt': DOCS_LIST}
     files.update(extra or {})
     for name, text in files.items():
@@ -515,9 +515,9 @@ def docs_lane(tmp):
         check(err is not None and 'src/a.c' in err and 'README.md' not in err,
               f'--docs: a PR with a file that is not docs is refused, the file named ({err})')
         check(made() == [] and merged == [], '--docs: and nothing run, nothing merged')
-        heads[9] = docs_pr(root, 9, {}, moves=[('src/a.c', 'site/a.c')])
+        heads[9] = docs_pr(root, 9, {}, moves=[('src/a.c', 'web/site/a.c')])
         err, _ = run(9)
-        check(err is not None and 'src/a.c' in err, f'--docs: a file renamed out of src/ into site/ is refused ({err})')
+        check(err is not None and 'src/a.c' in err, f'--docs: a file renamed out of src/ into web/site/ is refused ({err})')
         heads[7] = docs_pr(root, 7, {'README.md': 'ZyperOS, the README\n'})
         err, said = run(7)
         check(err is None, f'--docs: a README PR goes through ({err})')
@@ -525,14 +525,14 @@ def docs_lane(tmp):
         check(merged == [(7, heads[7])], f'--docs: and the PR merged once, at its head ({merged})')
         check('check-bgm-tracks' in said, '--docs: it says which checks ran')
         merged.clear()
-        heads[11] = docs_pr(root, 11, {'site/index.html': '<p>the site</p>\n'})
+        heads[11] = docs_pr(root, 11, {'web/site/index.html': '<p>the site</p>\n'})
         (bin_ / 'move-main').write_text(str(other))
         err, said = run(11)
         check(err is None and made() == ['check-blog', 'check-blog'],
               f'--docs: main moved during the checks: they ran again on the new main ({err})')
         check(merged == [(11, heads[11])], f'--docs: and the PR merged once ({merged})')
         merged.clear()
-        heads[12] = docs_pr(root, 12, {'site/about.html': '<p>about</p>\n'})
+        heads[12] = docs_pr(root, 12, {'web/site/about.html': '<p>about</p>\n'})
         err, said = run(12, dry_run=True)
         check(err is None and made() == ['check-blog'] and merged == [],
               f'--docs --dry-run: the checks ran, nothing merged ({err}, {merged})')
@@ -562,7 +562,7 @@ def docs_lane(tmp):
                   f"--docs: the checks come from the train's list, the tree having none ({lines})")
         except (OSError, mt.Stop) as e:
             check(False, f"--docs: the checks come from the train's list, the tree having none ({e!r})")
-        heads[14] = docs_pr(root, 14, {'site/pinned.html': '<p>pinned</p>\n'})
+        heads[14] = docs_pr(root, 14, {'web/site/pinned.html': '<p>pinned</p>\n'})
         (bin_ / 'checked-heads').unlink(missing_ok=True)
         (bin_ / 'move-pr').write_text('%s 14' % other)
         (bin_ / 'move-main').write_text(str(other))
@@ -576,7 +576,7 @@ def docs_lane(tmp):
         for k in SECRETS:
             os.environ[k] = 'secret'
         mt.NPM, mt.NODES = [str(bin_ / 'npm')], [str(bin_ / 'node')]
-        heads[13] = docs_pr(root, 13, {'portal/y.js': 'export const y = 1;\n'})
+        heads[13] = docs_pr(root, 13, {'web/portal/y.js': 'export const y = 1;\n'})
         err, said = run(13, dry_run=True)
         npm = (bin_ / 'npm-args').read_text() if (bin_ / 'npm-args').exists() else ''
         check(err is None and 'ci' in npm.split() and '--ignore-scripts' in npm.split(),
@@ -586,7 +586,7 @@ def docs_lane(tmp):
               'no check sees GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN or SSH_AUTH_SOCK')
         for k in SECRETS:
             os.environ.pop(k, None)
-        heads[10] = docs_pr(root, 10, {'portal/x.js': 'export const x = 2;\n'})
+        heads[10] = docs_pr(root, 10, {'web/portal/x.js': 'export const x = 2;\n'})
         mt.NODES = [str(tmp / 'no-node-here')]
         err, _ = run(10)
         check(err is not None and 'needs Node' in err and made() == [] and merged == [],
@@ -682,7 +682,7 @@ def train_moved(tmp):
               'and main ends with the PR and the docs')
         check(made() == ['check-bgm-tracks'], "and the docs' checks ran once")
         merged.clear()
-        err = ride(22, {'site/index.html': '<p>22</p>\n'}, {'src/a.c': 'int a = 0;\n'})
+        err = ride(22, {'web/site/index.html': '<p>22</p>\n'}, {'src/a.c': 'int a = 0;\n'})
         check(err is not None and 'it moved; run again' in err and merged == [],
               f'a train main moved under by a firmware file stops ({err})')
         merged.clear()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that zyperos.com takes any number of handhelds from site/devices.json.
+"""Check that zyperos.com takes any number of handhelds from web/site/devices.json.
 
 python3 tools/check-site-devices.py [--shots DIR] [--chrome PATH]
 
@@ -113,7 +113,7 @@ CHECK = r"""(async () => {
 
 
 def fakes(count):
-    real = json.loads((ROOT / "site/devices.json").read_text())
+    real = json.loads((ROOT / "web/site/devices.json").read_text())
     brick = next(d for d in real["devices"] if d["id"] == "brick")
     for ident, name, short, size in FAKE_NAMES[:count]:
         d = copy.deepcopy(brick)
@@ -159,7 +159,7 @@ def run(chrome, extra, shots):
         listed = fakes(extra)
         count = len(listed["devices"])
         (base / "devices.json").write_text(json.dumps(listed))
-        out = base / "site"
+        out = base / "web/site"
         build = subprocess.run(["sh", str(ROOT / "mk/site.sh"), str(out)], cwd=ROOT, text=True,
                                env={**os.environ, "SITE_DEVICES": str(base / "devices.json")},
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

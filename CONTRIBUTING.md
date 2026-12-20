@@ -63,7 +63,7 @@ ZyperOS is under the GPL, version 3, with the additional terms in
 and the credits in the About screen are kept. By opening a pull request you
 agree that what you contribute is under the same license and the same terms.
 Code you bring in from another project keeps its own license: say which in
-the pull request, and add it to [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
+the pull request, and add it to [LICENSES/THIRD-PARTY-LICENSES.md](LICENSES/THIRD-PARTY-LICENSES.md).
 
 ## Adding a device
 

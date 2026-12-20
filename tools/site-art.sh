@@ -3,17 +3,17 @@
 # the device already use, so the browser tab, a phone's home screen, a search
 # result and a shared link all show the same Zyper:
 #
-#   site/favicon.svg         Zyper's head (res/web/icon.svg, 16 cells) on a
+#   web/site/favicon.svg         Zyper's head (res/web/icon.svg, 16 cells) on a
 #                            full-bleed tile of the accent, the head inside the
 #                            tile's inscribed circle: Google shows a favicon
 #                            cut to a circle, so nothing may sit in the corners
-#   site/favicon.ico         16, 32 and 48 px, for browsers that ask for it
-#   site/favicon-96.png      the search-result size
-#   site/apple-touch-icon.png  180 px; iOS rounds the corners itself
-#   site/icon-192.png, site/icon-512.png  the web manifest's icons
+#   web/site/favicon.ico         16, 32 and 48 px, for browsers that ask for it
+#   web/site/favicon-96.png      the search-result size
+#   web/site/apple-touch-icon.png  180 px; iOS rounds the corners itself
+#   web/site/icon-192.png, web/site/icon-512.png  the web manifest's icons
 #                            (these three on res/readme/icon.svg, 32 cells)
-#   site/og.png              1200 x 630, tools/site-og.html drawn
-#   portal/public/board/og.png  the Board's, 1200 x 630, tools/board-og.html drawn
+#   web/site/og.png              1200 x 630, tools/site-og.html drawn
+#   web/portal/public/board/og.png  the Board's, 1200 x 630, tools/board-og.html drawn
 #
 #   sh tools/site-art.sh
 #
@@ -45,17 +45,17 @@ ZYPER_ROOT=$ROOT
 ZYPER_TILE=$TILE
 . "$ROOT/tools/zyper-tile.sh"
 cells=$(sed -n 's/.*viewBox="0 0 \([0-9]*\) .*/\1/p' "$ROOT/res/web/icon.svg")
-zyper_tile_svg 512 0 0 "$ROOT/res/web/icon.svg" $(( 360 / cells * cells )) >"$ROOT/site/favicon.svg"
-zyper_tile 512 0 0 720 "$ROOT/site/icon-512.png"
-zyper_tile 192 0 0 720 "$ROOT/site/icon-192.png"
-zyper_tile 180 0 0 720 "$ROOT/site/apple-touch-icon.png"
-zyper_tile 96 0 0 720 "$ROOT/site/favicon-96.png"
+zyper_tile_svg 512 0 0 "$ROOT/res/web/icon.svg" $(( 360 / cells * cells )) >"$ROOT/web/site/favicon.svg"
+zyper_tile 512 0 0 720 "$ROOT/web/site/icon-512.png"
+zyper_tile 192 0 0 720 "$ROOT/web/site/icon-192.png"
+zyper_tile 180 0 0 720 "$ROOT/web/site/apple-touch-icon.png"
+zyper_tile 96 0 0 720 "$ROOT/web/site/favicon-96.png"
 for s in 16 32 48; do zyper_tile $s 0 0 720 "$TMP/favicon-$s.png"; done
-magick "$TMP/favicon-16.png" "$TMP/favicon-32.png" "$TMP/favicon-48.png" "$ROOT/site/favicon.ico"
+magick "$TMP/favicon-16.png" "$TMP/favicon-32.png" "$TMP/favicon-48.png" "$ROOT/web/site/favicon.ico"
 
 shot "$ROOT/tools/site-og.html" "$TMP/og.png" 1200 630
-magick "$TMP/og.png" -strip "$ROOT/site/og.png"
+magick "$TMP/og.png" -strip "$ROOT/web/site/og.png"
 shot "$ROOT/tools/board-og.html" "$TMP/board-og.png" 1200 630
-magick "$TMP/board-og.png" -strip "$ROOT/portal/public/board/og.png"
+magick "$TMP/board-og.png" -strip "$ROOT/web/portal/public/board/og.png"
 
-echo "site-art: favicons and og.png in site/, the Board's og.png in portal/public/board/"
+echo "site-art: favicons and og.png in web/site/, the Board's og.png in web/portal/public/board/"

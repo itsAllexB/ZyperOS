@@ -14,7 +14,7 @@
  * string (its usbgadget script), the same on every handheld here.
  *
  * ZyperOS Installer knows a handheld's Flash Drive by the vendor, and never
- * writes a card image onto it (installer/src-tauri/src/cards.rs,
+ * writes a card image onto it (apps/installer/src-tauri/src/cards.rs,
  * FLASH_DRIVE_VENDOR, held to this file by its tests). Keep it ZyperOS.
  */
 #ifndef USBDRIVE_INQUIRY_H

@@ -226,7 +226,7 @@ download it starts (`--channel stable|test`).
   fixed release or the site would need a file rewritten at every candidate,
   by hand or by a workflow, and kept in step. The list is GitHub's own record
   of what is published, with its pre-release and draft flags, and the
-  installer reads the same list already (installer/src-tauri/src/release.rs).
+  installer reads the same list already (apps/installer/src-tauri/src/release.rs).
   It costs one request of about 0.5 MB a look on Test only, inside GitHub's
   60 an hour for an address without a token (the launcher looks at most
   once in 5 minutes by itself).
@@ -359,7 +359,7 @@ hashes.
    removes it.
 2. ZyperOS Installer lists the Flash Drive with that handheld's version and
    channel, and offers one thing for it: **Update over Flash Drive**. It
-   never writes an image there (installer/README.md).
+   never writes an image there (apps/installer/README.md).
 3. It picks the release the handheld's own update program would pick
    (Channels, above): on Stable the newest release, on Test the newest
    release candidate with this device's list when it is newer. It downloads
@@ -401,7 +401,7 @@ hashes.
 cut short, refused, and with a cable source named);
 `tools/sysupdate-check.c` holds the page's words; the installer's
 `drive.rs` tests what it writes and what it refuses (`cargo test` in
-installer/src-tauri).
+apps/installer/src-tauri).
 
 ## Layer 2: the system image (two slots)
 

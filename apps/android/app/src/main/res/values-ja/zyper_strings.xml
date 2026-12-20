@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZyperOS Installer's own words: the desktop installer's page (apps/installer/ui/app.js and index.html),
+     word for word where a phone does the same, and in its terms ("write", never "flash") and the
+     firmware's (res/strings/GLOSSARY.md). Every language the firmware has: values-de, -es, -fr, -it,
+     -ja, -ko, -pt-rBR, -vi and -zh-rCN. -->
+<resources>
+    <!-- The header -->
+    <string name="zy_product">インストーラー</string>
+    <string name="zy_credit">ZyperOS Installer for Android、作者は Jason3x。EtchDroid をもとに作られています。</string>
+
+    <!-- The track: each step's name -->
+    <string name="zy_track_device">ゲーム機</string>
+    <string name="zy_track_card">カード</string>
+    <string name="zy_track_action">やること</string>
+    <string name="zy_track_board">基板</string>
+    <string name="zy_track_source">ZyperOS</string>
+    <string name="zy_track_extras">追加</string>
+    <string name="zy_track_systems">システム</string>
+    <string name="zy_track_review">確認</string>
+    <string name="zy_track_write">書き込み</string>
+
+    <!-- Under the steps: Back, what keeps Next off, Next -->
+    <string name="zy_back">戻る</string>
+    <string name="zy_next">次へ</string>
+    <string name="zy_step_problem">%1$s：%2$s</string>
+    <string name="zy_change">変更</string>
+    <string name="zy_choose">選ぶ</string>
+    <string name="zy_all">すべて</string>
+    <string name="zy_none">なし</string>
+
+    <!-- Handheld -->
+    <string name="zy_device_title">どのゲーム機用のカードですか？</string>
+    <string name="zy_device_sub">ZyperOS を入れたいゲーム機を選んでください。</string>
+    <string name="zy_device_your_card">このカードには %1$s 用の ZyperOS が入っています。</string>
+    <string name="zy_device_your_file">イメージファイル %1$s は %2$s 用です。</string>
+    <string name="zy_in_testing">テスト中</string>
+    <string name="zy_need_device">ゲーム機を選んでください。</string>
+
+    <!-- Card: a USB card reader plugged into the phone, and the card in it -->
+    <string name="zy_card_title">どのカードですか？</string>
+    <string name="zy_card_sub">カードリーダーを接続すると、ここに自動で表示されます。</string>
+    <string name="zy_card_none_title">USB カードリーダーをこのスマホにつないでください</string>
+    <string name="zy_card_none_what">microSD カードを入れた状態でつなぎます。ここに自動で表示されます。スマホ本体のカードスロットには書き込めません。</string>
+    <string name="zy_card_new">新しい %1$s カード</string>
+    <string name="zy_card_zyperos">%1$s 用の ZyperOS</string>
+    <string name="zy_card_not_started">まだ起動していません</string>
+    <string name="zy_card_no_zyperos">ZyperOS は入っていません</string>
+    <string name="zy_card_large">大容量のディスク：自分のカードか確認してください · %1$s</string>
+    <string name="zy_card_unread">選ぶと、入っているカードを読み込みます。</string>
+    <string name="zy_card_reading">カードを読み込み中</string>
+    <string name="zy_card_held">このリーダーは、前回の書き込み以降アプリが保持しています。もう一度使うには抜いてください。</string>
+    <string name="zy_card_none">このリーダーにカードが入っていません。</string>
+    <string name="zy_card_unreadable">カードを読み込めません：%1$s</string>
+    <string name="zy_flash_drive">ゲーム機の Flash Drive、つまりカードの ZYPEROS 部分だけです。インストールや更新をするには、カードをカードリーダーに入れてください。</string>
+    <string name="zy_card_other">このカードは %1$s 用です。ゲーム機の画面に戻って選んでください。</string>
+    <string name="zy_card_gone">カードが見つかりません。もう一度つなぐか、別のカードを選んでください。</string>
+    <string name="zy_need_reader">カードリーダーをこのスマホにつないでください。</string>
+    <string name="zy_need_card_reader">カードをカードリーダーに入れてください。</string>
+    <string name="zy_need_card">カードを選んでください。</string>
+    <string name="zy_card_denied">アプリはこのカードリーダーを使えません。もう一度選んで、許可してください。</string>
+    <string name="zy_card_asking">カードを読み込めるように、アプリにカードリーダーの使用を許可してください。</string>
+    <string name="zy_card_reading_note">カードを読み込み中です。</string>
+
+    <!-- What to do -->
+    <string name="zy_action_title">何をしますか？</string>
+    <string name="zy_update_card">カードを更新</string>
+    <string name="zy_update_what">新しいシステムを書き込みます。ゲーム、音楽、セーブデータはそのまま残ります。</string>
+    <string name="zy_update_none">このカードには更新できる ZyperOS がありません。</string>
+    <string name="zy_erase_install">消去してインストール</string>
+    <string name="zy_erase_what">カードの中身をすべて消去してから、ZyperOS を入れます。</string>
+    <string name="zy_action_add_note">ZyperOS が入ったカードへの PICO-8 や PortMaster の追加と、Flash Drive 経由の更新は、パソコンの ZyperOS Installer で行います。どちらもカードのゲーム用パーティションに書き込むため、このアプリではできません。</string>
+    <string name="zy_need_action">やることを選んでください。</string>
+
+    <!-- Board: the R36S's -->
+    <string name="zy_board_title">お使いの %1$s にはどの基板が入っていますか？</string>
+    <string name="zy_board_sub">名前は基板に印刷されています。背面カバーの内側にあります。カードがどの画面パネルを動かすかを決めます。左上の Rockchip チップの隣に RAM チップが 1 つだけなら、R36S-V12 と印刷されていてもクローン基板です。クローン基板の中にあります。</string>
+    <string name="zy_board_group_common">よくある基板</string>
+    <string name="zy_board_group_other">その他の基板</string>
+    <string name="zy_board_group_clone">クローン基板</string>
+    <string name="zy_board_group_panel">パネル別</string>
+    <string name="zy_board_clone_hint">左上の Rockchip チップの隣に RAM チップが 1 つだけある基板はクローンです。R36S-V12 と印刷されていても同じです（本物の V12 には 2 つあります）。名前は dArkOS のものです。ZyperOS で動かした例はまだありません。</string>
+    <string name="zy_board_group_motor">振動モーター</string>
+    <string name="zy_motor_title">このR36Sに追加した振動モーター</string>
+    <string name="zy_motor_off">自分またはお店で内部に取り付けた場合のみ。これがないと、ずっと回り続けます。</string>
+    <string name="zy_motor_on">ゲームが振動するときだけ回り、それ以外は止まっています。</string>
+    <string name="zy_board_not_sure">わからない</string>
+    <string name="zy_board_not_sure_desc">何も書き込みません。カードは標準のパネル %1$s を動かします。</string>
+    <string name="zy_board_clone_tested">dArkOS は動作します。ZyperOS ではまだ試していません。</string>
+    <string name="zy_board_clone_untested">ZyperOS でも dArkOS でもまだ試していません。</string>
+    <string name="zy_board_hint_black">画面が真っ暗なままなら、別の基板を選んでもう一度インストールしてください。</string>
+    <string name="zy_panel_title">お使いの %1$s の画面パネルはどちらですか？</string>
+    <string name="zy_panel_sub">本体には 2 種類のパネルのどちらかが付いており、カードはお使いのものがどちらかを判別できません。画面が真っ暗なままなら、もう一方でもう一度インストールしてください。</string>
+
+    <!-- Which ZyperOS -->
+    <string name="zy_source_title">どの ZyperOS ですか？</string>
+    <string name="zy_source_sub">ほとんどの方には最新のリリースが適しています。</string>
+    <string name="zy_source_sub_none">今はダウンロードできるリリースがありません。イメージファイルを選んでください。</string>
+    <string name="zy_source_sub_no_image">最新のリリースには %1$s 用のカードイメージがありません。そのイメージファイルを選んでください。</string>
+    <string name="zy_latest">最新のリリース</string>
+    <string name="zy_looking_github">GitHub を検索中</string>
+    <string name="zy_release_has_none">%1$s 用のカードイメージがありません</string>
+    <string name="zy_release_checked">GitHub から取得し、リリースの SHA256SUMS で確認済み</string>
+    <string name="zy_release_error">GitHub に接続できませんでした：%1$s。</string>
+    <string name="zy_looking">GitHub で ZyperOS を探しています。</string>
+    <string name="zy_release_no_image">ZyperOS %1$s には %2$s 用のカードイメージがありません。そのイメージファイルを選んでください。</string>
+    <string name="zy_image_file">イメージファイル</string>
+    <string name="zy_image_what">このスマホにある .img.xz または .img。</string>
+    <string name="zy_image_for">%1$s 用 · %2$s · SHA256SUMS では未確認</string>
+    <string name="zy_image_copying">アプリにコピー中 · %1$s / %2$s MB</string>
+    <string name="zy_image_checking">イメージファイルを確認中です。</string>
+    <string name="zy_image_not_zyperos">%1$s は ZyperOS のカードイメージではありません。ZyperOS のブートパーティションがありません。</string>
+    <string name="zy_image_another">%1$s 別のファイルを選んでください。</string>
+    <string name="zy_need_image">イメージファイルを選んでください。</string>
+    <string name="zy_image_other">%1$s は %2$s 用です。%3$s 用のファイルを選ぶか、戻って %2$s を選んでください。</string>
+
+    <!-- Extras: what the desktop installer adds, and how it goes on from a phone -->
+    <string name="zy_extras_title">このカードに、ほかに入れるものはありますか？</string>
+    <string name="zy_extras_sub">スマホでは、ここで選ぶものはありません。次へを選んで進んでください。</string>
+    <string name="zy_pico8_title">お持ちの PICO-8</string>
+    <string name="zy_pico8_phone">アプリでは追加できません。カードの初回起動後に、Raspberry Pi 用 PICO-8 の zip をファイル転送で Bios/PICO-8 にコピーするか、パソコンの ZyperOS Installer で追加してください。</string>
+    <string name="zy_pm_title">Wi-Fi なしで使うための PortMaster</string>
+    <string name="zy_pm_phone">アプリでは追加できません。Wi-Fi があれば、Ports のゲーム一覧にあるインストールで PortMaster を入手できます。Wi-Fi がない場合は、カードの初回起動後にパソコンの ZyperOS Installer で追加してください。</string>
+
+    <!-- Systems: an erase's home -->
+    <string name="zy_systems_title">どのシステムをホームに表示しますか？</string>
+    <string name="zy_systems_sub">すべてオンになっています。遊ばないものはオフにするか、次へを選んですべて残してください。</string>
+    <string name="zy_systems_systems">システム</string>
+    <string name="zy_systems_apps">エンジンとアプリ</string>
+    <string name="zy_systems_count">%1$d / %2$d</string>
+    <string name="zy_systems_hint">カードからは何も削除されません。オフにしたシステムはホームから消えますが、そのゲームはお気に入りと最近から今までどおり起動できます。MENU &gt; 画面 &gt; ホームのシステム でまたオンにできます。</string>
+    <string name="zy_need_system">システムを 1 つ以上オンにしてください。</string>
+
+    <!-- Review -->
+    <string name="zy_review_title_erase">このカードを消去しますか？</string>
+    <string name="zy_review_title_update">このカードを更新しますか？</string>
+    <string name="zy_review_sub">カードと選んだ内容を確認して、開始してください。</string>
+    <string name="zy_review_gone">カードが見つかりません</string>
+    <string name="zy_review_gone_what">もう一度つなぐか、カードの画面に戻って別のカードを選んでください。</string>
+    <string name="zy_review_release">ZyperOS %1$s、GitHub から</string>
+    <string name="zy_review_file">%1$s、SHA256SUMS では未確認</string>
+    <string name="zy_none_extras">なし</string>
+    <string name="zy_review_systems_all">すべて（%1$d）</string>
+    <string name="zy_review_systems_some">ホームに %1$d / %2$d</string>
+    <string name="zy_zyperos_version">ZyperOS %1$s</string>
+    <string name="zy_review_erase_what">中身はすべて消去されます。そのあと、%2$s 用の %1$s が入ります。</string>
+    <string name="zy_review_update_what">%1$s がカードのシステムを置き換えます。ゲーム、音楽、セーブデータは残ります。</string>
+    <string name="zy_review_board">基板：%1$s。</string>
+    <string name="zy_review_panel">画面パネル：%1$s。</string>
+    <string name="zy_review_motor_added">振動モーター追加</string>
+    <string name="zy_review_motor">追加した振動モーターは、常にではなくゲーム中に回ります。</string>
+    <string name="zy_review_erase_tick">%1$s、%2$s を消去</string>
+    <string name="zy_review_hint">カードの書き込み中は、スマホとカードリーダーを動かさないでください。リーダーが動くと接続が切れることがあります。</string>
+    <string name="zy_need_tick">このカードを消去するには、チェックボックスをオンにしてください。</string>
+
+    <!-- The write -->
+    <string name="zy_working_install">ZyperOS をインストール中</string>
+    <string name="zy_working_update">カードを更新中</string>
+    <string name="zy_working_card_only">カードを書き込み中</string>
+    <string name="zy_working_card">%1$s · %2$s · %3$s 用</string>
+    <string name="zy_step_get">ダウンロード</string>
+    <string name="zy_step_check">確認</string>
+    <string name="zy_step_write">書き込み</string>
+    <string name="zy_step_read_back">読み戻し</string>
+    <string name="zy_phase_bytes">%1$s · %2$s / %3$s MB</string>
+    <string name="zy_phase_speed">%1$s MB/s</string>
+    <string name="zy_eta_s">残り約 %1$d 秒</string>
+    <string name="zy_eta_min">残り約 %1$d 分</string>
+    <string name="zy_phase_starting">開始中</string>
+    <string name="zy_phase_stopping">停止中</string>
+    <string name="zy_phase_downloading">ダウンロード中</string>
+    <string name="zy_detail_downloading">GitHub から取得し、リリースの SHA256SUMS で確認します。</string>
+    <string name="zy_phase_checking">イメージを確認中</string>
+    <string name="zy_detail_checking">以前に保存したダウンロードを、リリースの SHA256SUMS で確認します。</string>
+    <string name="zy_phase_reading">イメージを読み込み中</string>
+    <string name="zy_detail_reading_closed">そのシステムに必要なグラフィックスと Wi-Fi のファイル一覧を調べ、このカードにちょうどそれらを入れるためです。</string>
+    <string name="zy_detail_reading">%1$s 用の ZyperOS であることを確かめるためです。</string>
+    <string name="zy_phase_fetching">グラフィックスと Wi-Fi のファイルを取得中</string>
+    <string name="zy_detail_fetching">イメージの一覧にある公開元から取得し、それぞれチェックサムで確認して、このカードにだけ入れます。ZyperOS 自身には含められません。</string>
+    <string name="zy_phase_unpacking">ブートパーティションを準備中</string>
+    <string name="zy_detail_unpacking">このスマホで展開し、このカード専用のファイルを入れます。イメージの残りは書き込みながら展開します。</string>
+    <string name="zy_phase_writing">書き込み中</string>
+    <string name="zy_phase_reading_back">読み戻し中</string>
+    <string name="zy_detail_write_fresh">カード全体：ZyperOS とその下のシステム。</string>
+    <string name="zy_detail_write_update">システム部分だけです。ゲーム、音楽、セーブデータは残ります。</string>
+    <string name="zy_detail_read_back">書き込んだ内容をすべて読み戻して比べ、カードに確実に入っているか確かめます。</string>
+    <string name="zy_stop">停止</string>
+    <string name="zy_notify">終わったら通知する</string>
+
+    <!-- How it ended -->
+    <string name="zy_finished_fresh">ZyperOS がカードに入りました</string>
+    <string name="zy_finished_update">カードを更新しました</string>
+    <string name="zy_finished_written">カードに書き込みました</string>
+    <string name="zy_finished_held">アプリがカードリーダーを保持しているため、スマホはカードに触れません。抜いて、カードを取り出せます。</string>
+    <string name="zy_finished_fresh_what">%1$s に入れて電源を入れてください。初回起動でゲーム用の ZYPEROS パーティションを作るため、少し時間がかかります。</string>
+    <string name="zy_finished_update_what">%1$s に入れて電源を入れてください。ゲーム、音楽、セーブデータはそのままです。</string>
+    <string name="zy_finished_put_in">ゲーム機に入れて電源を入れてください。</string>
+    <string name="zy_finished_board">画面が真っ暗なままなら、別の基板を選んでもう一度インストールしてください。</string>
+    <string name="zy_finished_panel">画面が真っ暗なままなら、もう一方の画面パネルでもう一度インストールしてください。</string>
+    <string name="zy_done">完了</string>
+    <string name="zy_stopped">停止しました</string>
+    <string name="zy_stopped_nothing">何も書き込まれていません。</string>
+    <string name="zy_stopped_nothing_what">カードは元のままです。戻って、もう一度お試しください。</string>
+    <string name="zy_stopped_partway">途中で停止しました</string>
+    <string name="zy_stopped_fresh">カードにはシステムが入っていません。</string>
+    <string name="zy_stopped_fresh_what">戻って、もう一度インストールして完了してください。</string>
+    <string name="zy_stopped_update">更新が終わるまで、カードは起動しません。</string>
+    <string name="zy_stopped_update_what">戻って、もう一度更新してください。ゲーム、音楽、セーブデータは残っています。</string>
+    <string name="zy_failed">うまくいきませんでした</string>
+    <string name="zy_failed_unknown">問題が発生しました。</string>
+    <string name="zy_failed_wrote">カードの中身はもう信頼できません。戻って、もう一度インストールしてください。</string>
+    <string name="zy_failed_nothing">カードには何も書き込まれていません。戻って、もう一度お試しください。</string>
+
+    <!-- What stops a write before it starts: each one writes nothing -->
+    <string name="zy_err_image">このイメージを読み込めません（%1$s）。何も書き込まれていません。</string>
+    <string name="zy_err_wrong_image">このイメージは %1$s 用の ZyperOS ではありません。何も書き込まれていません。</string>
+    <string name="zy_err_closed_list">イメージの GPU と Wi-Fi のファイル一覧を使えません：%1$s。何も書き込まれていません。</string>
+    <string name="zy_err_closed_get">GPU または Wi-Fi のファイルをダウンロードできませんでした：%1$s。接続を確認して、もう一度お試しください。何も書き込まれていません。</string>
+    <string name="zy_err_closed_wrong">GPU または Wi-Fi のファイルが、イメージに必要なものではありません：%1$s。何も書き込まれていません。</string>
+    <string name="zy_err_no_room">GPU と Wi-Fi のファイルがイメージのブートパーティションに収まりません（%1$s）。何も書き込まれていません。</string>
+    <string name="zy_err_no_overlay">このイメージにはその基板用のデータがありません（%1$s）。別の基板を選ぶか、新しい ZyperOS を使ってください。何も書き込まれていません。</string>
+    <string name="zy_err_older">このイメージはこのゲーム機より古く、%1$s がありません。新しい ZyperOS を選んでください。何も書き込まれていません。</string>
+    <string name="zy_err_read_back">イメージのブートパーティションを読み戻すと、書き込んだ内容と一致しませんでした（%1$s）。何も書き込まれていません。</string>
+    <string name="zy_err_checksum">ダウンロードを確認できません：%1$s。もう一度お試しください。何も書き込まれていません。</string>
+    <string name="zy_err_no_image">最新の ZyperOS リリースには %1$s 用のイメージがありません。</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s には %2$s 用のイメージがありません。</string>
+    <string name="zy_err_not_an_image">%1$s はカードのイメージではありません。.img または .img.xz のファイルを選んでください。</string>
+    <string name="zy_err_other">問題が発生しました：%1$s。何も書き込まれていません。</string>
+    <string name="zy_err_update_refused">何も書き込まれていません。%1$s</string>
+    <string name="zy_err_flash_drive">これはゲーム機の Flash Drive、つまりカードの ZYPEROS 部分だけです。インストールや更新をするには、カードをカードリーダーに入れてください。何も書き込まれていません。</string>
+    <string name="zy_err_busy">カードを書き込み中です。終わるまで待ってから、もう一度お試しください。</string>
+
+    <!-- About: the app's legal notices -->
+    <string name="zy_about_app">ZyperOS Installer for Android、作者は Jason3x。</string>
+    <string name="zy_about_copyright">ZyperOS：Copyright © 2026 Tarik Caramanico。このアプリは EtchDroid をもとにしています：Copyright © Davide Depau と EtchDroid の貢献者。</string>
+    <string name="zy_about_license">このアプリはフリーソフトウェアです。GNU General Public License バージョン 3 のもとで共有・変更できます。NOTICE にある ZyperOS の追加条件が適用されますが、EtchDroid のコードには適用されず、GNU GPL バージョン 3 のみのままです。法律で認められる範囲で、保証はありません。</string>
+    <string name="zy_about_marks">ZyperOS、ZyperOS Installer、Zyper、ZyperOS のロゴは商標です（NOTICE、LICENSES/TRADEMARK.md）。</string>
+    <string name="zy_about_libraries">このほか、libaums、XZ for Java、Android Jetpack と Compose、Material Components、Kotlin を使っています。それぞれのライセンスに従います。フォントの Lexend は SIL Open Font License です。</string>
+    <string name="zy_about_privacy">このアプリは ZyperOS と各ゲーム機の GPU と Wi-Fi のファイルをダウンロードしますが、あなたやスマホに関する情報は何も送信しません。</string>
+    <string name="zy_about_license_button">ライセンス</string>
+    <string name="zy_about_notices_button">サードパーティの通知</string>
+    <string name="zy_about_source_button">ソースコード</string>
+
+    <string name="zy_update_available">%1$s にアップデート</string>
+    <string name="zy_update_downloading">%1$s をダウンロード中</string>
+    <string name="zy_update_ready">%1$s をインストール</string>
+    <string name="zy_update_installing">%1$s をインストール中</string>
+    <string name="zy_update_failed">アップデートできませんでした · GitHub で %1$s を入手</string>
+    <string name="zy_update_page">インストーラー %1$s が出ました</string>
+    <string name="zy_update_test_build">このアプリはテストビルドのため、自分でアップデートできません。アンインストールしてから、GitHub で %1$s をインストールしてください。</string>
+    <string name="zy_update_other_key">ダウンロードしたものはこのアプリと同じ鍵で署名されていないため、Android は置き換えません。このアプリをアンインストールしてから、GitHub で %1$s をインストールしてください。</string>
+    <string name="zy_update_not_it">ダウンロードしたものは ZyperOS Installer %1$s ではありません。</string>
+    <string name="zy_update_err_sum">ダウンロードを確認できません：%1$s。</string>
+    <string name="zy_update_busy">カードを書き込み中です。終わってからインストールしてください。</string>
+    <string name="zy_board_kept">アップデートでは、カードが今使っている基板がそのまま残ります。変えるときだけ選んでください。</string>
+    <string name="zy_review_board_kept">基板：カードが今使っているもの。</string>
+    <string name="zy_review_board_kept_named">基板：カードが今使っているもの、%1$s。</string>
+    <string name="zy_err_kept_value">カードに、このアプリが知らない基板の行があります（%1$s）。基板の手順に戻って、基板を選んでください。何も書き込まれていません。</string>
+    <string name="zy_err_kept_older">このイメージはカードの基板より古く、%1$s がありません。新しい ZyperOS を選ぶか、基板の手順で基板を選んでください。何も書き込まれていません。</string>
+</resources>

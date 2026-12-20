@@ -11,7 +11,7 @@ not	docs/porting.md
 not	docs/simulator.md
 not	docs/updates.md
 not	docs/design/**
-site/**	check-blog check-site-devices check-installer
+web/site/**	check-blog check-site-devices check-installer
 mk/site.sh	check-blog check-site-devices
 mk/site_header.py	check-blog check-site-devices py-compile check-db-close
 mk/blog.py	check-blog py-compile check-db-close
@@ -19,15 +19,15 @@ mk/site_devices.py	check-site-devices py-compile check-db-close
 res/readme/**	check-blog check-site-devices check-installer
 # File Transfer's page shows it, and check-portal reads it
 not	res/readme/zyper-photo.jpg
-# the installers' icons are drawn from it (installer/tools/icons.sh)
+# the installers' icons are drawn from it (apps/installer/tools/icons.sh)
 not	res/readme/icon.svg
-discord/**	node-check py-compile check-db-close
-portal/**	check-board node-check
+apps/discord/**	node-check py-compile check-db-close
+web/portal/**	check-board node-check
 # tools/designdef.py writes it, and make check-design compares it
-not	portal/public/board/board.css
+not	web/portal/public/board/board.css
 video/**	node-check py-compile check-db-close
-installer/ui/3d/**	check-installer
-android/app/src/main/assets/3d/**	check-installer
+apps/installer/ui/3d/**	check-installer
+apps/android/app/src/main/assets/3d/**	check-installer
 # check-db-close reads every Python file git tracks (git ls-files '*.py')
 # Tools that write docs files and read only what they draw from
 allow	tools/board-art.py	draws the Board's art and the README's step pictures
@@ -50,10 +50,10 @@ allow	tools/build-rgb20s-model.py	renders the RGB20S from its README shots for t
 allow	tools/build-smartpro-model.py	renders the Smart Pro from its README shots for the site
 allow	tools/readme-art.py	draws the README's banner, numbers and buttons
 allow	tools/readme-art.html	the README's banner, numbers and buttons, drawn in a browser
-# check-installer runs it (installer/tools/check-design.sh): the site's,
+# check-installer runs it (apps/installer/tools/check-design.sh): the site's,
 # the README's and the installers' 3D rows name that check
-allow	installer/tools/site-3d.py	copies the site's 3D handhelds into the installers, or checks the copy
-# The lane's own runner: it runs the Board's check (npm ci in the scratch tree's portal/)
+allow	apps/installer/tools/site-3d.py	copies the site's 3D handhelds into the installers, or checks the copy
+# The lane's own runner: it runs the Board's check (npm ci in the scratch tree's web/portal/)
 allow	tools/merge-train.py	runs the docs lane's checks in a scratch tree (--docs)
 # Name a docs/ of their own project, or of a scratch folder: not the repository's
 allow	diatom/tools/check-corefacts.py	reads diatom/docs/reference/core-facts.md (its ROOT is diatom/)
@@ -62,11 +62,11 @@ allow	diatom/tools/fetch-cores.sh	says diatom's docs/ in a note it prints
 allow	plastron/scripts/make-logo.py	writes plastron/docs/ (its HERE is plastron/scripts/)
 allow	plastron/buildroot/package/mesa3d-px2/mesa3d-px2.hash	Mesa's own docs/license.rst
 allow	plastron/buildroot/package/mesa3d-px2/mesa3d-px2.mk	Mesa's own docs/license.rst
-allow	installer/src-tauri/vendor/fatfs/Cargo.toml	the vendored crate's own README.md
-allow	installer/ui/vendor/three/package.json	the vendored package's own README.md and docs
+allow	apps/installer/src-tauri/vendor/fatfs/Cargo.toml	the vendored crate's own README.md
+allow	apps/installer/ui/vendor/three/package.json	the vendored package's own README.md and docs
 allow	res/system-art/original/groups/arcade.json	an image prompt's words ("video/audio ports")
 allow	tools/merge-train-check.py	makes a docs/ in a scratch repository of its own
-allow	tools/closedcheck-check.sh	makes a site/ in a scratch folder of its own ($T)
+allow	tools/closedcheck-check.sh	makes a web/site/ in a scratch folder of its own ($T)
 # Name docs paths without reading them
 allow	tools/release.sh	lists docs/* among the changes that need no new image
 allow	tools/qemu-run.sh	names docs/qemu.md in what it prints

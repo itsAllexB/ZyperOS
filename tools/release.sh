@@ -36,7 +36,7 @@
 #                               System Update, zyperos.com and every
 #                               installer but the kit's own pass it by: the
 #                               kit's installer offers its own kit
-#                               (installer/src-tauri/src/release.rs). A kit is
+#                               (apps/installer/src-tauri/src/release.rs). A kit is
 #                               the device test, so its notes need no Tested
 #                               on lines; it is made from a commit whose only
 #                               change from main is the version (tools/
@@ -104,7 +104,7 @@
 # (--kit brick). Its release-brick builds its kernel and modules first (plastron's make
 # brick-kernel), and needs the builder's own copy of its closed files
 # (plastron's make brick-fetch, into ~/brick-runtime), which build it and are
-# never released: each player's installer gets them (installer/README.md).
+# never released: each player's installer gets them (apps/installer/README.md).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -495,8 +495,8 @@ HEAD=$(git rev-parse HEAD)
 version_blank() {
 	git show "$2:$1" | case $1 in
 	Makefile) sed 's/^VERSION ?= .*/VERSION ?= -/' ;;
-	installer/src-tauri/Cargo.toml) awk '!done && /^version = "/ { $0 = "version = -"; done = 1 } { print }' ;;
-	android/app/build.gradle.kts) sed 's/^\( *versionName = \)".*"$/\1-/' ;;
+	apps/installer/src-tauri/Cargo.toml) awk '!done && /^version = "/ { $0 = "version = -"; done = 1 } { print }' ;;
+	apps/android/app/build.gradle.kts) sed 's/^\( *versionName = \)".*"$/\1-/' ;;
 	*) awk 'prev == "name = \"zyperos-installer\"" && /^version = "/ { $0 = "version = -" } { print; prev = $0 }' ;;
 	esac
 }
@@ -505,7 +505,7 @@ kit_change() {
 	CHANGED=$(git diff --name-only "$BASE" HEAD) || stop "git can't compare $(git rev-parse --short HEAD) with main"
 	for f in $CHANGED; do
 		case $f in
-		Makefile | installer/src-tauri/Cargo.toml | installer/src-tauri/Cargo.lock | android/app/build.gradle.kts)
+		Makefile | apps/installer/src-tauri/Cargo.toml | apps/installer/src-tauri/Cargo.lock | apps/android/app/build.gradle.kts)
 			[ "$(version_blank "$f" "$BASE")" = "$(version_blank "$f" HEAD)" ] ||
 				stop "a kit changes only the version line of $f; this commit changes more of it" ;;
 		"$NOTES") ;;
@@ -577,7 +577,7 @@ if [ $BUILT = 1 ]; then
 		# notes, a fix to the installer) leaves the image as it is
 		for f in $(git diff --name-only "$BUILT_HEAD" HEAD 2>/dev/null || echo unreadable); do
 			case $f in
-			installer/* | .github/* | docs/* | tools/release.sh) ;;
+			apps/installer/* | .github/* | docs/* | tools/release.sh) ;;
 			*) stop "$OUT is from $(cat "$OUT/BUILT-FROM"); since then $f changed, which goes into the image, so build again" ;;
 			esac
 		done
@@ -588,7 +588,7 @@ if [ $BUILT = 1 ]; then
 		for f in $(git diff --name-only "$BUILT_HEAD" HEAD 2>/dev/null || echo unreadable); do
 			case $f in
 			"$NOTES") stop "$OUT is from $(cat "$OUT/BUILT-FROM"); since then $NOTES changed, whose points are the update lists' What's New, so build again" ;;
-			installer/* | .github/* | docs/* | tools/release.sh) ;;
+			apps/installer/* | .github/* | docs/* | tools/release.sh) ;;
 			*) stop "$OUT is from $(cat "$OUT/BUILT-FROM"); since then $f changed, which goes into the image, so build again" ;;
 			esac
 		done

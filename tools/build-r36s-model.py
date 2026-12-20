@@ -18,7 +18,7 @@ real one; a measured number replaces a GUESS here and in r36s_model.c.
 Blender coordinates, as tools/build-pixel2-model.py's: x right, -y front,
 z up, millimetres, the body's middle at the origin. glTF export converts to
 y-up. The editable .blend and review renders go in build/r36s-model/; the
-deployment asset goes in site/models/r36s.glb. --render also draws the
+deployment asset goes in web/site/models/r36s.glb. --render also draws the
 poster and its thumbnail in the Pixel 2 poster's pose and scale (8.807 px a
 millimetre), with the R36S's home (res/readme/r36s/systems.png, the
 Pixel 2's README shot as the R36S draws it) on its screen, or R36S_SCREEN,
@@ -202,7 +202,7 @@ gw,gh,gx,gz=77.0,55.6,0.0,31.2
 cut(body,rounded('Glass recess cutter',gw+.1,gh+.1,1.0,(2.0,1.0),(gx,FRONT,gz),None))
 rounded('Black glass',gw,gh,.5,(1.95,.95),(gx,FRONT+.3,gz),glass,.08)
 # The lit screen, 3.5 in at 4:3, centred in the glass. A separate named mesh,
-# so site/pixel2.js can draw the launcher on it.
+# so web/site/pixel2.js can draw the launcher on it.
 display=material('Display','080b08',0,.5)
 p=display.node_tree.nodes.get('Principled BSDF')
 p.inputs['Emission Color'].default_value=(.01,.01,.01,1)
@@ -432,7 +432,7 @@ scene.render.image_settings.file_format='PNG'
 scene.render.film_transparent=False
 # A real studio around the product, for its reflections: Blender's own
 # studio light (Poly Haven's studio_small_01, CC0), the same one the web page
-# lights the 3D model with (site/models/studio.hdr)
+# lights the 3D model with (web/site/models/studio.hdr)
 scene.world.use_nodes=True
 world_nodes=scene.world.node_tree.nodes; world_nodes.clear()
 studio_image=world_nodes.new('ShaderNodeTexEnvironment')
@@ -469,10 +469,10 @@ body.name='Housing and controls'
 bpy.ops.object.select_all(action='DESELECT')
 root.select_set(True); body.select_set(True); screen.select_set(True)
 root.scale=(.001,)*3
-(ROOT/'site/models').mkdir(parents=True,exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(ROOT/'site/models/r36s.glb'),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
+(ROOT/'web/site/models').mkdir(parents=True,exist_ok=True)
+bpy.ops.export_scene.gltf(filepath=str(ROOT/'web/site/models/r36s.glb'),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
 root.scale=(1,1,1)
-# The site's camera (site/pixel2.js), for the poster and the music picture:
+# The site's camera (web/site/pixel2.js), for the poster and the music picture:
 # in perspective, EYE_LONG times the handheld's longest side from the middle
 # of what the GLB holds (the page turns it about that middle), seeing `frame`
 # mm across the picture's longer side there, so the poster is the page's
@@ -524,15 +524,15 @@ if '--render' in sys.argv:
     # its colours at quality 90. The thumbnail and the music picture stay PNG
     settings=scene.render.image_settings; was=(settings.file_format,settings.color_mode,settings.quality)
     settings.file_format='WEBP'; settings.color_mode='RGBA'; settings.quality=90
-    bpy.data.images['Render Result'].save_render(str(ROOT/'site/models/r36s-poster.webp'))
+    bpy.data.images['Render Result'].save_render(str(ROOT/'web/site/models/r36s-poster.webp'))
     settings.file_format,settings.color_mode,settings.quality=was
     thumb=bpy.data.images.load(str(OUT/'hero.png'))
     thumb.scale(thumb.size[0]//4,thumb.size[1]//4)
-    thumb.filepath_raw=str(ROOT/'site/models/r36s-thumb.png'); thumb.file_format='PNG'; thumb.save()
+    thumb.filepath_raw=str(ROOT/'web/site/models/r36s-thumb.png'); thumb.file_format='PNG'; thumb.save()
     # The music section's picture, as the Pixel 2's: the same pose and
     # scale, its own Now Playing (res/readme/r36s/nowplaying.png) on the screen
     image.image=bpy.data.images.load(str(ROOT/'res/readme/r36s/nowplaying.png'))
     scene.render.filepath=str(OUT/'music.png')
     bpy.ops.render.render(write_still=True)
-    bpy.data.images['Render Result'].save_render(str(ROOT/'site/models/r36s-music.png'))
-print('R36S asset:',ROOT/'site/models/r36s.glb')
+    bpy.data.images['Render Result'].save_render(str(ROOT/'web/site/models/r36s-music.png'))
+print('R36S asset:',ROOT/'web/site/models/r36s.glb')

@@ -3,7 +3,7 @@
 #
 #   MASTER (outside the repository, for YouTube and creators): H.264 at a high
 #     quality, the audio at -16 LUFS integrated, 2.5 dB true peak headroom (AAC at web size overshoots)
-#   site/zyperos-tour.mp4: the same at a web size for zyperos.com (under
+#   web/site/zyperos-tour.mp4: the same at a web size for zyperos.com (under
 #     25 MB, Cloudflare Pages' file limit)
 #   res/readme/tour-poster.jpg: the README's poster, with a play button, which
 #     links to the video on zyperos.com
@@ -21,7 +21,7 @@ ROOT=$(cd "$VIDEO/.." && pwd)
 RAW="$VIDEO/out/zyperos-tour-raw.mp4"
 MASTER=${1:-${VIDEO_OUT:+$VIDEO_OUT/zyperos-tour-master.mp4}}
 [ -n "$MASTER" ] || { echo "no master file: give it as the first argument, or VIDEO_OUT (a folder outside the repository)" >&2; exit 1; }
-WEB="$ROOT/site/zyperos-tour.mp4"
+WEB="$ROOT/web/site/zyperos-tour.mp4"
 [ -f "$RAW" ] || { echo "no $RAW: npx remotion render ZyperOSTour out/zyperos-tour-raw.mp4" >&2; exit 1; }
 mkdir -p "$(dirname "$MASTER")"
 

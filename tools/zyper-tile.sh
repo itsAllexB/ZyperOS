@@ -1,5 +1,5 @@
 # Zyper's head on a tile, the app and site icons' picture, for tools/site-art.sh
-# and installer/tools/icons.sh, which source this. Chrome draws each size on
+# and apps/installer/tools/icons.sh, which source this. Chrome draws each size on
 # its own, so the head's cells are whole pixels at every size that has room
 # for them.
 #

@@ -2628,7 +2628,7 @@ of the player's own goes on from wherever the loop was.
     as its near side, which reads as the far side growing as it turns
     away)*: the tutorial's and the Controls tab's (src/tourdevice.c,
     EYE_LONG), zyperos.com's and ZyperOS Installer's copy of it
-    (site/pixel2.js), the site's posters, thumbnails and music pictures
+    (web/site/pixel2.js), the site's posters, thumbnails and music pictures
     (tools/build-<id>-model.py) and the videos' handhelds
     (video/device/render-device.py) are seen by an eye 3.7 times the
     handheld's longest side from its middle: about 20 degrees across a frame
@@ -3360,7 +3360,7 @@ colors are 3's roles, the radii 6's at the Pixel 2's 0.625 (panel 18, card
 curves and times; `tools/designdef.py` writes them into the page's token
 block. *(My picks in the File Transfer lab, 2026-11-05.)*
 
-ZyperOS Installer's page (`installer/ui/`) wears the same token block, copied,
+ZyperOS Installer's page (`apps/installer/ui/`) wears the same token block, copied,
 with sizes of its own for a window read at a desk: the type 4's roles at
 **title** 24, **label** 17, **menu** 15, **meta** 13; the radii the page's but
 panel 16, row 10 and chip 6; a frame of 1.5; and the motion 8's curves and
@@ -7838,7 +7838,7 @@ The art, where it comes from and what holds it:
 | Set | Source | Made by | Read by | Held by |
 |---|---|---|---|---|
 | `res/system-icons` | `res/system-art/original/animations` | `make system-art` (`tools/systemart.py`, which writes `src/systemart_data.h` too) | `src/home.c`, Storage, File Transfer's page | `check-systemart` |
-| Zyper's pictures | `tools/zyperdef.py` | `tools/genzyper.py`: `src/zypermark.h`, `res/readme/`, `res/web/*.svg`; `installer/tools/icons.sh`, `tools/site-art.sh` | `src/zyperhead.c`, `src/zyperdraw.c`, `src/noticeart.c` | `checkmark`, `check-zyperhead`, `check-zyper` |
+| Zyper's pictures | `tools/zyperdef.py` | `tools/genzyper.py`: `src/zypermark.h`, `res/readme/`, `res/web/*.svg`; `apps/installer/tools/icons.sh`, `tools/site-art.sh` | `src/zyperhead.c`, `src/zyperdraw.c`, `src/noticeart.c` | `checkmark`, `check-zyperhead`, `check-zyper` |
 | `res/fonts` | Lexend; Noto Sans SC and JP | as they come; `make cjk-font` | `ui_init`, `ui_fonts_for` (`DS_FONT_*`) | |
 | `res/sounds` | `tools/designdef.py`'s voices | `make sounds` | `src/uisound_out.c` | `check-sounds` |
 | `res/loading` | `tools/zyperdef.py` | `tools/genloading.py` | plastron's splash, once Zyper's loop lands (14) | `check-genloading`, by hand |
@@ -8547,7 +8547,7 @@ install** carry it, and **Add PICO-8** (**Add PICO-8 or PortMaster** for a
 device that runs ports), on What to do for a card that has started, puts the
 two files onto its ZYPEROS volume, no system written, no password asked. On a card
 that never started, the files ride in the image's boot partition and its first
-start moves them (installer/README.md). By hand, the zip as it comes or its two
+start moves them (apps/installer/README.md). By hand, the zip as it comes or its two
 files into `Bios/PICO-8`: the launcher takes the files out of a zip at its next
 start or Rescan and says so in a one-line message (11.8): "Your PICO-8 0.2.7 is
 ready.", or "… is not the PICO-8 for Raspberry Pi zip." for any other zip.

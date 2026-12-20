@@ -42,24 +42,24 @@ for use of some trade names, trademarks, or service marks":
       first-start screens under res/boot/first-start/ (both themes, every
       language) and the boot images made from them in
       plastron/buildroot/package/splash/, res/web/zyper*.svg,
-      res/boot/zyperos-fly.mp4, installer/ui/zyper*.svg, and Zyper as the
+      res/boot/zyperos-fly.mp4, apps/installer/ui/zyper*.svg, and Zyper as the
       launcher draws him;
     - the ZyperOS logo, wordmark, and lockup, including res/readme/lockup.png,
       res/readme/lockup-light.png, res/readme/wordmark.png, res/readme/icon.svg,
       res/web/icon.svg, res/web/mark.svg, res/web/mark-light.svg, the
-      installer icons under installer/src-tauri/icons/ and
-      installer/ui/mark*.svg, the Android app's icons and lockups under
-      android/app/src/main/res/ (mipmap-*/ic_launcher*.png,
+      installer icons under apps/installer/src-tauri/icons/ and
+      apps/installer/ui/mark*.svg, the Android app's icons and lockups under
+      apps/android/app/src/main/res/ (mipmap-*/ic_launcher*.png,
       drawable-nodpi/ic_launcher_foreground.png and
       ic_launcher_monochrome.png, drawable-nodpi/zyper_lockup.png and
       drawable-night-nodpi/zyper_lockup.png), and
-      the site's favicon, app icons, and social preview image under site/;
+      the site's favicon, app icons, and social preview image under web/site/;
     - the project website at https://zyperos.com.
 
   This term does not restrict nominative use. Naming this program to describe
   where your work came from, referring to it truthfully, writing about it, and
   reproducing the contents of this NOTICE file are all expressly permitted.
-  TRADEMARK.md explains where the line falls in practice.
+  LICENSES/TRADEMARK.md explains where the line falls in practice.
 
 
 2. Attribution -- section 7(b)
@@ -87,7 +87,7 @@ PLACEMENT OF THESE TERMS
 Section 7 requires a statement of the additional terms in the relevant source
 files, or a notice saying where to find them. This file is that statement, and
 it covers the whole program: every file in this repository that is under the
-GNU GPL, android/ included, except the code that comes from EtchDroid (below),
+GNU GPL, apps/android/ included, except the code that comes from EtchDroid (below),
 and every work based on any of them. The License section of README.md
 points here, and the project website links to the license.
 
@@ -104,15 +104,15 @@ Some parts of this repository are under other licenses:
   2.0, in diatom/LICENSE.
 - plastron/ (plastron, the Linux system ZyperOS runs on, built with Buildroot)
   is under the GNU General Public License, version 3, in plastron/LICENSE.
-- android/ (ZyperOS Installer for Android) is built on EtchDroid
+- apps/android/ (ZyperOS Installer for Android) is built on EtchDroid
   (https://github.com/EtchDroid/EtchDroid). The files that come from it and
   their changed versions, by Davide Depau and the EtchDroid contributors (the
-  code under android/app/src/main/java/eu/depau/etchdroid/, and the resources
+  code under apps/android/app/src/main/java/eu/depau/etchdroid/, and the resources
   that came with it: its strings.xml in each language, its drawables and its
   animation), stay under EtchDroid's own GNU General Public License, version
-  3, in android/LICENSE, without the additional terms above. Its file
+  3, in apps/android/LICENSE, without the additional terms above. Its file
   massstorage/EtchDroidUsbMassStorageDevice.kt is libaums's, under the Apache
-  License 2.0, with its notice in the file. android/THIRD-PARTY.md lists the
+  License 2.0, with its notice in the file. apps/android/THIRD-PARTY.md lists the
   rest of what the app is built from.
 - mk/patches/ holds changes to other projects. Each patch is under the license
   of the project it changes.
@@ -121,7 +121,7 @@ Some parts of this repository are under other licenses:
   res/portmaster/ and the system art (res/system-art/original,
   res/system-icons) are ZyperOS's own.
 - Art, music, fonts and every program a card carries keep their own licenses.
-  THIRD-PARTY-LICENSES.md lists them.
+  LICENSES/THIRD-PARTY-LICENSES.md lists them.
 
 Versions of ZyperOS published before 2026-11-06 were under the GNU General
 Public License, version 3 or later, and stay under it for whoever received

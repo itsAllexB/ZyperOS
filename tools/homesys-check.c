@@ -71,7 +71,7 @@ int main(void)
 		homesys_word(w, sizeof w);
 		ck(strlen(w) < sizeof w, "and their word fits HOMESYS_WORD");
 	}
-	/* ZyperOS Installer's file (installer/src-tauri/src/home.rs, text()),
+	/* ZyperOS Installer's file (apps/installer/src-tauri/src/home.rs, text()),
 	 * as its Systems step writes it */
 	{
 		char out[HOMESYS_WORD];

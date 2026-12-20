@@ -10,7 +10,7 @@
  * ROGUE OS's Roms/BGM, which played until 1.0.5, is an ordinary folder now
  * (with Roms/BGM gone, only Menu Music). ZyperOS ships
  * a few free 8-bit tracks of its own (res/bgm/, credited in
- * THIRD-PARTY-LICENSES.md), played with the card's own while ZyperOS Tracks
+ * LICENSES/THIRD-PARTY-LICENSES.md), played with the card's own while ZyperOS Tracks
  * is on, and whatever it says while the card has none (bgm_scan_all).
  *
  * Three halves, the split src/uisound.h uses. src/bgm.c is the rule and the

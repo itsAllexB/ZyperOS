@@ -9,7 +9,7 @@ Writes, from tools/zyperdef.py alone:
   res/readme/lockup-light.png  the same with the word dark, for a light page
   res/readme/zyper.png     the head alone, transparent
   res/readme/icon.svg      the same head, square, a cell a unit: the big
-                           icons' (tools/site-art.sh, installer/tools/icons.sh)
+                           icons' (tools/site-art.sh, apps/installer/tools/icons.sh)
   res/readme/wordmark.png  the word alone, transparent
   res/web/mark.svg         the lockup, Over The Hare's logo
   res/web/mark-light.svg   the same with the word dark, for the page in Beard

@@ -8,7 +8,7 @@
 #   sh mk/release-cores.sh --publish   publish it (gh, signed in)
 #
 # Every pinned core must be in vendor/cores with the pin's sha256, or nothing
-# is published. Each core whose license in THIRD-PARTY-LICENSES.md is a GPL or
+# is published. Each core whose license in LICENSES/THIRD-PARTY-LICENSES.md is a GPL or
 # an LGPL gets its source beside it, <core>-<commit>-source.tar.gz: GitHub's
 # archive of the repository at the commit its row names, the source of the
 # binary shipped. The release gets the cores, those archives, a SHA256SUMS of
@@ -53,7 +53,7 @@ grep '^fetch_core [a-z0-9_]* *[0-9a-f]\{64\}' "$FETCH" | while read -r _ name sh
 	[ "$got" = "$sha" ] ||
 		{ echo "  MISMATCH $so: vendor/cores has $got, the pin is $sha" >&2; exit 1; }
 	grep -q "^| \`$so\` |" "$LICENSES" ||
-		{ echo "  $so has no row in THIRD-PARTY-LICENSES.md" >&2; exit 1; }
+		{ echo "  $so has no row in LICENSES/THIRD-PARTY-LICENSES.md" >&2; exit 1; }
 	cp "$CORES/$so" "$OUT/$so"
 	echo "$so" >> "$OUT/cores.txt"
 done
@@ -99,7 +99,7 @@ s=$(wc -l < "$OUT/sources.txt" | tr -d ' ')
 {
 	echo "The libretro cores ZyperOS ships, as \`mk/fetch-vendor.sh\` fetches them, each pinned there by its sha256 (also in SHA256SUMS here). This is not a ZyperOS version: install ZyperOS from its own releases."
 	echo
-	echo "Every core is the work of its authors and is under its own license. libretro's buildbot built them; the source of each is below, as THIRD-PARTY-LICENSES.md in the repository gives it."
+	echo "Every core is the work of its authors and is under its own license. libretro's buildbot built them; the source of each is below, as LICENSES/THIRD-PARTY-LICENSES.md in the repository gives it."
 	echo
 	echo "## Sources"
 	echo

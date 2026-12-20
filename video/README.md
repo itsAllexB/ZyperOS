@@ -29,7 +29,7 @@ sh video/scripts/prepare-assets.sh   # fonts, music, sounds, the device render (
 cd video && npm install
 npm run stills                       # out/contact-sheet.jpg: three stills a scene, to look at first
 npx remotion render ZyperOSTour out/zyperos-tour-raw.mp4
-sh scripts/finish.sh MASTER          # the master, site/zyperos-tour.mp4 and the README's poster
+sh scripts/finish.sh MASTER          # the master, web/site/zyperos-tour.mp4 and the README's poster
 ```
 
 `npm run preview` opens Remotion Studio to scrub the timeline.
@@ -113,7 +113,7 @@ clip itself stays outside the repository.
 - `public/`: made by the scripts above, and ignored. `LICENSES.md` says where
   each part comes from and under which license.
 
-The labels are short, from the site's own words (`site/index.html`). Cuts,
+The labels are short, from the site's own words (`web/site/index.html`). Cuts,
 whips and labels land on the beat; the device does not pulse to it.
 
 To check the pace before a full render: `npm run stills` for the contact sheet,

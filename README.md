@@ -53,37 +53,37 @@ Everything is in [the 1.1.2 release notes](https://github.com/tarikbc/ZyperOS/re
 
 </details>
 
-## <img src="site/pixel/icons/handheld.png" height="20" alt="">&nbsp;The handhelds
+## <img src="web/site/pixel/icons/handheld.png" height="20" alt="">&nbsp;The handhelds
 
 ZyperOS runs from a microSD card, with the same menus on each handheld, drawn for its own screen and buttons. Each handheld's page on zyperos.com says what it has and what it doesn't have yet.
 
 <table>
 <tr>
-<td align="center" width="33%"><a href="https://zyperos.com/handhelds/gkd-pixel-2/"><img src="site/models/pixel2-thumb.png" height="140" alt="A green GKD Pixel 2 showing the ZyperOS home"><br><b>GKD Pixel 2</b></a><br><sub>Where ZyperOS began · Wi-Fi with a USB adapter</sub></td>
-<td align="center" width="33%"><a href="https://zyperos.com/handhelds/trimui-brick/"><img src="site/models/brick-thumb.png" height="140" alt="A TrimUI Brick showing the ZyperOS home"><br><b>TrimUI Brick</b></a><br><sub>Wi-Fi built in · leaves its own storage alone</sub></td>
-<td align="center" width="33%"><a href="https://zyperos.com/handhelds/trimui-brick-pro/"><img src="site/models/brickpro-thumb.png" height="140" alt="A TrimUI Brick Pro showing the ZyperOS home"><br><b>TrimUI Brick Pro</b></a><br><sub>Two sticks · runs the Brick's card</sub></td>
+<td align="center" width="33%"><a href="https://zyperos.com/handhelds/gkd-pixel-2/"><img src="web/site/models/pixel2-thumb.png" height="140" alt="A green GKD Pixel 2 showing the ZyperOS home"><br><b>GKD Pixel 2</b></a><br><sub>Where ZyperOS began · Wi-Fi with a USB adapter</sub></td>
+<td align="center" width="33%"><a href="https://zyperos.com/handhelds/trimui-brick/"><img src="web/site/models/brick-thumb.png" height="140" alt="A TrimUI Brick showing the ZyperOS home"><br><b>TrimUI Brick</b></a><br><sub>Wi-Fi built in · leaves its own storage alone</sub></td>
+<td align="center" width="33%"><a href="https://zyperos.com/handhelds/trimui-brick-pro/"><img src="web/site/models/brickpro-thumb.png" height="140" alt="A TrimUI Brick Pro showing the ZyperOS home"><br><b>TrimUI Brick Pro</b></a><br><sub>Two sticks · runs the Brick's card</sub></td>
 </tr>
 <tr>
-<td align="center"><a href="https://zyperos.com/handhelds/trimui-smart-pro/"><img src="site/models/smartpro-thumb.png" height="140" alt="A TrimUI Smart Pro showing the ZyperOS home"><br><b>TrimUI Smart Pro</b></a><br><sub>Its 16:9 screen, both sticks</sub></td>
-<td align="center"><a href="https://zyperos.com/handhelds/trimui-smart-pro-s/"><img src="site/models/smartpros-thumb.png" height="140" alt="A TrimUI Smart Pro S showing the ZyperOS home"><br><b>TrimUI Smart Pro S</b></a><br><sub>Allwinner A523 · Bluetooth and rumble</sub></td>
-<td align="center"><a href="https://zyperos.com/handhelds/r36s/"><img src="site/models/r36s-thumb.png" height="140" alt="A white R36S showing the ZyperOS home"><br><b>R36S and its family</b></a><br><sub>R36S Plus, R36XX, R36H, R46H and the clone boards</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/trimui-smart-pro/"><img src="web/site/models/smartpro-thumb.png" height="140" alt="A TrimUI Smart Pro showing the ZyperOS home"><br><b>TrimUI Smart Pro</b></a><br><sub>Its 16:9 screen, both sticks</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/trimui-smart-pro-s/"><img src="web/site/models/smartpros-thumb.png" height="140" alt="A TrimUI Smart Pro S showing the ZyperOS home"><br><b>TrimUI Smart Pro S</b></a><br><sub>Allwinner A523 · Bluetooth and rumble</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/r36s/"><img src="web/site/models/r36s-thumb.png" height="140" alt="A white R36S showing the ZyperOS home"><br><b>R36S and its family</b></a><br><sub>R36S Plus, R36XX, R36H, R46H and the clone boards</sub></td>
 </tr>
 <tr>
-<td align="center"><a href="https://zyperos.com/handhelds/batlexp-g350/"><img src="site/models/g350-thumb.png" height="140" alt="A BatleXP G350 showing the ZyperOS home"><br><b>BatleXP G350</b></a><br><sub>Two sticks and rumble</sub></td>
-<td align="center"><a href="https://zyperos.com/handhelds/powkiddy-rgb20s/"><img src="site/models/rgb20s-thumb.png" height="140" alt="A Powkiddy RGB20S showing the ZyperOS home"><br><b>Powkiddy RGB20S</b></a><br><sub>Runs the R36S's card · rumble</sub></td>
-<td align="center"><a href="https://zyperos.com/handhelds/anbernic-rg35xx-sp/"><img src="site/models/rg35xxsp-thumb.png" height="140" alt="An Anbernic RG35XX SP, open, showing the ZyperOS home"><br><b>Anbernic RG35XX SP</b></a><br><sub>A clamshell · Wi-Fi built in</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/batlexp-g350/"><img src="web/site/models/g350-thumb.png" height="140" alt="A BatleXP G350 showing the ZyperOS home"><br><b>BatleXP G350</b></a><br><sub>Two sticks and rumble</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/powkiddy-rgb20s/"><img src="web/site/models/rgb20s-thumb.png" height="140" alt="A Powkiddy RGB20S showing the ZyperOS home"><br><b>Powkiddy RGB20S</b></a><br><sub>Runs the R36S's card · rumble</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/anbernic-rg35xx-sp/"><img src="web/site/models/rg35xxsp-thumb.png" height="140" alt="An Anbernic RG35XX SP, open, showing the ZyperOS home"><br><b>Anbernic RG35XX SP</b></a><br><sub>A clamshell · Wi-Fi built in</sub></td>
 </tr>
 </table>
 
 <p align="center"><sub>Another handheld? <a href="https://zyperos.com/board/new?kind=idea">Ask for it on the Board</a>, or vote for it if someone already did.</sub></p>
 
-## <img src="site/pixel/icons/sd.png" height="20" alt="">&nbsp;Install in three steps
+## <img src="web/site/pixel/icons/sd.png" height="20" alt="">&nbsp;Install in three steps
 
 1. **Download ZyperOS Installer** for macOS, Windows or Linux from [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest).
 2. **Write the card.** Put the microSD card in your computer. Pick your handheld (and its board or screen panel, where it asks), then the card, then **Erase and install**. **Update card** moves a card to another handheld and keeps your games and saves.
 3. **Play.** Put the card in the handheld and turn it on. The first start sets the card up in about a minute, then shows you each button.
 
-No computer? [ZyperOS Installer for Android](android/README.md), by [Jason3x](https://github.com/Jason3x), writes the card from a phone with a USB card reader. Then add games over Wi-Fi, the USB cable or the card itself ([the guide](docs/guide.md#installing)).
+No computer? [ZyperOS Installer for Android](apps/android/README.md), by [Jason3x](https://github.com/Jason3x), writes the card from a phone with a USB card reader. Then add games over Wi-Fi, the USB cable or the card itself ([the guide](docs/guide.md#installing)).
 
 ## <img src="res/readme/board-step-board.png" height="20" alt="">&nbsp;Bugs, ideas and what's next
 
@@ -117,7 +117,7 @@ On the handheld, **MENU > About > Report a Bug** opens the Board on your phone w
   <a href="https://zyperos.com/board/new?kind=idea"><picture><source media="(prefers-color-scheme: dark)" srcset="res/readme/btn-idea-dark.png"><img src="res/readme/btn-idea-light.png" height="48" alt="Suggest an idea"></picture></a>
 </p>
 
-## <img src="site/pixel/icons/boxart.png" height="20" alt="">&nbsp;Screens
+## <img src="web/site/pixel/icons/boxart.png" height="20" alt="">&nbsp;Screens
 
 <div align="center">
 
@@ -132,7 +132,7 @@ On the handheld, **MENU > About > Report a Bug** opens the Board on your phone w
 
 </div>
 
-## <img src="site/pixel/icons/cart.png" height="20" alt="">&nbsp;Features
+## <img src="web/site/pixel/icons/cart.png" height="20" alt="">&nbsp;Features
 
 <p align="center">
   <picture>
@@ -191,7 +191,7 @@ Each line has its details in [the guide](docs/guide.md).
 - **LED Lights, FN Switch and MENU Button** on the handhelds that have them.
 - **A start that says what it does,** and **Report a Bug** under **MENU > About** ([questions](docs/guide.md#a-start-that-takes-too-long-or-a-restart)).
 
-## <img src="site/pixel/icons/pad.png" height="20" alt="">&nbsp;Supported systems
+## <img src="web/site/pixel/icons/pad.png" height="20" alt="">&nbsp;Supported systems
 
 <table>
 <tr><td><b>Nintendo</b></td><td>NES, SNES, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Virtual Boy, Pokémon Mini, Game &amp; Watch</td></tr>
@@ -204,16 +204,16 @@ Each line has its details in [the guide](docs/guide.md).
 
 Each system's games go in its folder under `Roms/`, and EmulationStation's folder names (`nds`, `gba`, `psx`, `megadrive` and the rest) work as they are. BIOS files go loose in `Bios/`; a Famicom Disk System game (`.fds`) needs `disksys.rom` there. A picture of your own in `Borders/<system>/` fills the space around a handheld game (NextUI's `Overlays/` work too). [The guide](docs/guide.md#supported-systems) has every folder, file type and core, and [each BIOS file](docs/guide.md#bios-files).
 
-## <img src="site/pixel/icons/laptop.png" height="20" alt="">&nbsp;Build it, try it, help
+## <img src="web/site/pixel/icons/laptop.png" height="20" alt="">&nbsp;Build it, try it, help
 
-ZyperOS is C and SDL2: the launcher and the card's scripts here, [`diatom/`](diatom/), the libretro frontend that starts once at boot (its own Makefile, under the Mozilla Public License 2.0), [`installer/`](installer/), ZyperOS Installer (Rust and Tauri), and [`plastron/`](plastron/), the Linux under it, built with Buildroot in Docker, under the GNU GPL version 3. [Building](docs/building.md) covers the toolchain, the card, QEMU, the simulator, releasing, developer mode and the checks.
+ZyperOS is C and SDL2: the launcher and the card's scripts here, [`diatom/`](diatom/), the libretro frontend that starts once at boot (its own Makefile, under the Mozilla Public License 2.0), [`apps/installer/`](apps/installer/), ZyperOS Installer (Rust and Tauri), and [`plastron/`](plastron/), the Linux under it, built with Buildroot in Docker, under the GNU GPL version 3. [Building](docs/building.md) covers the toolchain, the card, QEMU, the simulator, releasing, developer mode and the checks.
 
 - **Every change starts on the Board.** Pick an item or post one, and put `Fixes zyperos.com/board/123` in your pull request: the item moves when it is merged. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 - **Help test:** items [Ready to test](https://zyperos.com/board?f=ready) wait for someone with that handheld to say Works for me or Still broken.
 
 ### Work on it with your coding tool
 
-<img align="right" src="portal/public/board/dev-art.svg" width="150" alt="Zyper at his laptop, in pixel art">
+<img align="right" src="web/portal/public/board/dev-art.svg" width="150" alt="Zyper at his laptop, in pixel art">
 
 The Board is an MCP server. Your coding tool can read a bug with its comments, pictures, videos and logs, claim it, post what it finds, and say Works for me or Still broken. With Claude Code, add it once:
 
@@ -257,7 +257,7 @@ ZyperOS is named after **Zyper**, my dog, who passed away. He was quick, light o
 
 The name is also two words in one: **zippy** and **hyper**. Games start the moment you press A, the menus never make you wait, and the whole system is small enough to come up in about two seconds.
 
-## <img src="site/pixel/icons/folder.png" height="20" alt="">&nbsp;Credits
+## <img src="web/site/pixel/icons/folder.png" height="20" alt="">&nbsp;Credits
 
 ZyperOS stands on other people's work:
 
@@ -279,10 +279,10 @@ ZyperOS stands on other people's work:
 | **Rockchip** | The firmware that starts the Pixel 2 and the R36S and runs their memory at full speed |
 | **[The Pack](https://zyperos.com/board/pack)** | Everyone who reports, tests and fixes on the Board |
 
-Every license and notice: [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
+Every license and notice: [LICENSES/THIRD-PARTY-LICENSES.md](LICENSES/THIRD-PARTY-LICENSES.md).
 
-## <img src="site/pixel/icons/lock.png" height="20" alt="">&nbsp;License
+## <img src="web/site/pixel/icons/lock.png" height="20" alt="">&nbsp;License
 
-ZyperOS is open source, under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only), so anyone can build on it. The [NOTICE](NOTICE) adds two terms that section 7 of the GPL allows: the name ZyperOS, ZyperOS Installer, Zyper (the miniature schnauzer the system is named after) and his art, the logo and the website stay trademarks, so a fork needs its own name and mascot (naming ZyperOS to say where your work came from is always fine); and a copy you share keeps the copyright notice, the NOTICE and the attribution in the About screen. [TRADEMARK.md](TRADEMARK.md) says in plain words what is and is not fine.
+ZyperOS is open source, under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only), so anyone can build on it. The [NOTICE](NOTICE) adds two terms that section 7 of the GPL allows: the name ZyperOS, ZyperOS Installer, Zyper (the miniature schnauzer the system is named after) and his art, the logo and the website stay trademarks, so a fork needs its own name and mascot (naming ZyperOS to say where your work came from is always fine); and a copy you share keeps the copyright notice, the NOTICE and the attribution in the About screen. [LICENSES/TRADEMARK.md](LICENSES/TRADEMARK.md) says in plain words what is and is not fine.
 
-Eric Reinsmidt's TortOS code in ZyperOS is from TortOS's MIT-licensed versions and keeps his MIT notice ([LICENSES/](LICENSES/)). plastron stays under the GNU GPL version 3 and Diatom under the Mozilla Public License 2.0. The cores keep their own licenses, some of them non-commercial. OpenBOR, a program of its own on the card, is under the BSD 3-Clause License, and Flycast 2.7 is a separate program, not part of ZyperOS. Versions published before 2026-11-06 were under the GNU GPL version 3 or later, and for a short time after that under the PolyForm Shield License 1.0.0 ([the license record](https://zyperos.com/blog/zyperos-license-record/)). Full notices are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
+Eric Reinsmidt's TortOS code in ZyperOS is from TortOS's MIT-licensed versions and keeps his MIT notice ([LICENSES/](LICENSES/)). plastron stays under the GNU GPL version 3 and Diatom under the Mozilla Public License 2.0. The cores keep their own licenses, some of them non-commercial. OpenBOR, a program of its own on the card, is under the BSD 3-Clause License, and Flycast 2.7 is a separate program, not part of ZyperOS. Versions published before 2026-11-06 were under the GNU GPL version 3 or later, and for a short time after that under the PolyForm Shield License 1.0.0 ([the license record](https://zyperos.com/blog/zyperos-license-record/)). Full notices are in [LICENSES/THIRD-PARTY-LICENSES.md](LICENSES/THIRD-PARTY-LICENSES.md).

@@ -94,7 +94,7 @@ static const td_key SHOULDER[4] = { TD_L1, TD_R1, TD_L2, TD_R2 };
 /* ---- the poses ------------------------------------------------------------- */
 
 /* The eye is this many times the handheld's longest side away from its
- * middle, as zyperos.com's 3D handheld's camera (site/pixel2.js): a mild
+ * middle, as zyperos.com's 3D handheld's camera (web/site/pixel2.js): a mild
  * perspective, about 20 degrees across a frame a third larger than the
  * handheld (DESIGN.md 11.10) */
 #define EYE_LONG 3.7f

@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZyperOS Installer's own words: the desktop installer's page (apps/installer/ui/app.js and index.html),
+     word for word where a phone does the same, and in its terms ("write", never "flash") and the
+     firmware's (res/strings/GLOSSARY.md). Every language the firmware has: values-de, -es, -fr, -it,
+     -ja, -ko, -pt-rBR, -vi and -zh-rCN. -->
+<resources>
+    <!-- The header -->
+    <string name="zy_product">Installer</string>
+    <string name="zy_credit">ZyperOS Installer for Android, by Jason3x. Built on EtchDroid.</string>
+
+    <!-- The track: each step's name -->
+    <string name="zy_track_device">Handheld</string>
+    <string name="zy_track_card">Card</string>
+    <string name="zy_track_action">What to do</string>
+    <string name="zy_track_board">Board</string>
+    <string name="zy_track_source">ZyperOS</string>
+    <string name="zy_track_extras">Extras</string>
+    <string name="zy_track_systems">Systems</string>
+    <string name="zy_track_review">Review</string>
+    <string name="zy_track_write">Write</string>
+
+    <!-- Under the steps: Back, what keeps Next off, Next -->
+    <string name="zy_back">Back</string>
+    <string name="zy_next">Next</string>
+    <string name="zy_step_problem">%1$s: %2$s</string>
+    <string name="zy_change">Change</string>
+    <string name="zy_choose">Choose</string>
+    <string name="zy_all">All</string>
+    <string name="zy_none">None</string>
+
+    <!-- Handheld -->
+    <string name="zy_device_title">Which handheld is the card for?</string>
+    <string name="zy_device_sub">Choose the one you want to put ZyperOS on.</string>
+    <string name="zy_device_your_card">Your card has ZyperOS for the %1$s.</string>
+    <string name="zy_device_your_file">Your image file %1$s is for the %2$s.</string>
+    <string name="zy_in_testing">In testing</string>
+    <string name="zy_need_device">Choose the handheld.</string>
+
+    <!-- Card: a USB card reader plugged into the phone, and the card in it -->
+    <string name="zy_card_title">Which card?</string>
+    <string name="zy_card_sub">Card readers show up here by themselves when you plug them in.</string>
+    <string name="zy_card_none_title">Plug a USB card reader into this phone</string>
+    <string name="zy_card_none_what">With the microSD card in it. It shows up here by itself. The phone\'s own card slot can\'t be written.</string>
+    <string name="zy_card_new">New %1$s card</string>
+    <string name="zy_card_zyperos">ZyperOS for %1$s</string>
+    <string name="zy_card_not_started">not started yet</string>
+    <string name="zy_card_no_zyperos">No ZyperOS on it</string>
+    <string name="zy_card_large">Large disk: make sure it is your card · %1$s</string>
+    <string name="zy_card_unread">Choose it to read the card in it.</string>
+    <string name="zy_card_reading">Reading the card</string>
+    <string name="zy_card_held">The app keeps this reader since its last write. Unplug it to use it again.</string>
+    <string name="zy_card_none">There is no card in this reader.</string>
+    <string name="zy_card_unreadable">The card can\'t be read: %1$s</string>
+    <string name="zy_flash_drive">A handheld\'s Flash Drive: only the ZYPEROS part of its card. To install or update, put the card in a card reader.</string>
+    <string name="zy_card_other">This card is for the %1$s: go back to Handheld to choose it.</string>
+    <string name="zy_card_gone">The card isn\'t there anymore. Plug it back in, or choose another.</string>
+    <string name="zy_need_reader">Plug a card reader into this phone.</string>
+    <string name="zy_need_card_reader">Put the card in a card reader.</string>
+    <string name="zy_need_card">Choose the card.</string>
+    <string name="zy_card_denied">The app may not use this card reader. Choose it again, and allow it.</string>
+    <string name="zy_card_asking">Allow the app to use the card reader, so it can read the card.</string>
+    <string name="zy_card_reading_note">Reading the card.</string>
+
+    <!-- What to do -->
+    <string name="zy_action_title">What do you want to do?</string>
+    <string name="zy_update_card">Update card</string>
+    <string name="zy_update_what">Writes the new system. Keeps the games, music and saves.</string>
+    <string name="zy_update_none">There is no ZyperOS on this card to update.</string>
+    <string name="zy_erase_install">Erase and install</string>
+    <string name="zy_erase_what">Erases everything on the card, then puts ZyperOS on it.</string>
+    <string name="zy_action_add_note">Add PICO-8 or PortMaster to a card that has ZyperOS, and Update over Flash Drive, are in ZyperOS Installer on a computer. They write the card\'s games partition, which this app can\'t.</string>
+    <string name="zy_need_action">Choose what to do.</string>
+
+    <!-- Board: the R36S's -->
+    <string name="zy_board_title">Which board is in your %1$s?</string>
+    <string name="zy_board_sub">Its name is printed on the board, under the back cover. It tells the card which screen panel to drive. One RAM chip at the top left, beside the Rockchip chip, means a clone board, even one printed R36S-V12: it is under Clone boards.</string>
+    <string name="zy_board_group_common">Most common</string>
+    <string name="zy_board_group_other">Other boards</string>
+    <string name="zy_board_group_clone">Clone boards</string>
+    <string name="zy_board_group_panel">By panel</string>
+    <string name="zy_board_clone_hint">A board with one RAM chip at the top left, beside the Rockchip chip, is a clone, even one printed R36S-V12 (a genuine V12 has two). The names are dArkOS\'s. None has run ZyperOS yet.</string>
+    <string name="zy_board_group_motor">Rumble motor</string>
+    <string name="zy_motor_title">A rumble motor added to this R36S</string>
+    <string name="zy_motor_off">Only if you or a shop fitted one inside it. Without this, it runs all the time.</string>
+    <string name="zy_motor_on">It runs when a game rumbles, and stays still the rest of the time.</string>
+    <string name="zy_board_not_sure">Not sure</string>
+    <string name="zy_board_not_sure_desc">Writes nothing: the card drives panel %1$s, its own default.</string>
+    <string name="zy_board_clone_tested">dArkOS runs on it. Not tried with ZyperOS yet.</string>
+    <string name="zy_board_clone_untested">Not tried with ZyperOS or dArkOS yet.</string>
+    <string name="zy_board_hint_black">If the screen stays black, pick another board and install again.</string>
+    <string name="zy_panel_title">Which screen panel does your %1$s have?</string>
+    <string name="zy_panel_sub">Units come with one of two panels, and the card can\'t tell which one yours has. If the screen stays black, install again with the other.</string>
+
+    <!-- Which ZyperOS -->
+    <string name="zy_source_title">Which ZyperOS?</string>
+    <string name="zy_source_sub">The latest release is right for most players.</string>
+    <string name="zy_source_sub_none">No release can be downloaded now: choose an image file.</string>
+    <string name="zy_source_sub_no_image">The latest release has no card image for the %1$s: choose an image file for it.</string>
+    <string name="zy_latest">Latest release</string>
+    <string name="zy_looking_github">Looking on GitHub</string>
+    <string name="zy_release_has_none">Has no card image for the %1$s</string>
+    <string name="zy_release_checked">From GitHub, checked against the release\'s SHA256SUMS</string>
+    <string name="zy_release_error">Couldn\'t reach GitHub: %1$s.</string>
+    <string name="zy_looking">Looking for ZyperOS on GitHub.</string>
+    <string name="zy_release_no_image">ZyperOS %1$s has no card image for the %2$s. Choose an image file for it.</string>
+    <string name="zy_image_file">Image file</string>
+    <string name="zy_image_what">An .img.xz or .img on this phone.</string>
+    <string name="zy_image_for">For the %1$s · %2$s · not checked against a SHA256SUMS</string>
+    <string name="zy_image_copying">Copying it into the app · %1$s of %2$s MB</string>
+    <string name="zy_image_checking">Checking the image file.</string>
+    <string name="zy_image_not_zyperos">%1$s isn\'t a ZyperOS card image: it has no ZyperOS boot partition.</string>
+    <string name="zy_image_another">%1$s Choose another file.</string>
+    <string name="zy_need_image">Choose an image file.</string>
+    <string name="zy_image_other">%1$s is for the %2$s. Choose the file for the %3$s, or go back and choose the %2$s.</string>
+
+    <!-- Extras: what the desktop installer adds, and how it goes on from a phone -->
+    <string name="zy_extras_title">Anything else for this card?</string>
+    <string name="zy_extras_sub">Nothing to choose here on a phone. Choose Next to go on.</string>
+    <string name="zy_pico8_title">Your PICO-8</string>
+    <string name="zy_pico8_phone">The app can\'t add it. After the card\'s first start, copy the PICO-8 for Raspberry Pi zip into Bios/PICO-8 with File Transfer, or add it with ZyperOS Installer on a computer.</string>
+    <string name="zy_pm_title">PortMaster for use without Wi-Fi</string>
+    <string name="zy_pm_phone">The app can\'t add it. With Wi-Fi, Install on the Ports shelf gets PortMaster. Without, add it after the card\'s first start with ZyperOS Installer on a computer.</string>
+
+    <!-- Systems: an erase's home -->
+    <string name="zy_systems_title">Which systems go on the home?</string>
+    <string name="zy_systems_sub">All of them are on. Turn off the ones you won\'t play, or choose Next to keep them all.</string>
+    <string name="zy_systems_systems">Systems</string>
+    <string name="zy_systems_apps">Engines and apps</string>
+    <string name="zy_systems_count">%1$d of %2$d</string>
+    <string name="zy_systems_hint">Nothing is left off the card. A system that is off leaves the home, but its games still start from Favorites and Recents. Turn it on again in MENU &gt; Display &gt; Home Systems.</string>
+    <string name="zy_need_system">Turn on at least one system.</string>
+
+    <!-- Review -->
+    <string name="zy_review_title_erase">Erase this card?</string>
+    <string name="zy_review_title_update">Update this card?</string>
+    <string name="zy_review_sub">Check the card and your choices, then start.</string>
+    <string name="zy_review_gone">The card isn\'t there anymore</string>
+    <string name="zy_review_gone_what">Plug it back in, or go back to Card and choose another.</string>
+    <string name="zy_review_release">ZyperOS %1$s, from GitHub</string>
+    <string name="zy_review_file">%1$s, not checked against a SHA256SUMS</string>
+    <string name="zy_none_extras">None</string>
+    <string name="zy_review_systems_all">All %1$d</string>
+    <string name="zy_review_systems_some">%1$d of %2$d on the home</string>
+    <string name="zy_zyperos_version">ZyperOS %1$s</string>
+    <string name="zy_review_erase_what">Everything on it is erased. Then %1$s for the %2$s goes on.</string>
+    <string name="zy_review_update_what">%1$s replaces the system on it. The games, music and saves stay.</string>
+    <string name="zy_review_board">Board: %1$s.</string>
+    <string name="zy_review_panel">Screen panel: %1$s.</string>
+    <string name="zy_review_motor_added">rumble motor added</string>
+    <string name="zy_review_motor">Your added rumble motor runs in games, not all the time.</string>
+    <string name="zy_review_erase_tick">Erase %1$s, %2$s</string>
+    <string name="zy_review_hint">Keep the phone and the card reader still while the card is written: a reader that moves can lose its connection.</string>
+    <string name="zy_need_tick">Tick the box to erase this card.</string>
+
+    <!-- The write -->
+    <string name="zy_working_install">Installing ZyperOS</string>
+    <string name="zy_working_update">Updating the card</string>
+    <string name="zy_working_card_only">Writing the card</string>
+    <string name="zy_working_card">%1$s · %2$s · for the %3$s</string>
+    <string name="zy_step_get">Download</string>
+    <string name="zy_step_check">Check</string>
+    <string name="zy_step_write">Write</string>
+    <string name="zy_step_read_back">Read back</string>
+    <string name="zy_phase_bytes">%1$s · %2$s of %3$s MB</string>
+    <string name="zy_phase_speed">%1$s MB/s</string>
+    <string name="zy_eta_s">about %1$d s left</string>
+    <string name="zy_eta_min">about %1$d min left</string>
+    <string name="zy_phase_starting">Starting</string>
+    <string name="zy_phase_stopping">Stopping</string>
+    <string name="zy_phase_downloading">Downloading</string>
+    <string name="zy_detail_downloading">From GitHub, then checked against the release\'s SHA256SUMS.</string>
+    <string name="zy_phase_checking">Checking the image</string>
+    <string name="zy_detail_checking">The download kept from before, against the release\'s SHA256SUMS.</string>
+    <string name="zy_phase_reading">Reading the image</string>
+    <string name="zy_detail_reading_closed">For the list of graphics and Wi-Fi files its own system needs, so this card gets exactly those.</string>
+    <string name="zy_detail_reading">To be sure it is ZyperOS for the %1$s.</string>
+    <string name="zy_phase_fetching">Getting the graphics and Wi-Fi files</string>
+    <string name="zy_detail_fetching">From where the image\'s list says they are published, each one checked against its checksum, then put on this card only. ZyperOS can\'t include them itself.</string>
+    <string name="zy_phase_unpacking">Making the boot partition ready</string>
+    <string name="zy_detail_unpacking">Unpacked on this phone, with this card\'s own files in it. The rest of the image is unpacked as it is written.</string>
+    <string name="zy_phase_writing">Writing</string>
+    <string name="zy_phase_reading_back">Reading back</string>
+    <string name="zy_detail_write_fresh">The whole card: ZyperOS and the system under it.</string>
+    <string name="zy_detail_write_update">The system part only. The games, music and saves stay.</string>
+    <string name="zy_detail_read_back">Everything written is read back and compared, to be sure the card holds it.</string>
+    <string name="zy_stop">Stop</string>
+    <string name="zy_notify">Notify me when it ends</string>
+
+    <!-- How it ended -->
+    <string name="zy_finished_fresh">ZyperOS is on the card</string>
+    <string name="zy_finished_update">The card is updated</string>
+    <string name="zy_finished_written">The card is written</string>
+    <string name="zy_finished_held">The app keeps the card reader, so the phone leaves the card alone. You can unplug it and take the card out.</string>
+    <string name="zy_finished_fresh_what">Put it in the %1$s and turn it on. Its first start makes the ZYPEROS partition for your games, so it takes a little longer.</string>
+    <string name="zy_finished_update_what">Put it in the %1$s and turn it on. The games, music and saves are as they were.</string>
+    <string name="zy_finished_put_in">Put it in your handheld and turn it on.</string>
+    <string name="zy_finished_board">If the screen stays black, pick another board and install again.</string>
+    <string name="zy_finished_panel">If the screen stays black, install again with the other screen panel.</string>
+    <string name="zy_done">Done</string>
+    <string name="zy_stopped">Stopped</string>
+    <string name="zy_stopped_nothing">Nothing was written.</string>
+    <string name="zy_stopped_nothing_what">The card is as it was. Go back to try again.</string>
+    <string name="zy_stopped_partway">Stopped partway</string>
+    <string name="zy_stopped_fresh">The card has no system on it now.</string>
+    <string name="zy_stopped_fresh_what">Go back and install again to finish.</string>
+    <string name="zy_stopped_update">The card won\'t start until the update is finished.</string>
+    <string name="zy_stopped_update_what">Go back and update again. The games, music and saves are still there.</string>
+    <string name="zy_failed">That didn\'t work</string>
+    <string name="zy_failed_unknown">Something went wrong.</string>
+    <string name="zy_failed_wrote">Nothing on the card is to be trusted now. Go back and install again.</string>
+    <string name="zy_failed_nothing">Nothing was written to the card. Go back to try again.</string>
+
+    <!-- What stops a write before it starts: each one writes nothing -->
+    <string name="zy_err_image">This image can\'t be read (%1$s). Nothing was written.</string>
+    <string name="zy_err_wrong_image">This image isn\'t ZyperOS for the %1$s. Nothing was written.</string>
+    <string name="zy_err_closed_list">The image\'s list of GPU and Wi-Fi files can\'t be used: %1$s. Nothing was written.</string>
+    <string name="zy_err_closed_get">A GPU or Wi-Fi file couldn\'t be downloaded: %1$s. Check the connection and try again. Nothing was written.</string>
+    <string name="zy_err_closed_wrong">A GPU or Wi-Fi file isn\'t the one the image needs: %1$s. Nothing was written.</string>
+    <string name="zy_err_no_room">The GPU and Wi-Fi files don\'t fit in the image\'s boot partition (%1$s). Nothing was written.</string>
+    <string name="zy_err_no_overlay">This image has nothing for that board (%1$s). Pick another board, or use a newer ZyperOS. Nothing was written.</string>
+    <string name="zy_err_older">This image is older than this handheld: it has no %1$s. Choose a newer ZyperOS. Nothing was written.</string>
+    <string name="zy_err_read_back">The image\'s boot partition didn\'t read back as written (%1$s). Nothing was written.</string>
+    <string name="zy_err_checksum">The download can\'t be checked: %1$s. Try again. Nothing was written.</string>
+    <string name="zy_err_no_image">The latest ZyperOS release has no image for the %1$s.</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s has no image for the %2$s.</string>
+    <string name="zy_err_not_an_image">%1$s isn\'t a card image. Choose a .img or .img.xz file.</string>
+    <string name="zy_err_other">Something went wrong: %1$s. Nothing was written.</string>
+    <string name="zy_err_update_refused">Nothing was written. %1$s</string>
+    <string name="zy_err_flash_drive">This is a handheld\'s Flash Drive: only the ZYPEROS part of its card. To install or update, put the card in a card reader. Nothing was written.</string>
+    <string name="zy_err_busy">A card is being written. Wait for it to end, then try again.</string>
+
+    <!-- About: the app's legal notices -->
+    <string name="zy_about_app">ZyperOS Installer for Android, by Jason3x.</string>
+    <string name="zy_about_copyright">ZyperOS: copyright © 2026 Tarik Caramanico. This app is built on EtchDroid: copyright © Davide Depau and the EtchDroid contributors.</string>
+    <string name="zy_about_license">This app is free software: you can share it and change it under the GNU General Public License, version 3. ZyperOS\'s additional terms in NOTICE apply to it, except to EtchDroid\'s code, which stays under the GNU GPL version 3 alone. It comes with no warranty, to the extent the law allows.</string>
+    <string name="zy_about_marks">ZyperOS, ZyperOS Installer, Zyper and the ZyperOS logo are trademarks (NOTICE, LICENSES/TRADEMARK.md).</string>
+    <string name="zy_about_libraries">It also uses libaums, XZ for Java, Android Jetpack and Compose, Material Components and Kotlin, each under its own license, and the Lexend font, under the SIL Open Font License.</string>
+    <string name="zy_about_privacy">The app downloads ZyperOS and the handhelds\' GPU and Wi-Fi files, and sends nothing about you or your phone.</string>
+    <string name="zy_about_license_button">License</string>
+    <string name="zy_about_notices_button">Third-party notices</string>
+    <string name="zy_about_source_button">Source code</string>
+
+    <!-- The app's own update: the header's chip (the desktop's), and the line under it -->
+    <string name="zy_update_available">Update to %1$s</string>
+    <string name="zy_update_downloading">Downloading %1$s</string>
+    <string name="zy_update_ready">Install %1$s</string>
+    <string name="zy_update_installing">Installing %1$s</string>
+    <string name="zy_update_failed">Couldn\'t update · Get %1$s on GitHub</string>
+    <string name="zy_update_page">Installer %1$s is out</string>
+    <string name="zy_update_test_build">This copy of the app is a test build, which can\'t update itself. Uninstall it, then install %1$s from GitHub.</string>
+    <string name="zy_update_other_key">The download isn\'t signed with this copy\'s key, so Android won\'t put it in its place. Uninstall this copy, then install %1$s from GitHub.</string>
+    <string name="zy_update_not_it">The download isn\'t ZyperOS Installer %1$s.</string>
+    <string name="zy_update_err_sum">The download can\'t be checked: %1$s.</string>
+    <string name="zy_update_busy">A card is being written. Install when it is done.</string>
+    <string name="zy_board_kept">An update keeps the board the card has now. Pick one only to change it.</string>
+    <string name="zy_review_board_kept">Board: the one the card has now.</string>
+    <string name="zy_review_board_kept_named">Board: the one the card has now, %1$s.</string>
+    <string name="zy_err_kept_value">The card has a board line this app does not know (%1$s). Go back to the Board step and pick the board. Nothing was written.</string>
+    <string name="zy_err_kept_older">This image is older than the board on the card: it has no %1$s. Choose a newer ZyperOS, or pick the board on the Board step. Nothing was written.</string>
+</resources>

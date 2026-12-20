@@ -11,7 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'res/bgm'
-OUT = ROOT / 'site/music'
+OUT = ROOT / 'web/site/music'
 IDS = ('starfall-island', 'napping-on-a-cloud', 'bossa-nova')
 
 

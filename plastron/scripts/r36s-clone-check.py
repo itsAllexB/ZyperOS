@@ -809,7 +809,7 @@ def check_wiring():
     check(all('--y3506 ' in read(rel) and Y3506_DTB in read(rel) for rel in (
         'plastron/buildroot/board/r36s/post-image.sh', 'plastron/scripts/build-r36s-kernel.sh')),
         'post-image.sh and build-r36s-kernel.sh lay the Y3506 boards on the built Y3506 tree')
-    rs = read('installer/src-tauri/src/r36s.rs')
+    rs = read('apps/installer/src-tauri/src/r36s.rs')
     ids = re.findall(r'^\s*clone\("([a-z0-9]+)",', rs, re.M)
     check(sorted(ids) == sorted(BOARDS), 'the installer\'s Clone boards are the boards above: %s' % ' '.join(ids))
     for rel in ('plastron/buildroot/configs/r36s_defconfig', 'plastron/scripts/build-r36s-kernel.sh',

@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZyperOS Installer's own words: the desktop installer's page (apps/installer/ui/app.js and index.html),
+     word for word where a phone does the same, and in its terms ("write", never "flash") and the
+     firmware's (res/strings/GLOSSARY.md). Every language the firmware has: values-de, -es, -fr, -it,
+     -ja, -ko, -pt-rBR, -vi and -zh-rCN. -->
+<resources>
+    <!-- The header -->
+    <string name="zy_product">Installer</string>
+    <string name="zy_credit">ZyperOS Installer per Android, di Jason3x. Basato su EtchDroid.</string>
+
+    <!-- The track: each step's name -->
+    <string name="zy_track_device">Console</string>
+    <string name="zy_track_card">Scheda</string>
+    <string name="zy_track_action">Cosa fare</string>
+    <string name="zy_track_board">Scheda madre</string>
+    <string name="zy_track_source">ZyperOS</string>
+    <string name="zy_track_extras">Extra</string>
+    <string name="zy_track_systems">Sistemi</string>
+    <string name="zy_track_review">Controllo</string>
+    <string name="zy_track_write">Scrittura</string>
+
+    <!-- Under the steps: Back, what keeps Next off, Next -->
+    <string name="zy_back">Indietro</string>
+    <string name="zy_next">Avanti</string>
+    <string name="zy_step_problem">%1$s: %2$s</string>
+    <string name="zy_change">Cambia</string>
+    <string name="zy_choose">Scegli</string>
+    <string name="zy_all">Tutti</string>
+    <string name="zy_none">Nessuno</string>
+
+    <!-- Handheld -->
+    <string name="zy_device_title">Per quale console è la scheda?</string>
+    <string name="zy_device_sub">Scegli quella su cui vuoi mettere ZyperOS.</string>
+    <string name="zy_device_your_card">La tua scheda ha ZyperOS per %1$s.</string>
+    <string name="zy_device_your_file">Il tuo file immagine %1$s è per %2$s.</string>
+    <string name="zy_in_testing">In prova</string>
+    <string name="zy_need_device">Scegli la console.</string>
+
+    <!-- Card: a USB card reader plugged into the phone, and the card in it -->
+    <string name="zy_card_title">Quale scheda?</string>
+    <string name="zy_card_sub">I lettori di schede compaiono qui da soli quando li colleghi.</string>
+    <string name="zy_card_none_title">Collega un lettore di schede USB a questo telefono</string>
+    <string name="zy_card_none_what">Con la scheda microSD dentro. Compare qui da solo. Sullo slot per schede del telefono non si può scrivere.</string>
+    <string name="zy_card_new">Nuova scheda %1$s</string>
+    <string name="zy_card_zyperos">ZyperOS per %1$s</string>
+    <string name="zy_card_not_started">non ancora avviata</string>
+    <string name="zy_card_no_zyperos">Nessun ZyperOS sopra</string>
+    <string name="zy_card_large">Disco grande: controlla che sia la tua scheda · %1$s</string>
+    <string name="zy_card_unread">Sceglilo per leggere la scheda che contiene.</string>
+    <string name="zy_card_reading">Lettura della scheda</string>
+    <string name="zy_card_held">L\'app tiene questo lettore dall\'ultima scrittura. Scollegalo per usarlo di nuovo.</string>
+    <string name="zy_card_none">Non c\'è nessuna scheda in questo lettore.</string>
+    <string name="zy_card_unreadable">Impossibile leggere la scheda: %1$s</string>
+    <string name="zy_flash_drive">Il Flash Drive di una console: solo la parte ZYPEROS della sua scheda. Per installare o aggiornare, metti la scheda in un lettore di schede.</string>
+    <string name="zy_card_other">Questa scheda è per %1$s: torna a Console per sceglierla.</string>
+    <string name="zy_card_gone">La scheda non c\'è più. Ricollegala o scegline un\'altra.</string>
+    <string name="zy_need_reader">Collega un lettore di schede a questo telefono.</string>
+    <string name="zy_need_card_reader">Metti la scheda in un lettore di schede.</string>
+    <string name="zy_need_card">Scegli la scheda.</string>
+    <string name="zy_card_denied">L\'app non può usare questo lettore di schede. Sceglilo di nuovo e consenti l\'accesso.</string>
+    <string name="zy_card_asking">Consenti all\'app di usare il lettore di schede, così può leggere la scheda.</string>
+    <string name="zy_card_reading_note">Lettura della scheda.</string>
+
+    <!-- What to do -->
+    <string name="zy_action_title">Cosa vuoi fare?</string>
+    <string name="zy_update_card">Aggiorna scheda</string>
+    <string name="zy_update_what">Scrive il nuovo sistema. Mantiene giochi, musica e salvataggi.</string>
+    <string name="zy_update_none">Su questa scheda non c\'è nessun ZyperOS da aggiornare.</string>
+    <string name="zy_erase_install">Cancella e installa</string>
+    <string name="zy_erase_what">Cancella tutto sulla scheda, poi ci mette ZyperOS.</string>
+    <string name="zy_action_add_note">Aggiungere PICO-8 o PortMaster a una scheda che ha ZyperOS, e Aggiorna tramite Flash Drive, si fanno in ZyperOS Installer su un computer. Scrivono la partizione dei giochi della scheda, cosa che questa app non può fare.</string>
+    <string name="zy_need_action">Scegli cosa fare.</string>
+
+    <!-- Board: the R36S's -->
+    <string name="zy_board_title">Quale scheda madre c\'è nel tuo %1$s?</string>
+    <string name="zy_board_sub">Il nome è stampato sulla scheda madre, sotto il coperchio posteriore. Dice alla scheda quale pannello pilotare. Un solo chip RAM in alto a sinistra, accanto al chip Rockchip, indica una scheda madre clone, anche se c\'è scritto R36S-V12: si trova in Schede madri clone.</string>
+    <string name="zy_board_group_common">Più comuni</string>
+    <string name="zy_board_group_other">Altre schede madri</string>
+    <string name="zy_board_group_clone">Schede madri clone</string>
+    <string name="zy_board_group_panel">Per pannello</string>
+    <string name="zy_board_clone_hint">Una scheda madre con un solo chip RAM in alto a sinistra, accanto al chip Rockchip, è un clone, anche se riporta la scritta R36S-V12 (una V12 originale ne ha due). I nomi sono di dArkOS. Nessuna ha ancora eseguito ZyperOS.</string>
+    <string name="zy_board_group_motor">Motore di vibrazione</string>
+    <string name="zy_motor_title">Un motore di vibrazione aggiunto a questa R36S</string>
+    <string name="zy_motor_off">Solo se tu o un negozio ne avete montato uno all\'interno. Senza questo, gira sempre.</string>
+    <string name="zy_motor_on">Gira quando un gioco vibra e resta fermo il resto del tempo.</string>
+    <string name="zy_board_not_sure">Non so</string>
+    <string name="zy_board_not_sure_desc">Non scrive nulla: la scheda pilota il pannello %1$s, il suo predefinito.</string>
+    <string name="zy_board_clone_tested">dArkOS funziona. Non ancora provata con ZyperOS.</string>
+    <string name="zy_board_clone_untested">Non ancora provata con ZyperOS né con dArkOS.</string>
+    <string name="zy_board_hint_black">Se lo schermo resta nero, scegli un\'altra scheda madre e installa di nuovo.</string>
+    <string name="zy_panel_title">Quale pannello dello schermo ha il tuo %1$s?</string>
+    <string name="zy_panel_sub">Gli esemplari hanno uno di due pannelli, e la scheda non può sapere quale sia il tuo. Se lo schermo resta nero, installa di nuovo con l\'altro.</string>
+
+    <!-- Which ZyperOS -->
+    <string name="zy_source_title">Quale ZyperOS?</string>
+    <string name="zy_source_sub">L\'ultima versione va bene per la maggior parte dei giocatori.</string>
+    <string name="zy_source_sub_none">Ora non si può scaricare nessuna versione: scegli un file immagine.</string>
+    <string name="zy_source_sub_no_image">L\'ultima versione non ha un\'immagine di scheda per %1$s: scegli un file immagine per essa.</string>
+    <string name="zy_latest">Ultima versione</string>
+    <string name="zy_looking_github">Ricerca su GitHub</string>
+    <string name="zy_release_has_none">Non ha un\'immagine di scheda per %1$s</string>
+    <string name="zy_release_checked">Da GitHub, controllata con lo SHA256SUMS della versione</string>
+    <string name="zy_release_error">Impossibile raggiungere GitHub: %1$s.</string>
+    <string name="zy_looking">Ricerca di ZyperOS su GitHub.</string>
+    <string name="zy_release_no_image">ZyperOS %1$s non ha un\'immagine di scheda per %2$s. Scegli un file immagine per essa.</string>
+    <string name="zy_image_file">File immagine</string>
+    <string name="zy_image_what">Un .img.xz o .img su questo telefono.</string>
+    <string name="zy_image_for">Per %1$s · %2$s · non controllata con uno SHA256SUMS</string>
+    <string name="zy_image_copying">Copia nell\'app · %1$s di %2$s MB</string>
+    <string name="zy_image_checking">Controllo del file immagine.</string>
+    <string name="zy_image_not_zyperos">%1$s non è un\'immagine di scheda ZyperOS: non ha la partizione di avvio di ZyperOS.</string>
+    <string name="zy_image_another">%1$s Scegli un altro file.</string>
+    <string name="zy_need_image">Scegli un file immagine.</string>
+    <string name="zy_image_other">%1$s è per %2$s. Scegli il file per %3$s, oppure torna indietro e scegli %2$s.</string>
+
+    <!-- Extras: what the desktop installer adds, and how it goes on from a phone -->
+    <string name="zy_extras_title">Altro per questa scheda?</string>
+    <string name="zy_extras_sub">Su un telefono qui non c\'è nulla da scegliere. Scegli Avanti per continuare.</string>
+    <string name="zy_pico8_title">Il tuo PICO-8</string>
+    <string name="zy_pico8_phone">L\'app non può aggiungerlo. Dopo il primo avvio della scheda, copia lo zip di PICO-8 per Raspberry Pi in Bios/PICO-8 con Trasferimento file, oppure aggiungilo con ZyperOS Installer su un computer.</string>
+    <string name="zy_pm_title">PortMaster per l\'uso senza Wi-Fi</string>
+    <string name="zy_pm_phone">L\'app non può aggiungerlo. Con il Wi-Fi, Installa nell\'elenco giochi di Ports ottiene PortMaster. Senza Wi-Fi, aggiungilo dopo il primo avvio della scheda con ZyperOS Installer su un computer.</string>
+
+    <!-- Systems: an erase's home -->
+    <string name="zy_systems_title">Quali sistemi mostrare?</string>
+    <string name="zy_systems_sub">Sono tutti attivi. Disattiva quelli che non giocherai, oppure scegli Avanti per tenerli tutti.</string>
+    <string name="zy_systems_systems">Sistemi</string>
+    <string name="zy_systems_apps">Motori e app</string>
+    <string name="zy_systems_count">%1$d di %2$d</string>
+    <string name="zy_systems_hint">Dalla scheda non si toglie nulla. Un sistema disattivato esce da Home, ma i suoi giochi partono ancora da Preferiti e Recenti. Riattivalo in MENU &gt; Schermo &gt; Sistemi in Home.</string>
+    <string name="zy_need_system">Attiva almeno un sistema.</string>
+
+    <!-- Review -->
+    <string name="zy_review_title_erase">Cancellare questa scheda?</string>
+    <string name="zy_review_title_update">Aggiornare questa scheda?</string>
+    <string name="zy_review_sub">Controlla la scheda e le tue scelte, poi avvia.</string>
+    <string name="zy_review_gone">La scheda non c\'è più</string>
+    <string name="zy_review_gone_what">Ricollegala, oppure torna a Scheda e scegline un\'altra.</string>
+    <string name="zy_review_release">ZyperOS %1$s, da GitHub</string>
+    <string name="zy_review_file">%1$s, non controllata con uno SHA256SUMS</string>
+    <string name="zy_none_extras">Nessuno</string>
+    <string name="zy_review_systems_all">Tutti (%1$d)</string>
+    <string name="zy_review_systems_some">%1$d di %2$d in Home</string>
+    <string name="zy_zyperos_version">ZyperOS %1$s</string>
+    <string name="zy_review_erase_what">Tutto ciò che contiene viene cancellato. Poi ci va %1$s per %2$s.</string>
+    <string name="zy_review_update_what">%1$s sostituisce il sistema sulla scheda. Giochi, musica e salvataggi restano.</string>
+    <string name="zy_review_board">Scheda madre: %1$s.</string>
+    <string name="zy_review_panel">Pannello dello schermo: %1$s.</string>
+    <string name="zy_review_motor_added">motore di vibrazione aggiunto</string>
+    <string name="zy_review_motor">Il motore di vibrazione che hai aggiunto gira nei giochi, non sempre.</string>
+    <string name="zy_review_erase_tick">Cancella %1$s, %2$s</string>
+    <string name="zy_review_hint">Tieni fermi il telefono e il lettore di schede mentre la scheda viene scritta: un lettore che si muove può perdere la connessione.</string>
+    <string name="zy_need_tick">Spunta la casella per cancellare questa scheda.</string>
+
+    <!-- The write -->
+    <string name="zy_working_install">Installazione di ZyperOS</string>
+    <string name="zy_working_update">Aggiornamento della scheda</string>
+    <string name="zy_working_card_only">Scrittura della scheda</string>
+    <string name="zy_working_card">%1$s · %2$s · per %3$s</string>
+    <string name="zy_step_get">Download</string>
+    <string name="zy_step_check">Controllo</string>
+    <string name="zy_step_write">Scrittura</string>
+    <string name="zy_step_read_back">Rilettura</string>
+    <string name="zy_phase_bytes">%1$s · %2$s di %3$s MB</string>
+    <string name="zy_phase_speed">%1$s MB/s</string>
+    <string name="zy_eta_s">mancano circa %1$d s</string>
+    <string name="zy_eta_min">mancano circa %1$d min</string>
+    <string name="zy_phase_starting">Avvio</string>
+    <string name="zy_phase_stopping">Arresto</string>
+    <string name="zy_phase_downloading">Download in corso</string>
+    <string name="zy_detail_downloading">Da GitHub, poi controllato con lo SHA256SUMS della versione.</string>
+    <string name="zy_phase_checking">Controllo dell\'immagine</string>
+    <string name="zy_detail_checking">Il download tenuto da prima, controllato con lo SHA256SUMS della versione.</string>
+    <string name="zy_phase_reading">Lettura dell\'immagine</string>
+    <string name="zy_detail_reading_closed">Per l\'elenco dei file grafici e Wi-Fi di cui ha bisogno il suo sistema, così questa scheda riceve proprio quelli.</string>
+    <string name="zy_detail_reading">Per essere sicuri che sia ZyperOS per %1$s.</string>
+    <string name="zy_phase_fetching">Recupero dei file grafici e Wi-Fi</string>
+    <string name="zy_detail_fetching">Da dove l\'elenco dell\'immagine dice che sono pubblicati, ognuno controllato con la sua somma di controllo, poi messi solo su questa scheda. ZyperOS non può includerli da sé.</string>
+    <string name="zy_phase_unpacking">Preparazione della partizione di avvio</string>
+    <string name="zy_detail_unpacking">Decompressa su questo telefono, con i file propri di questa scheda dentro. Il resto dell\'immagine viene decompresso mentre si scrive.</string>
+    <string name="zy_phase_writing">Scrittura</string>
+    <string name="zy_phase_reading_back">Rilettura</string>
+    <string name="zy_detail_write_fresh">Tutta la scheda: ZyperOS e il sistema sotto.</string>
+    <string name="zy_detail_write_update">Solo la parte di sistema. Giochi, musica e salvataggi restano.</string>
+    <string name="zy_detail_read_back">Tutto ciò che è stato scritto viene riletto e confrontato, per essere sicuri che la scheda lo contenga.</string>
+    <string name="zy_stop">Ferma</string>
+    <string name="zy_notify">Avvisami alla fine</string>
+
+    <!-- How it ended -->
+    <string name="zy_finished_fresh">ZyperOS è sulla scheda</string>
+    <string name="zy_finished_update">La scheda è aggiornata</string>
+    <string name="zy_finished_written">La scheda è scritta</string>
+    <string name="zy_finished_held">L\'app tiene il lettore di schede, quindi il telefono lascia stare la scheda. Puoi scollegarlo ed estrarre la scheda.</string>
+    <string name="zy_finished_fresh_what">Mettila in %1$s e accendila. Al primo avvio viene creata la partizione ZYPEROS per i tuoi giochi, quindi ci vuole un po\' di più.</string>
+    <string name="zy_finished_update_what">Mettila in %1$s e accendila. Giochi, musica e salvataggi sono come prima.</string>
+    <string name="zy_finished_put_in">Mettila nella tua console e accendila.</string>
+    <string name="zy_finished_board">Se lo schermo resta nero, scegli un\'altra scheda madre e installa di nuovo.</string>
+    <string name="zy_finished_panel">Se lo schermo resta nero, installa di nuovo con l\'altro pannello dello schermo.</string>
+    <string name="zy_done">Fatto</string>
+    <string name="zy_stopped">Fermato</string>
+    <string name="zy_stopped_nothing">Non è stato scritto nulla.</string>
+    <string name="zy_stopped_nothing_what">La scheda è com\'era. Torna indietro per riprovare.</string>
+    <string name="zy_stopped_partway">Fermato a metà</string>
+    <string name="zy_stopped_fresh">Ora la scheda non ha nessun sistema.</string>
+    <string name="zy_stopped_fresh_what">Torna indietro e installa di nuovo per finire.</string>
+    <string name="zy_stopped_update">La scheda non si avvia finché l\'aggiornamento non è finito.</string>
+    <string name="zy_stopped_update_what">Torna indietro e aggiorna di nuovo. Giochi, musica e salvataggi ci sono ancora.</string>
+    <string name="zy_failed">Non ha funzionato</string>
+    <string name="zy_failed_unknown">Qualcosa è andato storto.</string>
+    <string name="zy_failed_wrote">Ora non ci si può fidare di nulla sulla scheda. Torna indietro e installa di nuovo.</string>
+    <string name="zy_failed_nothing">Non è stato scritto nulla sulla scheda. Torna indietro per riprovare.</string>
+
+    <!-- What stops a write before it starts: each one writes nothing -->
+    <string name="zy_err_image">Impossibile leggere questa immagine (%1$s). Non è stato scritto nulla.</string>
+    <string name="zy_err_wrong_image">Questa immagine non è ZyperOS per %1$s. Non è stato scritto nulla.</string>
+    <string name="zy_err_closed_list">Impossibile usare l\'elenco dei file GPU e Wi-Fi dell\'immagine: %1$s. Non è stato scritto nulla.</string>
+    <string name="zy_err_closed_get">Impossibile scaricare un file GPU o Wi-Fi: %1$s. Controlla la connessione e riprova. Non è stato scritto nulla.</string>
+    <string name="zy_err_closed_wrong">Un file GPU o Wi-Fi non è quello che serve all\'immagine: %1$s. Non è stato scritto nulla.</string>
+    <string name="zy_err_no_room">I file GPU e Wi-Fi non entrano nella partizione di avvio dell\'immagine (%1$s). Non è stato scritto nulla.</string>
+    <string name="zy_err_no_overlay">Questa immagine non contiene nulla per quella scheda madre (%1$s). Scegline un\'altra o usa uno ZyperOS più recente. Non è stato scritto nulla.</string>
+    <string name="zy_err_older">Questa immagine è più vecchia di questa console: non ha %1$s. Scegli uno ZyperOS più recente. Non è stato scritto nulla.</string>
+    <string name="zy_err_read_back">La partizione di avvio dell\'immagine non è stata riletta come scritta (%1$s). Non è stato scritto nulla.</string>
+    <string name="zy_err_checksum">Impossibile controllare il download: %1$s. Riprova. Non è stato scritto nulla.</string>
+    <string name="zy_err_no_image">L\'ultima versione di ZyperOS non ha un\'immagine per %1$s.</string>
+    <string name="zy_err_no_image_own">ZyperOS %1$s non ha un\'immagine per %2$s.</string>
+    <string name="zy_err_not_an_image">%1$s non è un\'immagine di scheda. Scegli un file .img o .img.xz.</string>
+    <string name="zy_err_other">Qualcosa è andato storto: %1$s. Non è stato scritto nulla.</string>
+    <string name="zy_err_update_refused">Non è stato scritto nulla. %1$s</string>
+    <string name="zy_err_flash_drive">Questo è il Flash Drive di una console: solo la parte ZYPEROS della sua scheda. Per installare o aggiornare, metti la scheda in un lettore di schede. Non è stato scritto nulla.</string>
+    <string name="zy_err_busy">È in corso la scrittura di una scheda. Aspetta che finisca, poi riprova.</string>
+
+    <!-- About: the app's legal notices -->
+    <string name="zy_about_app">ZyperOS Installer per Android, di Jason3x.</string>
+    <string name="zy_about_copyright">ZyperOS: copyright © 2026 Tarik Caramanico. Questa app è basata su EtchDroid: copyright © Davide Depau e i contributori di EtchDroid.</string>
+    <string name="zy_about_license">Questa app è software libero: puoi condividerla e modificarla secondo la GNU General Public License, versione 3. Si applicano i termini aggiuntivi di ZyperOS in NOTICE, tranne che al codice di EtchDroid, che resta solo sotto la GNU GPL versione 3. Non offre alcuna garanzia, nei limiti consentiti dalla legge.</string>
+    <string name="zy_about_marks">ZyperOS, ZyperOS Installer, Zyper e il logo ZyperOS sono marchi (NOTICE, LICENSES/TRADEMARK.md).</string>
+    <string name="zy_about_libraries">Usa anche libaums, XZ for Java, Android Jetpack e Compose, Material Components e Kotlin, ciascuno con la propria licenza, e il font Lexend, con la SIL Open Font License.</string>
+    <string name="zy_about_privacy">L\'app scarica ZyperOS e i file GPU e Wi-Fi delle console, e non invia nulla su di te né sul tuo telefono.</string>
+    <string name="zy_about_license_button">Licenza</string>
+    <string name="zy_about_notices_button">Avvisi di terze parti</string>
+    <string name="zy_about_source_button">Codice sorgente</string>
+
+    <string name="zy_update_available">Aggiorna a %1$s</string>
+    <string name="zy_update_downloading">Download di %1$s</string>
+    <string name="zy_update_ready">Installa %1$s</string>
+    <string name="zy_update_installing">Installazione di %1$s</string>
+    <string name="zy_update_failed">Impossibile aggiornare · Scarica %1$s da GitHub</string>
+    <string name="zy_update_page">È uscito Installer %1$s</string>
+    <string name="zy_update_test_build">Questa copia dell\'app è una build di prova, che non può aggiornarsi da sola. Disinstallala, poi installa %1$s da GitHub.</string>
+    <string name="zy_update_other_key">Il download non è firmato con la chiave di questa copia, quindi Android non lo mette al suo posto. Disinstalla questa copia, poi installa %1$s da GitHub.</string>
+    <string name="zy_update_not_it">Il download non è ZyperOS Installer %1$s.</string>
+    <string name="zy_update_err_sum">Impossibile controllare il download: %1$s.</string>
+    <string name="zy_update_busy">È in corso la scrittura di una scheda. Installa quando ha finito.</string>
+    <string name="zy_board_kept">Un aggiornamento mantiene la scheda madre che la scheda ha ora. Sceglierne una solo per cambiarla.</string>
+    <string name="zy_review_board_kept">Scheda madre: quella che la scheda ha ora.</string>
+    <string name="zy_review_board_kept_named">Scheda madre: quella che la scheda ha ora, %1$s.</string>
+    <string name="zy_err_kept_value">La scheda ha una riga di scheda madre che questa app non conosce (%1$s). Torna al passo della scheda madre e scegli la scheda madre. Non è stato scritto nulla.</string>
+    <string name="zy_err_kept_older">Questa immagine è più vecchia della scheda madre sulla scheda: non ha %1$s. Scegli uno ZyperOS più recente, oppure scegli la scheda madre nel passo della scheda madre. Non è stato scritto nulla.</string>
+</resources>
