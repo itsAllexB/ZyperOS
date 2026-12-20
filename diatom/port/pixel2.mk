@@ -12,5 +12,9 @@ PIXEL2_PKGS := sdl2 egl glesv2 gbm libdrm
 # display's gamma table, emptied (port/panelgamma.c); the FPS readout,
 # ZyperOS's own drawing of it too (port/hud.c)
 SRC += port/osdbar.c port/themefile.c port/rumble_evdev.c port/panelgamma.c port/hud.c
+# Vulkan cores (src/vkhw.c, port/vk_gpu.h): the PSP's on PanVK where the
+# port says so (RK_VULKAN); Vulkan's headers from the device system's, its
+# loader opened only when a core asks
+VKHW := src/vkhw.c
 CFLAGS  += $(shell $(PKG_CONFIG) --cflags $(PIXEL2_PKGS))
 LDFLAGS += $(shell $(PKG_CONFIG) --libs $(PIXEL2_PKGS)) -lm -ldl -lpthread

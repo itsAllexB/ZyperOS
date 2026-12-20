@@ -85,6 +85,10 @@ $(LZ4_OBJ): CFLAGS := -std=gnu11 -O3 -MMD -MP
 # port/$(PORT).mk: a new handheld's port brings its own, and nothing here
 # names one. A port on another's hardware includes that one's (port/r36s.mk).
 include port/$(PORT).mk
+# Vulkan cores (src/vkhw.c): none unless the port's .mk names it
+# (port/pixel2.mk), and the stand-in that says no in its place
+VKHW ?= src/vkhw_none.c
+SRC  += src/vkshare.c $(VKHW)
 # The stub's dlsym, in libdl on an older glibc
 ifeq ($(shell uname -s),Linux)
   STUB_LIBS := -ldl

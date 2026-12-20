@@ -1269,7 +1269,9 @@ static void usage(void)
 		"learn - it has no core list - so whoever launches it says.\n"
 		"\nSRAM is automatic: read at load, written when it changes, flushed on\n"
 		"exit and on SIGTERM. Save states take paths, never slot numbers - slots\n"
-		"belong to the launcher.\n\n");
+		"belong to the launcher.\n\n"
+		"diatom --vk-check: the Vulkan chain a Vulkan core would use (src/vkhw.c),\n"
+		"tried as before such a game; 0 when it works, and the log says why not.\n\n");
 	for (i = 0; i < diatom_mode_count; i++)
 		fprintf(stderr, "  %-10s %s\n",
 		        diatom_modes[i].name, diatom_modes[i].note);
@@ -4735,7 +4737,7 @@ int main(int argc, char **argv)
 	const char *sock = getenv("DIATOM_SOCKET");
 	const char *cores_dir = NULL;
 	const char *channels = "stereo";
-	bool list_options = false, stylus = false;
+	bool list_options = false, stylus = false, vk_check = false;
 	const char *frameskip = "";
 	const char *power = "";
 	const char *pace = "";
@@ -4795,6 +4797,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--socket") && i + 1 < argc) sock = argv[++i];
 		else if (!strcmp(argv[i], "--cores") && i + 1 < argc) cores_dir = argv[++i];
 		else if (!strcmp(argv[i], "--list-options")) list_options = true;
+		else if (!strcmp(argv[i], "--vk-check")) vk_check = true;
 		/* RUN's screens=, frameskip= and SETSCREENS, for a DS game run
 		 * standalone: the desktop and the container tests have no launcher. */
 		else if (!strcmp(argv[i], "--screens") && i + 1 < argc)
@@ -4835,7 +4838,7 @@ int main(int argc, char **argv)
 	}
 	/* A core is required standalone, but under the protocol it arrives with
 	 * each RUN, so its absence is not an error at startup. */
-	if (!core_path && !sock) { usage(); return 1; }
+	if (!core_path && !sock && !vk_check) { usage(); return 1; }
 
 	for (i = 0; i < diatom_mode_count; i++)
 		if (!strcmp(display, diatom_modes[i].name)) start_mode = i;
@@ -4901,6 +4904,17 @@ int main(int argc, char **argv)
 	if (!diatom_port_init(&g_caps)) {
 		fprintf(stderr, "diatom: port init failed\n");
 		return 2;
+	}
+	/* The check alone, before the clocks or the power are touched: the
+	 * port takes no display until a frame is shown, so it runs beside the
+	 * resident Diatom and the launcher */
+	if (vk_check) {
+		bool ok = diatom_vk_ready(&g_caps);
+
+		printf("diatom: the Vulkan check %s\n", ok ? "passed"
+		       : g_caps.vulkan ? "failed (the log says at which step)" : "not run: no Vulkan cores here");
+		diatom_port_shutdown();
+		return ok ? 0 : 1;
 	}
 	diatom_port_fast_clock(false, false);
 	diatom_port_power(DIATOM_POWER_FULL);

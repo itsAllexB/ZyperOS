@@ -435,6 +435,15 @@ static bool env_cb(unsigned cmd, void *data)
 		h->result = r;
 		return true;
 	}
+	/* A Vulkan core's (src/diatom_vk.h, src/vkhw.c): whether this handheld
+	 * shows Vulkan cores, whether this run's check of the chain passed, and
+	 * the images it shares */
+	if (cmd == DIATOM_ENV_VK_OFFERED || cmd == DIATOM_ENV_VK_READY) {
+		if (!data) return false;
+		*(bool *)data = cmd == DIATOM_ENV_VK_OFFERED ? diatom_vk_offered(g_caps) : diatom_vk_ready(g_caps);
+		return true;
+	}
+	if (cmd == DIATOM_ENV_VK_IMAGES) return data && diatom_vk_images(data);
 	switch (MASK(cmd)) {
 
 	/* ---- video ---------------------------------------------------------- */
@@ -452,6 +461,18 @@ static bool env_cb(unsigned cmd, void *data)
 	case MASK(RETRO_ENVIRONMENT_SET_HW_RENDER):
 		/* A core that draws with the GPU. See hw.c. */
 		return data && diatom_hw_request(data, g_caps);
+	case MASK(RETRO_ENVIRONMENT_SET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE):
+		/* A Vulkan core's way to make its own device (src/vkhw.c) */
+		return data && diatom_vk_negotiation(data);
+	case MASK(RETRO_ENVIRONMENT_GET_HW_RENDER_INTERFACE): {
+		/* The Vulkan core's device, queue and sync calls, once its context
+		 * is up (src/vkhw.c) */
+		const void *iface = diatom_vk_interface();
+
+		if (!data || !iface) return false;
+		*(const void **)data = iface;
+		return true;
+	}
 	case MASK(RETRO_ENVIRONMENT_GET_PERF_INTERFACE): {
 		struct retro_perf_callback *p = data;
 

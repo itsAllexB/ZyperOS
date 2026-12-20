@@ -50,6 +50,53 @@ static int gpu_take_slot(EGLSyncKHR *done)
 	return i;
 }
 
+/* The frame in slot i, w x h at the texture's corner, handed to the thread
+ * with its end (`fence`, or a sync file `fence_fd`): present_gpu's own last
+ * step, which a Vulkan core's frame takes from the core's thread when the
+ * core presents it (port/vk_gpu.h). The slot is the core's until here, so
+ * its frame is written outside the lock. */
+static void gpu_publish(int i, int w, int h, diatom_rect dst, diatom_filter filter, int strength,
+                        const diatom_plane *planes, int nplanes, EGLSyncKHR fence, int fence_fd)
+{
+	mailbox_frame *f = &g_frames[i];
+	static int lw = -1, lh = -1;
+
+	if (w != lw || h != lh) {
+		lw = w; lh = h;
+		port_logf(DIATOM_LOG_INFO,
+		          "present: GPU frame %dx%d of %dx%d -> dst %dx%d at %d,%d %s",
+		          w, h, g_gpu_w, g_gpu_h, dst.w, dst.h, dst.x, dst.y,
+		          filter == DIATOM_FILTER_SHARP ? "sharp" : "nearest");
+	}
+	f->gpu = true;
+	f->plain = false;
+	f->top_down = g_gpu_top_down;
+	f->gpu_tex = g_gpu_tex[i];
+	f->tex_w = g_gpu_w;
+	f->tex_h = g_gpu_h;
+	f->w = w;
+	f->h = h;
+	f->fmt = DIATOM_PIX_XRGB8888;
+	f->dst = dst;
+	f->filter = filter;
+	f->strength = strength;
+	f->fence = fence;
+	f->fence_fd = fence_fd;
+	f->nplanes = nplanes;
+	if (nplanes) memcpy(f->planes, planes, sizeof planes[0] * (size_t)nplanes);
+
+	pthread_mutex_lock(&g_mx);
+	f->seq = g_gpu_seq + 1;
+	g_gpu_last = i;
+	if (g_pending >= 0 && g_pending != i) drop_fence(g_pending);
+	g_presented = true;
+	g_pending = i;
+	g_gpu_drawing = -1;
+	g_gpu_seq++;
+	pthread_cond_signal(&g_cv);
+	pthread_mutex_unlock(&g_mx);
+}
+
 /* A Vulkan core's frames, in images it shares */
 #include "vk_gpu.h"
 
@@ -184,8 +231,9 @@ void diatom_port_gpu_end(void)
 		vk_gpu_close(&g_gpu_drawn_fd[i]);
 	}
 	g_gpu_drawing = -1;
-	pthread_mutex_unlock(&g_mx);
 	vk_gpu_close(&g_gpu_read_fd);
+	g_vk_look.set = false;
+	pthread_mutex_unlock(&g_mx);
 	g_gpu_last = -1;
 	if (g_gpu_throttle != EGL_NO_SYNC_KHR) {
 		p_destroy_sync(g_egl_display, g_gpu_throttle);
@@ -236,35 +284,23 @@ void *diatom_port_gpu_proc(const char *name)
 
 void diatom_port_present_gpu(int w, int h, diatom_rect dst, diatom_filter filter)
 {
-	mailbox_frame *f;
-	EGLSyncKHR fence = EGL_NO_SYNC_KHR, throttle;
-	int i, fence_fd = -1;
+	EGLSyncKHR fence, throttle;
+	int i;
 
 	if (g_gpu_ctx == EGL_NO_CONTEXT || w <= 0 || h <= 0 || !g_thread_running) return;
+	if (g_gpu_shared) {
+		/* A Vulkan core's frames go to the thread when the core presents
+		 * them, from its own thread (diatom_port_gpu_drawn): here only how
+		 * they are shown */
+		vk_gpu_look(w, h, dst, filter);
+		return;
+	}
 	pthread_mutex_lock(&g_mx);
 	i = g_gpu_drawing;
 	pthread_mutex_unlock(&g_mx);
 	if (i < 0) return;              /* nothing drawn since the last one */
 	if (w > g_gpu_w) w = g_gpu_w;
 	if (h > g_gpu_h) h = g_gpu_h;
-
-	if (g_gpu_shared) {
-		/* A Vulkan core's frame: its end is the sync file it gave
-		 * (diatom_port_gpu_drawn), and the core keeps its own pace */
-		static bool told;
-
-		pthread_mutex_lock(&g_mx);
-		fence_fd = g_gpu_drawn_fd[i];
-		g_gpu_drawn_fd[i] = -1;
-		pthread_mutex_unlock(&g_mx);
-		if (fence_fd < 0 && !told) {
-			told = true;
-			port_logf(DIATOM_LOG_WARN, PORT_NAME ": a Vulkan frame came with no end (slot %d)", i);
-		}
-		vk_gpu_close(&g_gpu_read_fd);
-		if (fence_fd >= 0) g_gpu_read_fd = dup(fence_fd);
-		goto publish;
-	}
 	/* Into the core's command stream after its drawing, and flushed: the
 	 * thread's wait flushes only its own context. */
 	fence = p_create_sync(g_egl_display, EGL_SYNC_FENCE_KHR, NULL);
@@ -297,47 +333,7 @@ void diatom_port_present_gpu(int w, int h, diatom_rect dst, diatom_filter filter
 		wait_sync(g_gpu_throttle);
 	}
 	g_gpu_throttle = throttle;
-
-publish:
-	{
-		static int lw = -1, lh = -1;
-
-		if (w != lw || h != lh) {
-			lw = w; lh = h;
-			port_logf(DIATOM_LOG_INFO,
-			          "present: GPU frame %dx%d of %dx%d -> dst %dx%d at %d,%d %s",
-			          w, h, g_gpu_w, g_gpu_h, dst.w, dst.h, dst.x, dst.y,
-			          filter == DIATOM_FILTER_SHARP ? "sharp" : "nearest");
-		}
-	}
-	f = &g_frames[i];
-	f->gpu = true;
-	f->plain = false;
-	f->top_down = g_gpu_top_down;
-	f->gpu_tex = g_gpu_tex[i];
-	f->tex_w = g_gpu_w;
-	f->tex_h = g_gpu_h;
-	f->w = w;
-	f->h = h;
-	f->fmt = DIATOM_PIX_XRGB8888;
-	f->dst = dst;
-	f->filter = filter;
-	f->strength = g_strength;
-	f->fence = fence;
-	f->fence_fd = fence_fd;
-	f->seq = g_gpu_seq + 1;         /* g_gpu_seq is this thread's alone to change */
-	f->nplanes = g_nplanes;
-	if (g_nplanes) memcpy(f->planes, g_planes, sizeof g_planes[0] * (size_t)g_nplanes);
-	g_gpu_last = i;
-
-	pthread_mutex_lock(&g_mx);
-	if (g_pending >= 0 && g_pending != i) drop_fence(g_pending);
-	g_presented = true;
-	g_pending = i;
-	g_gpu_drawing = -1;
-	g_gpu_seq++;
-	pthread_cond_signal(&g_cv);
-	pthread_mutex_unlock(&g_mx);
+	gpu_publish(i, w, h, dst, filter, g_strength, g_planes, g_nplanes, fence, -1);
 }
 
 bool diatom_port_gpu_read(void *xrgb, int *w, int *h, size_t cap)
@@ -348,10 +344,22 @@ bool diatom_port_gpu_read(void *xrgb, int *w, int *h, size_t cap)
 	uint32_t *out = xrgb;
 	int x, y, fw, fh;
 
-	if (g_gpu_ctx == EGL_NO_CONTEXT || g_gpu_last < 0 || !xrgb) return false;
+	int last, rfd = -1;
+
+	pthread_mutex_lock(&g_mx);
+	last = g_gpu_last;
+	if (g_gpu_shared && g_gpu_read_fd >= 0) rfd = dup(g_gpu_read_fd);
+	pthread_mutex_unlock(&g_mx);
+	if (g_gpu_ctx == EGL_NO_CONTEXT || last < 0 || !xrgb) {
+		if (rfd >= 0) close(rfd);
+		return false;
+	}
 	/* A Vulkan core's frame is read once it is drawn: its end, bounded */
-	if (g_gpu_shared && g_gpu_read_fd >= 0) fd_wait(g_gpu_read_fd, 1000);
-	f = &g_frames[g_gpu_last];
+	if (rfd >= 0) {
+		fd_wait(rfd, 1000);
+		close(rfd);
+	}
+	f = &g_frames[last];
 	fw = f->w;
 	fh = f->h;
 	if ((size_t)fw * (size_t)fh * 4 > cap) return false;
@@ -364,7 +372,7 @@ bool diatom_port_gpu_read(void *xrgb, int *w, int *h, size_t cap)
 	glGetIntegerv(GL_PACK_ALIGNMENT, &prev_align);
 	glBindFramebuffer(GL_FRAMEBUFFER, g_gpu_read_fb);
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-	                       g_gpu_tex[g_gpu_last], 0);
+	                       g_gpu_tex[last], 0);
 	glPixelStorei(GL_PACK_ALIGNMENT, 4);
 	glReadPixels(0, 0, fw, fh, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
 	glPixelStorei(GL_PACK_ALIGNMENT, prev_align);

@@ -203,7 +203,24 @@ void diatom_env_poll_hook(diatom_poll_hook fn);
  * (the core then gives the game 0xFF, as before). NULL for none. */
 #define DIATOM_ENV_LINK_HOLD (RETRO_ENVIRONMENT_PRIVATE | 0x5A4C)
 #define DIATOM_ENV_LINK_LOST (RETRO_ENVIRONMENT_PRIVATE | 0x5A4D)
-/* And the Vulkan core's three, after them (src/diatom_vk.h) */
+/* A core that draws with Vulkan (src/vkhw.c; src/vkhw_none.c on a port
+ * with none). offered: the port shows Vulkan cores. ready: this run's
+ * check of the whole chain passed (run at the first ask, kept). The rest
+ * are hw.c's and env.c's: the core's negotiation interface and its shared
+ * images taken (any thread), the context made for a game (start), the
+ * images it handed over taken at each frame (frame), its queue drained
+ * (idle), everything let go (end), and the interface GET_HW_RENDER_INTERFACE
+ * answers with. */
+bool diatom_vk_offered(const diatom_port_caps *caps);
+bool diatom_vk_ready(const diatom_port_caps *caps);
+bool diatom_vk_negotiation(const void *iface);
+bool diatom_vk_images(const struct diatom_vk_images *in);
+bool diatom_vk_start(const diatom_gpu_spec *spec);
+void diatom_vk_frame(void);
+void diatom_vk_idle(void);
+void diatom_vk_end(void);
+const void *diatom_vk_interface(void);
+/* And the Vulkan core's three calls, after them (src/diatom_vk.h) */
 _Static_assert(DIATOM_ENV_VK_OFFERED == (RETRO_ENVIRONMENT_PRIVATE | 0x5A56) &&
                DIATOM_ENV_VK_IMAGES == (RETRO_ENVIRONMENT_PRIVATE | 0x5A58),
                "the Vulkan calls are in libretro's private range");

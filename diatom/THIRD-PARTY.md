@@ -18,6 +18,18 @@ interface between them carries no copyleft.
 
 Full text is at the top of the file.
 
+## `src/libretro_vulkan.h`
+
+libretro's Vulkan interfaces (the hardware render interface and the context
+negotiation one), vendored beside `src/libretro.h`, from the same
+libretro-common, for the cores that draw with Vulkan (`src/vkhw.c`).
+
+- **Copyright (C) 2010-2020 The RetroArch team**
+- **MIT-style permissive license**, and the header states that its license
+  statement *"only applies to this libretro API header (libretro_vulkan.h)"*.
+
+Full text is at the top of the file.
+
 ## `vendor/rcheevos/`
 
 RetroAchievements' implementation of their achievement condition language,

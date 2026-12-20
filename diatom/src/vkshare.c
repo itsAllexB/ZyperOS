@@ -1,6 +1,7 @@
 /* A Vulkan core's shared images, checked (src/vkshare.h). */
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "vkshare.h"
 
@@ -60,5 +61,52 @@ bool vkshare_take(const struct diatom_vk_images *in, int slots, int max_w, int m
 		got.img[im->index].pitch = im->pitch;
 	}
 	*out = got;
+	return true;
+}
+
+void vkshare_drop(vkshare_pending *p)
+{
+	int i;
+
+	if (!p->has) return;
+	for (i = 0; i < p->imgs.count; i++)
+		if (p->imgs.img[i].fd >= 0) close(p->imgs.img[i].fd);
+	memset(p, 0, sizeof *p);
+}
+
+bool vkshare_pend(vkshare_pending *p, const struct diatom_vk_images *in, int max_w, int max_h,
+                  char *why, size_t n)
+{
+	vkshare_pending next;
+	uint32_t i;
+	int s;
+
+	memset(&next, 0, sizeof next);
+	if (!vkshare_take(in, DIATOM_GPU_SLOTS, max_w, max_h, &next.imgs, why, n)) return false;
+	for (s = 0; s < next.imgs.count; s++) next.imgs.img[s].fd = -1;
+	for (i = 0; i < in->count; i++) {
+		int fd = dup(in->images[i].fd);
+
+		if (fd < 0) {
+			snprintf(why, n, "image %u's fd would not dup", i);
+			next.has = true;
+			vkshare_drop(&next);
+			return false;
+		}
+		next.imgs.img[in->images[i].index].fd = fd;
+		next.image[in->images[i].index] = in->images[i].image;
+	}
+	next.has = true;
+	vkshare_drop(p);
+	*p = next;
+	return true;
+}
+
+bool vkshare_collect(vkshare_pending *p, diatom_gpu_images *out, uint64_t image[DIATOM_GPU_SLOTS])
+{
+	if (!p->has) return false;
+	*out = p->imgs;
+	memcpy(image, p->image, sizeof p->image);
+	memset(p, 0, sizeof *p);
 	return true;
 }

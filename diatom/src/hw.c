@@ -1,4 +1,5 @@
-/* Cores that draw with the GPU: libretro's hardware rendering, OpenGL ES only.
+/* Cores that draw with the GPU: libretro's hardware rendering, OpenGL ES, and
+ * Vulkan where the port shows Vulkan cores (src/vkhw.c).
  *
  * Every core Diatom ran drew in software until the Dreamcast. Flycast draws
  * with OpenGL ES and has no software renderer worth playing, and the one that
@@ -20,6 +21,7 @@
 
 static struct retro_hw_render_callback g_hw;
 static bool g_asked;            /* this load asked for the GPU */
+static bool g_vulkan;           /* and for Vulkan (src/vkhw.c) */
 static bool g_live;             /* the context is up and the core was told */
 
 /* The core's own retro_run, while hw_run stands in for it */
@@ -38,6 +40,15 @@ static uintptr_t    g_fb;
  * the next texture has to come from here. */
 static void hw_run(void)
 {
+	if (g_vulkan) {
+		/* The images a Vulkan core made since (its first ones in
+		 * context_reset, new ones when it makes them again), taken before
+		 * the frame and before the frame it drew goes on */
+		diatom_vk_frame();
+		g_core_run();
+		diatom_vk_frame();
+		return;
+	}
 	g_fb = diatom_port_gpu_target();
 	g_core_run();
 }
@@ -68,10 +79,20 @@ bool diatom_hw_request(struct retro_hw_render_callback *cb, const diatom_port_ca
 	case RETRO_HW_CONTEXT_OPENGLES2:
 	case RETRO_HW_CONTEXT_OPENGLES3:
 	case RETRO_HW_CONTEXT_OPENGLES_VERSION:
+		g_vulkan = false;
+		break;
+	case RETRO_HW_CONTEXT_VULKAN:
+		/* Where the port shows Vulkan cores and this run's check of the
+		 * chain passed (run here if the core did not ask first) */
+		if (!diatom_vk_ready(caps)) {
+			printf("diatom: the core asked for Vulkan, which this run cannot give it\n");
+			return false;
+		}
+		g_vulkan = true;
 		break;
 	default:
-		/* OpenGL proper and Vulkan: none here. A core that asks for several
-		 * in turn (Flycast does) comes back with the next. */
+		/* OpenGL proper: none here. A core that asks for several in turn
+		 * (Flycast does) comes back with the next. */
 		return false;
 	}
 	cb->get_current_framebuffer = hw_framebuffer;
@@ -84,6 +105,7 @@ bool diatom_hw_request(struct retro_hw_render_callback *cb, const diatom_port_ca
 void diatom_hw_load_begin(void)
 {
 	g_asked = false;
+	g_vulkan = false;
 }
 
 bool diatom_hw_start(diatom_core *c)
@@ -104,7 +126,8 @@ bool diatom_hw_start(diatom_core *c)
 	/* libretro's flag, true for GL's own way up (Flycast's), false for a
 	 * core that draws its first row at the top */
 	spec.top_down = !g_hw.bottom_left_origin;
-	if (!diatom_port_gpu_begin(&spec)) {
+	spec.shared = false;
+	if (g_vulkan ? !diatom_vk_start(&spec) : !diatom_port_gpu_begin(&spec)) {
 		fprintf(stderr, "diatom: no GPU context for the core\n");
 		return false;
 	}
@@ -112,6 +135,11 @@ bool diatom_hw_start(diatom_core *c)
 	g_core = c;
 	g_core_run = c->run;
 	c->run = hw_run;
+	if (g_vulkan) {
+		if (g_hw.context_reset) g_hw.context_reset();
+		diatom_vk_frame();
+		return true;
+	}
 	/* For a core that asks as its context comes up, before its first frame */
 	g_fb = diatom_port_gpu_target();
 	if (g_hw.context_reset) g_hw.context_reset();
@@ -125,8 +153,13 @@ void diatom_hw_unload(void)
 	 * emulation thread waited on a frame that never came, and the unload
 	 * waited on that thread: Quit hung (2026-11-04). */
 	if (!g_live) return;
+	/* A Vulkan core's queue idle first; the images the port shows let go
+	 * after the core's own things, and its device and the instance last */
+	if (g_vulkan) diatom_vk_idle();
 	if (g_hw.context_destroy) g_hw.context_destroy();
 	diatom_port_gpu_end();
+	if (g_vulkan) diatom_vk_end();
+	g_vulkan = false;
 	g_core->run = g_core_run;
 	g_core = NULL;
 	g_fb = 0;

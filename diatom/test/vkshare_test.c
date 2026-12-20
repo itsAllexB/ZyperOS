@@ -2,8 +2,10 @@
  * over with DIATOM_ENV_VK_IMAGES (src/diatom_vk.h), taken into the port's
  * slots when it is whole, refused with the field that is wrong when it is
  * not. Offline: src/vkshare.c alone. */
+#include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "vkshare.h"
 
@@ -52,6 +54,54 @@ static void refused(const struct diatom_vk_images *l, const char *field, const c
 	ck(!ok && strstr(why, field) != NULL, what);
 }
 
+/* The fds open in this process, of the first 256 */
+static int open_fds(void)
+{
+	int fd, n = 0;
+
+	for (fd = 0; fd < 256; fd++)
+		if (fcntl(fd, F_GETFD) != -1) n++;
+	return n;
+}
+
+/* The list as src/vkhw.c keeps it between the core's call (any thread) and
+ * the frame that takes it (the host's): dups of the core's fds, replaced by
+ * a newer list, handed out once, closed if dropped */
+static void pending(void)
+{
+	struct diatom_vk_images l = good();
+	vkshare_pending p;
+	diatom_gpu_images out;
+	uint64_t image[DIATOM_GPU_SLOTS];
+	char why[160] = "";
+	int pp[3][2], i, base;
+
+	memset(&p, 0, sizeof p);
+	for (i = 0; i < 3; i++) {
+		if (pipe(pp[i])) { ck(0, "pipes for the fds"); return; }
+		l.images[i].fd = pp[i][0];
+	}
+	base = open_fds();
+	ck(vkshare_pend(&p, &l, 1024, 1024, why, sizeof why) && open_fds() == base + 3,
+	   "a list pending holds a dup of each fd");
+	ck(vkshare_pend(&p, &l, 1024, 1024, why, sizeof why) && open_fds() == base + 3,
+	   "a newer list replaces it, the older dups closed");
+	ck(vkshare_collect(&p, &out, image) && out.count == 3 && image[0] == 0x1001 && image[1] == 0x1002 &&
+	   image[2] == 0x1000, "it is handed out once, each slot with its VkImage");
+	ck(out.img[0].fd >= 0 && out.img[0].fd != l.images[1].fd && fcntl(out.img[0].fd, F_GETFD) != -1,
+	   "with fds of its own");
+	ck(!vkshare_collect(&p, &out, image), "and not twice");
+	for (i = 0; i < out.count; i++) close(out.img[i].fd);
+	ck(open_fds() == base, "the caller's to close");
+	vkshare_pend(&p, &l, 1024, 1024, why, sizeof why);
+	vkshare_drop(&p);
+	ck(open_fds() == base && !vkshare_collect(&p, &out, image), "a list dropped is closed and gone");
+	l.version = 9;
+	ck(!vkshare_pend(&p, &l, 1024, 1024, why, sizeof why) && open_fds() == base,
+	   "a list refused takes no fd");
+	for (i = 0; i < 3; i++) { close(pp[i][0]); close(pp[i][1]); }
+}
+
 int main(void)
 {
 	struct diatom_vk_images l = good();
@@ -78,6 +128,8 @@ int main(void)
 	l = good(); l.height = 1100;                       refused(&l, "height", "taller than the port's largest");
 	l = good(); l.images[2].pitch = 480 * 4 - 4;       refused(&l, "pitch", "a row shorter than the width");
 	l = good(); l.fourcc = 0x34325258; /* XR24 */      refused(&l, "fourcc", "another format");
+
+	pending();
 
 	printf("vkshare-test: %d passed, %d failed\n", g_pass, g_fail);
 	return g_fail ? 1 : 0;
