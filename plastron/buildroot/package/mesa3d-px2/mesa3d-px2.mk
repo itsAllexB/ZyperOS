@@ -32,7 +32,8 @@ MESA3D_PX2_DEPENDENCIES = \
 	zlib
 
 # Panfrost only (kmsro, which pairs it with the Rockchip display, comes with
-# it), and llvmpipe beside it in QEMU's image (Config.in). OpenGL ES 1.1,
+# it), and llvmpipe beside it in QEMU's image (Config.in); PanVK, Mesa's
+# Vulkan, in the images that ask for it (Config.in, its PANVK). OpenGL ES 1.1,
 # OpenGL ES 2.0 to 3.1 and desktop GL, all through EGL (no GLX). No X11 or
 # Wayland: everything draws straight to the display. The shader cache stays,
 # so GL starts faster after the first time a program runs; xmlconfig
@@ -48,7 +49,7 @@ MESA3D_PX2_DEPENDENCIES = \
 MESA3D_PX2_CONF_OPTS = \
 	-Dplatforms= \
 	-Dgallium-drivers=panfrost$(if $(BR2_PACKAGE_MESA3D_PX2_LLVMPIPE),$(comma)llvmpipe) \
-	-Dvulkan-drivers= \
+	-Dvulkan-drivers=$(if $(BR2_PACKAGE_MESA3D_PX2_PANVK),panfrost) \
 	-Degl=enabled \
 	-Dgbm=enabled \
 	-Dgles1=enabled \

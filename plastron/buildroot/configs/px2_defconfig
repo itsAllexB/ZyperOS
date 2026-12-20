@@ -60,6 +60,9 @@ BR2_PACKAGE_LIBDRM=y
 # libglvnd's libraries in front of Mesa, with libOpenGL.so.0 for the ports
 # that ask SDL for desktop OpenGL (package/mesa3d-px2/mesa3d-px2.mk)
 BR2_PACKAGE_MESA3D_PX2=y
+# PanVK, Mesa's Vulkan, with the Vulkan loader: the PSP's core draws with
+# Vulkan in Diatom, which sets PanVK's opt-in for that core's device alone
+BR2_PACKAGE_MESA3D_PX2_PANVK=y
 BR2_PACKAGE_LIBGLVND=y
 BR2_PACKAGE_SDL2=y
 BR2_PACKAGE_SDL2_KMSDRM=y

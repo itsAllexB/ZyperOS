@@ -1,0 +1,412 @@
+panvk: an indexed draw's index range found on the CPU, when asked for
+
+On Bifrost (the job-manager path, PAN_ARCH 6 and 7), vkCmdDrawIndexed
+becomes an indirect draw: its parameters are written to GPU memory, then
+a WRITE_VALUE job, a compute job that searches the lowest and highest
+index (panlib_draw_index_minmax_search_helper) and a compute job that
+patches the vertex, tiler and attribute descriptors from them run before
+the draw itself. The search is sized for the whole bound index buffer
+(buffer_size / index_size), not for the draw's indices. A program that
+makes hundreds of small indexed draws a frame pays this for every one.
+
+With PANVK_INDEX_RANGE_CPU set, CmdDrawIndexed reads exactly the draw's
+indices, [firstIndex, firstIndex + indexCount), through the host mapping
+of the index buffer's memory, and finds their range on the CPU (8, 16 and
+32-bit indices; the restart index is skipped when primitive restart is
+on). The draw then takes the direct path, as the GL driver does on the
+same hardware:
+
+- the vertex job shades [min + vertexOffset, max + vertexOffset]:
+  vertex_range = max - min + 1, its padded count for instancing, and
+  offset_start (raw_offset) = min + vertexOffset;
+- the tiler or IDVS job reads indexCount indices at the index buffer's
+  address + firstIndex * index_size, with base_vertex_offset =
+  vertexOffset - offset_start, the value the indexed indirect helper
+  writes;
+- gl_BaseVertex is vertexOffset and gl_BaseInstance firstInstance, as
+  for the indirect draw. Instanced draws take the same path.
+
+A buffer now keeps the memory it is bound to, and the command buffer
+keeps the bound index buffer, so the host mapping can be found when the
+draw is recorded. Memory that is not host-coherent has the range cleaned
+and invalidated first, as vkInvalidateMappedMemoryRanges does.
+
+The draw takes the existing indirect path when the index buffer is not in
+memory that is mapped on the host (not mapped, sparse, or no buffer),
+when the draw's indices reach past the bound range, when all of them are
+the restart index, or when the range needs more vertices than the
+indirect path allows.
+
+It is opt-in because the indices are read when the draw is recorded,
+while Vulkan only asks for them to be written by the time the command
+buffer executes. It is right for a program that writes its indices
+before it records the draws that use them, and wrong for one that writes
+them later, or with the GPU. Any value of PANVK_INDEX_RANGE_CPU other
+than "0" or an empty string turns it on. It is read once per device, when
+the device is created, so a program may set it for one device alone.
+
+diff --git a/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c b/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
+index abc6a15..3347ad1 100644
+--- a/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
++++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
+@@ -20,6 +20,7 @@
+ #include "panvk_cmd_meta.h"
+ #include "panvk_cmd_precomp.h"
+ #include "panvk_device.h"
++#include "panvk_device_memory.h"
+ #include "panvk_entrypoints.h"
+ #include "panvk_image.h"
+ #include "panvk_image_view.h"
+@@ -43,6 +44,13 @@
+ 
+ struct panvk_draw_data {
+    struct panvk_draw_info info;
++
++   /* Indexed draw whose index range was found on the CPU when the draw was
++    * recorded. It takes the direct draw path: the vertex job covers the
++    * index range, and the tiler reads the indices from the index buffer.
++    */
++   bool index_range_on_cpu;
++
+    unsigned vertex_range;
+    unsigned padded_vertex_count;
+    struct mali_invocation_packed invocation;
+@@ -86,8 +94,11 @@ struct panvk_draw_data {
+ static bool
+ is_indirect_draw(const struct panvk_draw_data *draw)
+ {
++   /* Indexed draws are executed as indirect draws, so the index range can be
++    * found on the GPU, unless that range was already found on the CPU.
++    */
+    return draw->info.indirect.buffer_dev_addr != 0 ||
+-          draw->info.index.index_size != 0;
++          (draw->info.index.index_size != 0 && !draw->index_range_on_cpu);
+ }
+ 
+ static bool
+@@ -941,6 +952,22 @@ panvk_emit_tiler_primitive(struct panvk_cmd_buffer *cmdbuf,
+       /* In case of indirect draw, the descriptor will be patched at runtime */
+       cfg.index_count = is_indirect_draw(draw) ? 1 : draw->info.vertex.count;
+ 
++      /* Indexed draw whose index range was found on the CPU. The vertex job
++       * shaded the vertices from offset_start (the lowest index plus
++       * vertexOffset) on, and the tiler adds base_vertex_offset to each index
++       * to find its vertex among them: vertexOffset - offset_start, the same
++       * value the indexed indirect draw helper writes. The subtraction is done
++       * on 32 bits, like the hardware addition.
++       */
++      if (!is_indirect_draw(draw) && draw->info.index.index_size) {
++         cfg.indices = draw->info.index.buffer_dev_addr +
++                       (uint64_t)draw->info.index.offset *
++                          draw->info.index.index_size;
++         cfg.base_vertex_offset =
++            (int32_t)((uint32_t)draw->info.vertex.base -
++                      (uint32_t)draw->info.vertex.raw_offset);
++      }
++
+       cfg.low_depth_cull = cfg.high_depth_cull =
+          vk_rasterization_state_depth_clip_enable(rs);
+ 
+@@ -1782,6 +1809,183 @@ panvk_per_arch(CmdDraw)(VkCommandBuffer commandBuffer, uint32_t vertexCount,
+    panvk_cmd_draw(cmdbuf, &draw);
+ }
+ 
++/* A direct indexed draw is executed as an indirect draw, so a compute job can
++ * find its index range on the GPU. That costs two extra jobs per draw. When
++ * the device was created with PANVK_INDEX_RANGE_CPU set (to anything but "0"
++ * or an empty string), the index range is instead found on the CPU, through
++ * the host mapping of the index buffer memory, and the draw takes the direct
++ * path.
++ *
++ * The indices are read when the draw is recorded, while Vulkan only requires
++ * them to be written when the command buffer executes. This is only correct
++ * for applications that write their indices before recording the draws that
++ * use them, which is why it is opt-in.
++ */
++/* Index buffers are often in write-combined memory, where narrow CPU reads
++ * are slow, so the indices are copied to the stack in blocks before they are
++ * scanned.
++ */
++#define INDEX_SCAN_BLOCK_SIZE 512
++
++static void
++scan_index_range(const uint8_t *indices, uint32_t index_count,
++                 uint32_t index_size, bool restart_enable, uint32_t *min_index,
++                 uint32_t *max_index)
++{
++   const uint32_t restart_index = (uint32_t)BITFIELD64_MASK(index_size * 8);
++   const uint32_t block_index_count = INDEX_SCAN_BLOCK_SIZE / index_size;
++   union {
++      uint8_t u8[INDEX_SCAN_BLOCK_SIZE];
++      uint16_t u16[INDEX_SCAN_BLOCK_SIZE / 2];
++      uint32_t u32[INDEX_SCAN_BLOCK_SIZE / 4];
++   } block;
++   uint32_t min = UINT32_MAX, max = 0;
++
++   while (index_count > 0) {
++      const uint32_t count = MIN2(index_count, block_index_count);
++
++      memcpy(&block, indices, count * index_size);
++
++#define SCAN_INDEX_BLOCK(vals)                                                 \
++   for (uint32_t i = 0; i < count; i++) {                                      \
++      const uint32_t val = (vals)[i];                                          \
++      if (restart_enable && val == restart_index)                              \
++         continue;                                                             \
++      min = MIN2(min, val);                                                    \
++      max = MAX2(max, val);                                                    \
++   }
++
++      switch (index_size) {
++      case 1:
++         SCAN_INDEX_BLOCK(block.u8);
++         break;
++      case 2:
++         SCAN_INDEX_BLOCK(block.u16);
++         break;
++      case 4:
++         SCAN_INDEX_BLOCK(block.u32);
++         break;
++      default:
++         UNREACHABLE("Invalid index size");
++      }
++
++#undef SCAN_INDEX_BLOCK
++
++      indices += count * index_size;
++      index_count -= count;
++   }
++
++   *min_index = min;
++   *max_index = max;
++}
++
++/* Find the lowest and highest index of the indices [first_index,
++ * first_index + index_count) of the bound index buffer on the CPU. Returns
++ * false if the indices can't be read through a host mapping, if they reach
++ * past the bound range, or if all of them are primitive restart indices.
++ */
++static bool
++get_index_range_on_cpu(struct panvk_cmd_buffer *cmdbuf, uint32_t first_index,
++                       uint32_t index_count, uint32_t *min_index,
++                       uint32_t *max_index)
++{
++   struct panvk_device *dev = to_panvk_device(cmdbuf->vk.base.device);
++   struct panvk_physical_device *phys_dev =
++      to_panvk_physical_device(dev->vk.physical);
++   const struct panvk_buffer *buffer = cmdbuf->state.gfx.ib.buffer;
++   const uint32_t index_size = cmdbuf->state.gfx.ib.index_size;
++   const bool restart_enable =
++      cmdbuf->vk.dynamic_graphics_state.ia.primitive_restart_enable;
++
++   if (buffer == NULL || buffer->mem == NULL || index_size == 0)
++      return false;
++
++   struct panvk_device_memory *mem = buffer->mem;
++   uint8_t *host = mem->addr.host;
++   if (host == NULL)
++      return false;
++
++   /* Only read the draw's own indices, and only inside the bound range. */
++   const uint64_t offset = (uint64_t)first_index * index_size;
++   const uint64_t size = (uint64_t)index_count * index_size;
++   if (offset + size > cmdbuf->state.gfx.ib.size)
++      return false;
++
++   const uint64_t ib_addr = cmdbuf->state.gfx.ib.dev_addr;
++   if (ib_addr < mem->addr.dev)
++      return false;
++
++   const uint64_t bo_offset = ib_addr - mem->addr.dev + offset;
++   if (bo_offset + size > pan_kmod_bo_size(mem->bo))
++      return false;
++
++   /* Memory that is not host-coherent can have stale CPU cache lines:
++    * invalidate the range the same way vkInvalidateMappedMemoryRanges() does.
++    */
++   const VkMemoryPropertyFlags mem_flags =
++      phys_dev->memory.types[mem->vk.memory_type_index].propertyFlags;
++   if (!(mem_flags & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) {
++      pan_kmod_queue_bo_map_sync(
++         mem->bo, bo_offset, host + bo_offset, size,
++         PAN_KMOD_BO_SYNC_CPU_CACHE_FLUSH_AND_INVALIDATE);
++      pan_kmod_flush_bo_map_syncs(dev->kmod.dev);
++   }
++
++   scan_index_range(host + bo_offset, index_count, index_size, restart_enable,
++                    min_index, max_index);
++
++   /* No index other than the restart index: let the existing path deal with
++    * it. */
++   return *min_index <= *max_index;
++}
++
++static bool
++panvk_cmd_draw_indexed_cpu_range(struct panvk_cmd_buffer *cmdbuf,
++                                 uint32_t indexCount, uint32_t instanceCount,
++                                 uint32_t firstIndex, int32_t vertexOffset,
++                                 uint32_t firstInstance)
++{
++   uint32_t min_index, max_index;
++
++   if (!get_index_range_on_cpu(cmdbuf, firstIndex, indexCount, &min_index,
++                               &max_index))
++      return false;
++
++   /* Don't make the vertex job shade more vertices than the indirect path
++    * allows. This also keeps vertex_range from wrapping around.
++    */
++   if (max_index - min_index >= PANVK_JM_MAX_VERTICES_INDIRECT)
++      return false;
++
++   const uint32_t vertex_range = max_index - min_index + 1;
++   const unsigned padded_count =
++      padded_vertex_count(cmdbuf, vertex_range, instanceCount);
++
++   if ((uint64_t)padded_count * instanceCount > PANVK_JM_MAX_VERTICES_INDIRECT)
++      return false;
++
++   /* Same values as the indexed indirect draw helper: the vertex job starts
++    * at the lowest index plus vertexOffset, and gl_BaseVertex is vertexOffset.
++    */
++   struct panvk_draw_data draw = {
++      .info = {
++         .index = panvk_draw_info_index(cmdbuf, firstIndex),
++         .vertex.base = vertexOffset,
++         .vertex.raw_offset = (int32_t)(min_index + vertexOffset),
++         .vertex.count = indexCount,
++         .instance.base = firstInstance,
++         .instance.count = instanceCount,
++         .prim = panvk_get_client_prim(cmdbuf),
++      },
++      .index_range_on_cpu = true,
++      .vertex_range = vertex_range,
++      .padded_vertex_count = padded_count,
++   };
++
++   panvk_cmd_draw(cmdbuf, &draw);
++   return true;
++}
++
+ VKAPI_ATTR void VKAPI_CALL
+ panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
+                                uint32_t indexCount, uint32_t instanceCount,
+@@ -1797,6 +2001,12 @@ panvk_per_arch(CmdDrawIndexed)(VkCommandBuffer commandBuffer,
+     * firstInstnace. */
+    assert(firstInstance < INT32_MAX);
+ 
++   if (to_panvk_device(cmdbuf->vk.base.device)->index_range_cpu &&
++       panvk_cmd_draw_indexed_cpu_range(cmdbuf, indexCount, instanceCount,
++                                        firstIndex, vertexOffset,
++                                        firstInstance))
++      return;
++
+    struct pan_ptr indirect_index_alloc = panvk_cmd_alloc_dev_mem(
+       cmdbuf, desc, sizeof(struct VkDrawIndexedIndirectCommand), 8);
+ 
+diff --git a/src/panfrost/vulkan/panvk_buffer.c b/src/panfrost/vulkan/panvk_buffer.c
+index 02db61a..b53f40e 100644
+--- a/src/panfrost/vulkan/panvk_buffer.c
++++ b/src/panfrost/vulkan/panvk_buffer.c
+@@ -89,6 +89,7 @@ panvk_BindBufferMemory2(VkDevice _device, uint32_t bindInfoCount,
+          *bind_status->pResult = VK_SUCCESS;
+ 
+       buffer->vk.device_address = mem->addr.dev + pBindInfos[i].memoryOffset;
++      buffer->mem = mem;
+ 
+       panvk_address_binding_report(device, &buffer->vk.base,
+                                    buffer->vk.device_address, buffer->vk.size,
+diff --git a/src/panfrost/vulkan/panvk_buffer.h b/src/panfrost/vulkan/panvk_buffer.h
+index 5b3b47f..c6f3e6e 100644
+--- a/src/panfrost/vulkan/panvk_buffer.h
++++ b/src/panfrost/vulkan/panvk_buffer.h
+@@ -10,10 +10,14 @@
+ 
+ #include "vk_buffer.h"
+ 
++struct panvk_device_memory;
+ struct panvk_priv_bo;
+ 
+ struct panvk_buffer {
+    struct vk_buffer vk;
++
++   /* Memory the buffer is bound to, NULL for sparse buffers. */
++   struct panvk_device_memory *mem;
+ };
+ 
+ VK_DEFINE_NONDISP_HANDLE_CASTS(panvk_buffer, vk.base, VkBuffer,
+diff --git a/src/panfrost/vulkan/panvk_cmd_draw.h b/src/panfrost/vulkan/panvk_cmd_draw.h
+index ff34da3..8523371 100644
+--- a/src/panfrost/vulkan/panvk_cmd_draw.h
++++ b/src/panfrost/vulkan/panvk_cmd_draw.h
+@@ -29,6 +29,8 @@
+ 
+ #define MAX_VBS 16
+ 
++struct panvk_buffer;
++
+ #if PAN_ARCH < 10
+ #define MAX_FRAMEBUFFER_DIMENSION (1 << 14)
+ #elif PAN_ARCH < 11
+@@ -214,6 +216,7 @@ struct panvk_cmd_graphics_state {
+ 
+    /* Index buffer */
+    struct {
++      const struct panvk_buffer *buffer;
+       uint64_t dev_addr;
+       uint64_t size;
+       uint8_t index_size;
+diff --git a/src/panfrost/vulkan/panvk_device.h b/src/panfrost/vulkan/panvk_device.h
+index c81d537..2f27485 100644
+--- a/src/panfrost/vulkan/panvk_device.h
++++ b/src/panfrost/vulkan/panvk_device.h
+@@ -130,6 +130,10 @@ struct panvk_device {
+    };
+ 
+    int drm_fd;
++
++   /* PANVK_INDEX_RANGE_CPU, read when the device was created: direct indexed
++    * draws find their index range on the CPU (jm/panvk_vX_cmd_draw.c). */
++   bool index_range_cpu;
+ };
+ 
+ VK_DEFINE_HANDLE_CASTS(panvk_device, vk.base, VkDevice, VK_OBJECT_TYPE_DEVICE)
+diff --git a/src/panfrost/vulkan/panvk_vX_cmd_draw.c b/src/panfrost/vulkan/panvk_vX_cmd_draw.c
+index 8ae6fe4..eec23ef 100644
+--- a/src/panfrost/vulkan/panvk_vX_cmd_draw.c
++++ b/src/panfrost/vulkan/panvk_vX_cmd_draw.c
+@@ -1017,6 +1017,8 @@ panvk_per_arch(CmdBindIndexBuffer2)(VkCommandBuffer commandBuffer,
+    VK_FROM_HANDLE(panvk_cmd_buffer, cmdbuf, commandBuffer);
+    VK_FROM_HANDLE(panvk_buffer, buf, buffer);
+ 
++   cmdbuf->state.gfx.ib.buffer = buf;
++
+    if (buf) {
+       cmdbuf->state.gfx.ib.size = panvk_buffer_range(buf, offset, size);
+       assert(cmdbuf->state.gfx.ib.size <= UINT32_MAX);
+diff --git a/src/panfrost/vulkan/panvk_vX_device.c b/src/panfrost/vulkan/panvk_vX_device.c
+index 5e54c68..ce2b118 100644
+--- a/src/panfrost/vulkan/panvk_vX_device.c
++++ b/src/panfrost/vulkan/panvk_vX_device.c
+@@ -36,6 +36,7 @@
+ 
+ #include "kmod/pan_kmod.h"
+ #include "util/os_file.h"
++#include "util/os_misc.h"
+ #include "util/u_printf.h"
+ #include "pan_props.h"
+ #include "pan_samples.h"
+@@ -388,6 +389,13 @@ panvk_per_arch(create_device)(struct panvk_physical_device *physical_device,
+    device->vk.get_timestamp = panvk_device_get_timestamp;
+    device->vk.copy_sync_payloads = vk_drm_syncobj_copy_payloads;
+ 
++   /* Read here, once, so the variable has to be set only while a device is
++    * created, and each device keeps its own answer. */
++   const char *index_range_cpu = os_get_option("PANVK_INDEX_RANGE_CPU");
++   device->index_range_cpu = index_range_cpu != NULL &&
++                             index_range_cpu[0] != '\0' &&
++                             strcmp(index_range_cpu, "0") != 0;
++
+    device->kmod.allocator = (struct pan_kmod_allocator){
+       .zalloc = panvk_kmod_zalloc,
+       .free = panvk_kmod_free,

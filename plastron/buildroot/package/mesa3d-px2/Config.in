@@ -55,6 +55,20 @@ config BR2_PACKAGE_MESA3D_PX2_LLVMPIPE
 	  frames a second on softpipe, which runs every shader one
 	  pixel at a time on one core (2026-11-05).
 
+config BR2_PACKAGE_MESA3D_PX2_PANVK
+	bool "PanVK, Mesa's Vulkan for the Mali-G31"
+	select BR2_PACKAGE_VULKAN_LOADER
+	help
+	  Mesa's Vulkan driver for Panfrost's GPUs, PanVK, beside the
+	  OpenGL ES one: libvulkan_panfrost.so and its ICD file, and
+	  the Vulkan loader that finds it. For the PSP's core, which
+	  draws with Vulkan in Diatom: on the Pixel 2, Tekken 6 ran at
+	  100% of its speed there against 76% on OpenGL ES, and GTA
+	  Vice City Stories at 95% against 72% (2026-12-20). On the
+	  Mali-G31 (Bifrost v7) PanVK is not conformant, and Mesa loads
+	  it only with PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1 in the
+	  environment, which Diatom sets for that core's device alone.
+
 config BR2_PACKAGE_PROVIDES_LIBEGL
 	default "mesa3d-px2" if !BR2_PACKAGE_LIBGLVND
 

@@ -1,0 +1,127 @@
+panvk: VK_KHR_display on the chip's own display controller
+
+On a system on chip the GPU and the display are two DRM devices: Panfrost
+renders, and the chip's display controller (rockchip-drm, sun4i-drm and the
+like) scans out. Mesa's VK_KHR_display works on a display device's primary
+node, and PanVK gave it none (wsi_device_init's display_fd was -1), so
+vkGetPhysicalDeviceDisplayPropertiesKHR listed no display. A program that
+draws straight to KMS with no window system, as SDL's KMSDRM video driver
+does for a Vulkan window, then had nowhere to present.
+
+panvk_wsi_init now opens the first platform DRM device whose primary node
+has a connector and a CRTC and hands it to the display code, as v3dv does
+with vc4's. The display code keeps it only while this process is the DRM
+master of it (wsi_display_init_wsi); panvk_wsi_finish closes it.
+
+diff --git a/src/panfrost/vulkan/panvk_physical_device.h b/src/panfrost/vulkan/panvk_physical_device.h
+index 2211e74..19cf452 100644
+--- a/src/panfrost/vulkan/panvk_physical_device.h
++++ b/src/panfrost/vulkan/panvk_physical_device.h
+@@ -83,6 +83,9 @@ struct panvk_physical_device {
+    const struct vk_sync_type *sync_types[3];
+ 
+    struct wsi_device wsi_device;
++   /* The display controller's primary node for VK_KHR_display, or -1
++    * (panvk_wsi.c) */
++   int display_fd;
+ 
+    uint64_t compute_core_mask;
+    uint64_t fragment_core_mask;
+diff --git a/src/panfrost/vulkan/panvk_wsi.c b/src/panfrost/vulkan/panvk_wsi.c
+index 1b4acc0..2bc5d52 100644
+--- a/src/panfrost/vulkan/panvk_wsi.c
++++ b/src/panfrost/vulkan/panvk_wsi.c
+@@ -9,6 +9,12 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include <fcntl.h>
++#include <unistd.h>
++
++#include <xf86drm.h>
++#include <xf86drmMode.h>
++
+ #include "panvk_wsi.h"
+ #include "panvk_instance.h"
+ #include "panvk_physical_device.h"
+@@ -40,6 +46,48 @@ panvk_can_present_on_device(VkPhysicalDevice pdevice, int fd)
+    return match;
+ }
+ 
++/* On a system on chip the GPU and the display are two DRM devices: Panfrost
++ * renders, and the chip's display controller (rockchip-drm, sun4i-drm and
++ * the like) scans out. VK_KHR_display needs the display's primary node, which
++ * the GPU's own device does not give, so with none handed over it found no
++ * display, and a program that draws straight to KMS, with no window system,
++ * had nowhere to present. This opens the first platform device whose primary
++ * node has a connector and a CRTC, as v3dv opens vc4's. The display code keeps
++ * it only while this process is its DRM master (wsi_display_init_wsi); it is
++ * closed at panvk_wsi_finish either way. */
++static int
++panvk_open_display_fd(void)
++{
++   drmDevicePtr devices[16];
++   int count = drmGetDevices2(0, devices, ARRAY_SIZE(devices));
++   int fd = -1;
++
++   for (int i = 0; i < count && fd < 0; i++) {
++      if (devices[i]->bustype != DRM_BUS_PLATFORM ||
++          !(devices[i]->available_nodes & (1 << DRM_NODE_PRIMARY)))
++         continue;
++
++      int candidate =
++         open(devices[i]->nodes[DRM_NODE_PRIMARY], O_RDWR | O_CLOEXEC);
++      if (candidate < 0)
++         continue;
++
++      drmModeResPtr res = drmModeGetResources(candidate);
++      if (res && res->count_connectors > 0 && res->count_crtcs > 0)
++         fd = candidate;
++      else
++         close(candidate);
++
++      if (res)
++         drmModeFreeResources(res);
++   }
++
++   if (count > 0)
++      drmFreeDevices(devices, count);
++
++   return fd;
++}
++
+ VkResult
+ panvk_wsi_init(struct panvk_physical_device *physical_device)
+ {
+@@ -47,13 +95,20 @@ panvk_wsi_init(struct panvk_physical_device *physical_device)
+       to_panvk_instance(physical_device->vk.instance);
+    VkResult result;
+ 
++   physical_device->display_fd = panvk_open_display_fd();
++
+    result = wsi_device_init(&physical_device->wsi_device,
+                             panvk_physical_device_to_handle(physical_device),
+-                            panvk_wsi_proc_addr, &instance->vk.alloc, -1,
++                            panvk_wsi_proc_addr, &instance->vk.alloc,
++                            physical_device->display_fd,
+                             &instance->drirc.options,
+                             &(struct wsi_device_options){.sw_device = false});
+-   if (result != VK_SUCCESS)
++   if (result != VK_SUCCESS) {
++      if (physical_device->display_fd >= 0)
++         close(physical_device->display_fd);
++      physical_device->display_fd = -1;
+       return result;
++   }
+ 
+    physical_device->wsi_device.supports_modifiers = true;
+    physical_device->wsi_device.can_present_on_device =
+@@ -72,4 +127,8 @@ panvk_wsi_finish(struct panvk_physical_device *physical_device)
+ 
+    physical_device->vk.wsi_device = NULL;
+    wsi_device_finish(&physical_device->wsi_device, &instance->vk.alloc);
++
++   if (physical_device->display_fd >= 0)
++      close(physical_device->display_fd);
++   physical_device->display_fd = -1;
+ }

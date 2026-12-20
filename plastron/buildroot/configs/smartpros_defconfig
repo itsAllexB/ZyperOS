@@ -71,6 +71,9 @@ BR2_PACKAGE_SPLASH_SLOW="smartpro"
 # The GPU: ARM's Mali-G57 driver, EGL, GLES and GBM in one library, which
 # the card carries (package/mali-g57); the kernel's kbase is built in
 BR2_PACKAGE_MALI_G57=y
+# Vulkan's headers, for Diatom's build only (the Pixel 2's port, which this
+# one runs, has Diatom's Vulkan half); nothing of them goes in the root
+BR2_PACKAGE_VULKAN_HEADERS=y
 BR2_PACKAGE_LIBDRM=y
 BR2_PACKAGE_SDL2=y
 BR2_PACKAGE_SDL2_KMSDRM=y

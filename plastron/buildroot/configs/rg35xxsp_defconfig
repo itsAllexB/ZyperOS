@@ -75,6 +75,9 @@ BR2_PACKAGE_LIBDRM=y
 # stack, which the SP's launcher and Diatom port run, and the boot order
 # board/px2/boot-order.txt reads: package/mesa3d-px2/mesa3d-px2.mk)
 BR2_PACKAGE_MESA3D_PX2=y
+# Vulkan's headers, for Diatom's build only (the Pixel 2's port, which this
+# one runs, has Diatom's Vulkan half); nothing of them goes in the root
+BR2_PACKAGE_VULKAN_HEADERS=y
 BR2_PACKAGE_LIBGLVND=y
 BR2_PACKAGE_SDL2=y
 BR2_PACKAGE_SDL2_KMSDRM=y
