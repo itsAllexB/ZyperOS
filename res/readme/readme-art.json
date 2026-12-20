@@ -1,0 +1,25 @@
+{
+  "about": "What tools/readme-art.py drew res/readme's pictures from, and each one's SHA-256: --check (make check-facts) holds them to tools/facts.py's facts. Written by it; never by hand.",
+  "drawn_from": {
+    "release": "1.1.2",
+    "systems": 45,
+    "handhelds": 13,
+    "languages": 10
+  },
+  "pictures": {
+    "hero-light.png": "bdba923bb633cc64ce6ccf3ec911b02ef9a635420b9ba68c75f3b8a0f49b1c56",
+    "hero-dark.png": "ac8bbd7fb3c8fd5ed89a34c41922abdf9e49b8775998e582cbf5385dd9019816",
+    "numbers-light.png": "f5b39fb6ce28a1725bd68c0ad1b9a03102f086f2d9cf01a03dfad28c2117d2fd",
+    "numbers-dark.png": "2edd8dbe8fc7fefa68bbafb2587e3885e44c61714cf7eec4f33b28125026b56d",
+    "btn-download-light.png": "01b5eb8b4238b483549c5e2965512cdbd81b36ad9bf7921661d1feffd13e7aa2",
+    "btn-download-dark.png": "01b5eb8b4238b483549c5e2965512cdbd81b36ad9bf7921661d1feffd13e7aa2",
+    "btn-board-light.png": "6701085ed121cbdf18a063de332c47f9d8b6d06bcd0e257ed6a05f3968ee0a4f",
+    "btn-board-dark.png": "8bea6f72a2a1143616cd08382e8c1532711a14c8902768b5937ec618f5cde53d",
+    "btn-discord-light.png": "8c3ec8b4ed0ddf3c6bbfcbb0c492864c34d74ff34c9a00e4c94c56101201f7ce",
+    "btn-discord-dark.png": "8c3ec8b4ed0ddf3c6bbfcbb0c492864c34d74ff34c9a00e4c94c56101201f7ce",
+    "btn-bug-light.png": "9b17b855f0d4f8dca921c9f8f67f643584dd88da50ecda14ba5ef8bd4cb772ce",
+    "btn-bug-dark.png": "9b17b855f0d4f8dca921c9f8f67f643584dd88da50ecda14ba5ef8bd4cb772ce",
+    "btn-idea-light.png": "a18c5902a0862cb1b33c2c910f86ebf50c9b2ebfc22835ff24c59827430f612e",
+    "btn-idea-dark.png": "4a9343101a4f6b87a13fe38354037355ad49170a269291138056009cb70447c2"
+  }
+}

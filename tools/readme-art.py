@@ -133,12 +133,17 @@ def main():
                 if not out.exists() or out.stat().st_mtime <= before:
                     sys.exit(f"readme-art: Chrome did not draw {out.relative_to(ROOT)}")
                 print(out.relative_to(ROOT))
+    record(now)
+    print(STAMP.relative_to(ROOT))
+    return 0
+
+
+def record(now):
+    """Write what the pictures were drawn from, and each one's SHA-256"""
     pictures = {f"{kind}-{theme}.png": sha(OUT / f"{kind}-{theme}.png") for kind in PICTURES for theme in ("light", "dark")}
     STAMP.write_text(json.dumps({"about": "What tools/readme-art.py drew res/readme's pictures from, and each one's SHA-256: "
                                           "--check (make check-facts) holds them to tools/facts.py's facts. Written by it; never by hand.",
                                  "drawn_from": now, "pictures": pictures}, indent=2) + "\n", encoding="utf-8")
-    print(STAMP.relative_to(ROOT))
-    return 0
 
 
 if __name__ == "__main__":

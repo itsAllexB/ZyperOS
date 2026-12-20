@@ -122,7 +122,7 @@ def main():
              '    ("ko", "한국어", "LANG_KO", "none"),\n    ("nl", "Nederlands", "LANG_NL", "n1"),\n')
         rc, out = run(t, "facts.py", "--check")
         ck(rc == 1 and says(out, "README.md:", "languages", f"{langs + 1}", "tools/i18n.py"), "a new language: the README not held to it:\n" + out)
-        ck(says(out, "site/index.html:", "Nederlands"), "a new language: the landing page's list of them not held to it:\n" + out)
+        ck(says(out, "site/index.html:", "inLanguage", '"nl"'), "a new language: the landing page's inLanguage not held to it:\n" + out)
 
         # A new handheld's page: the counts, the new ones and the lists
         t = tree(tmp, "handheld")

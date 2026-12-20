@@ -27,7 +27,8 @@ The facts and their sources:
                  notes are not a release), and the one before it
   systems        config/systems.cfg's shelves, the Ports shelf (core
                  "port") aside: their names, tags, art, folders and files
-  languages      tools/i18n.py's LANGS, each in its own words
+  languages      tools/i18n.py's LANGS: their codes, and each in its own
+                 words
   handhelds      zyperos.com's handheld pages (site/handhelds/), the ones
                  about the R36S's clone boards (clone: yes) aside: each
                  model a card runs, the R36XX's included, which has a board
@@ -57,7 +58,8 @@ What --check reads:
            site/release.json
   lists    the README's handheld cards (one for each handheld with a model,
            site/devices.json) and its Supported systems; the landing
-           page's system art, its list of systems and of languages;
+           page's system art, its list of systems and its structured
+           data's languages (inLanguage);
            llms.txt's and the guide's handhelds; the guide's and the
            blog's tables of folders and file types; each handheld's
            systems on the site; the bot's BIOS files, against the guide's
@@ -214,10 +216,11 @@ def shelves(root):
 
 
 def languages(root):
+    """tools/i18n.py's LANGS: (code, name) for each language, in its order"""
     tree = ast.parse(read(root, "tools/i18n.py"))
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "LANGS" for t in node.targets):
-            return [lang[1] for lang in ast.literal_eval(node.value)]
+            return [(lang[0], lang[1]) for lang in ast.literal_eval(node.value)]
     raise SystemExit("facts: no LANGS in tools/i18n.py")
 
 
@@ -265,7 +268,8 @@ def facts(root=ROOT):
         "previous": rel[-2] if len(rel) > 1 else None,
         "systems": [s for s in shelves(root) if s["core"] != "port"],
         "shelves": shelves(root),
-        "languages": languages(root),
+        "languages": [name for _, name in languages(root)],
+        "language_codes": [code for code, _ in languages(root)],
         "handhelds": hh,
         "new_handhelds": [h for h in hh if h["since"] == rel[-1]],
         "installer": [{"id": h["id"], "name": h["name"], "closed": h["closed"]} for h in data["handhelds"] if h["released"]],
@@ -443,14 +447,14 @@ def check_site(r, f):
             r.bad("site/index.html", text, text.find("<li data-system="), f'no <li data-system> for {s["name"]} ({s["tag"]}): add it in its place')
     if len(chips) != len(f["systems"]):
         r.bad("site/index.html", text, text.find("<li data-system="), f"{len(chips)} systems in its list; config/systems.cfg has {len(f['systems'])}")
-    m = re.search(r"<strong>(" + NUMBER + r") languages\.</strong> (.*?), across", text, re.I)
+    # The languages ZyperOS speaks, in the page's structured data (its footer's
+    # list is made from tools/i18n.py when the site is built)
+    m = re.search(r'"inLanguage": (\[[^\]]*\])', text)
     if not m:
-        r.bad("site/index.html", None, 0, 'no "<strong>N languages.</strong> <names>, across": change check_site in tools/facts.py')
-    else:
-        listed = re.split(r", | and ", m.group(2))
-        if listed != f["languages"]:
-            r.bad("site/index.html", text, m.start(), f'lists the languages as "{m.group(2)}"; tools/i18n.py\'s LANGS has '
-                  + ", ".join(f["languages"]) + ", in its order")
+        r.bad("site/index.html", None, 0, 'no "inLanguage": [...] list of the languages: change check_site in tools/facts.py')
+    elif json.loads(m.group(1)) != f["language_codes"]:
+        r.bad("site/index.html", text, m.start(), f'its "inLanguage" is {m.group(1)}; tools/i18n.py\'s LANGS has '
+              + json.dumps(f["language_codes"], ensure_ascii=False) + ": write that")
     # Each handheld's systems on the site: its shelves less those it hides
     dtext = r.text("site/devices.json")
     for d in json.loads(dtext)["devices"]:
