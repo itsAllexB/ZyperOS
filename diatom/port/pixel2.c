@@ -63,6 +63,22 @@
 #ifndef RK_DMC
 #define RK_DMC 1
 #endif
+/* Whether the handheld shows Vulkan cores (RK_VULKAN 1): its image has
+ * PanVK, Mesa's Vulkan for the Mali-G31, as the RK3326's do (the Pixel 2's,
+ * the R36S's and the G350's), and the PSP's core draws on it there, in
+ * images Diatom shares with the GL that shows them (port/vk_gpu.h). Where
+ * a port says 0 (the RG35XX SP's, the Smart Pro S's), and on a system with
+ * no Vulkan driver, a Vulkan core is never offered. */
+#ifndef RK_VULKAN
+#define RK_VULKAN 1
+#endif
+/* PanVK's opt-ins, for the core's device alone (diatom_port_vk_env): on the
+ * Mali-G31 (Bifrost v7) Mesa loads PanVK only when asked, as it is not
+ * conformant there; and an indexed draw's index range found on the CPU
+ * (plastron's Mesa patch), right for PPSSPP, which writes its indices
+ * before it records the draw. Tekken 6 ran at 43% of its speed without it,
+ * 100% with it (2026-12-20). */
+#define VK_GPU_ENV "PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1", "PANVK_INDEX_RANGE_CPU=1", NULL
 /* Whether the handheld brings its own volume windows (RK_LEVELS 1:
  * SPK_ATT_TOP, SPK_ATT_BOTTOM, HP_ATT_TOP, HP_ATT_BOTTOM) and boost cells
  * (RK_BOOST_VOL_CELLS), the launcher's for it (the R36S's in port/r36s.c,
@@ -2162,6 +2178,9 @@ bool diatom_port_init(diatom_port_caps *out)
 	out->audio_buffer_frames = AUDIO_BUFFER_FRAMES;   /* open or not yet */
 	out->present_blocks      = false;
 	out->gpu                 = true;
+	out->vulkan              = RK_VULKAN && vk_gpu_driver_present();
+	port_logf(DIATOM_LOG_INFO, RK_PORT ": Vulkan cores %s", out->vulkan ? "yes"
+	          : RK_VULKAN ? "no (no Vulkan driver)" : "no (not on this handheld yet)");
 	/* The mode's own rate: 25 MHz over 570 x 730 on the Pixel 2, 60.08 Hz */
 	out->refresh_hz          = g_mode.htotal && g_mode.vtotal
 	                         ? g_mode.clock * 1000.0 / ((double)g_mode.htotal * g_mode.vtotal) : 0;

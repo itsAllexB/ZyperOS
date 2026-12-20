@@ -79,6 +79,9 @@ static void sp_audio_route(void);
 /* Its own windows, from the H616 codec's controls above, not the RK817's */
 #define RK_LEVELS        1
 
+/* No Vulkan cores here yet (port/pixel2.c, RK_VULKAN) */
+#define RK_VULKAN 0
+
 #include "pixel2.c"
 
 /* The H616 codec's route: the DAC switch closed, the line out on at the

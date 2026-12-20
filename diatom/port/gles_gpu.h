@@ -8,6 +8,51 @@
  * GPU path. Its log lines start with PORT_NAME. Definitions, for the one
  * file that includes it, which has the mailbox and its thread. */
 
+/* The slot the core's next frame goes into (port/mailbox_pick.h), and the
+ * fence that says the thread has read it, for the caller to wait on outside
+ * the lock. The same slot until that frame is presented. */
+static int gpu_take_slot(EGLSyncKHR *done)
+{
+	int i;
+
+	*done = EGL_NO_SYNC_KHR;
+	pthread_mutex_lock(&g_mx);
+	if (g_gpu_drawing < 0) {
+		/* Turn-taking: the next frame starts once the thread has drawn the
+		 * last one to the panel. The GPU runs one job after another, so a
+		 * frame begun earlier went ahead of the thread's small one, and the
+		 * panel waited behind the core: Crazy Taxi 2's 27 frames a second
+		 * reached it as 11 (2026-11-04). Bounded, so a thread that stopped
+		 * drawing cannot hold the core for good. */
+		struct timespec until;
+
+		clock_gettime(CLOCK_MONOTONIC, &until);   /* g_idle's clock, set at init */
+		until.tv_nsec += 200 * 1000000L;
+		if (until.tv_nsec >= 1000000000L) { until.tv_sec++; until.tv_nsec -= 1000000000L; }
+		while (g_thread_running && g_gpu_blitted != g_gpu_seq)
+			if (pthread_cond_timedwait(&g_idle, &g_mx, &until) == ETIMEDOUT) break;
+
+		{
+			int stolen;
+
+			i = mailbox_pick(g_front, g_inflight, g_pending, &stolen);
+			if (stolen >= 0) {      /* all three taken: the newest wins */
+				g_pending = -1;
+				drop_fence(stolen);
+			}
+		}
+		g_gpu_drawing = i;
+		*done = g_gpu_done[i];
+		g_gpu_done[i] = EGL_NO_SYNC_KHR;
+	}
+	i = g_gpu_drawing;
+	pthread_mutex_unlock(&g_mx);
+	return i;
+}
+
+/* A Vulkan core's frames, in images it shares */
+#include "vk_gpu.h"
+
 /* ---------- GPU frames: the port interface ------------------------------------
  * See the GPU frames section near the top for the slots and the fences. */
 
@@ -38,6 +83,7 @@ bool diatom_port_gpu_begin(const diatom_gpu_spec *spec)
 	}
 
 	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max_tex);
+	g_gpu_shared = spec->shared;
 	g_gpu_top_down = spec->top_down;
 	g_gpu_w = spec->max_w > 0 ? spec->max_w : g_surface_w;
 	g_gpu_h = spec->max_h > 0 ? spec->max_h : g_surface_h;
@@ -47,7 +93,7 @@ bool diatom_port_gpu_begin(const diatom_gpu_spec *spec)
 	/* One depth and stencil buffer for every slot: the core draws one frame
 	 * at a time, and nothing of a frame's depth outlives it. */
 	g_gpu_depth = 0;
-	if (spec->depth || spec->stencil) {
+	if (!spec->shared && (spec->depth || spec->stencil)) {
 		glGenRenderbuffers(1, &g_gpu_depth);
 		glBindRenderbuffer(GL_RENDERBUFFER, g_gpu_depth);
 		glRenderbufferStorage(GL_RENDERBUFFER,
@@ -61,10 +107,24 @@ bool diatom_port_gpu_begin(const diatom_gpu_spec *spec)
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, g_gpu_w, g_gpu_h, 0,
-		             GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+		if (!spec->shared)
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, g_gpu_w, g_gpu_h, 0,
+			             GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 	}
 	glGenFramebuffers(1, &g_gpu_read_fb);
+	if (spec->shared) {
+		/* A Vulkan core: its images become the textures' storage
+		 * (diatom_port_gpu_images), and it draws into them itself */
+		glBindTexture(GL_TEXTURE_2D, 0);
+		pthread_mutex_lock(&g_mx);
+		g_gpu_drawing = -1;
+		g_gpu_seq = g_gpu_blitted = 0;
+		pthread_mutex_unlock(&g_mx);
+		g_gpu_last = -1;
+		g_gpu_attached = -1;
+		port_logf(DIATOM_LOG_INFO, PORT_NAME ": GPU frames for a Vulkan core, in its shared images");
+		return true;
+	}
 	glGenFramebuffers(1, &g_gpu_fb);
 	glBindFramebuffer(GL_FRAMEBUFFER, g_gpu_fb);
 	/* Depth and stencil apart, which OpenGL ES 2 takes as well as 3 */
@@ -119,9 +179,13 @@ void diatom_port_gpu_end(void)
 		}
 	}
 	if (g_front >= 0 && g_frames[g_front].gpu) g_front = -1;
-	for (i = 0; i < MAILBOX_FRAMES; i++) g_frames[i].gpu = false;
+	for (i = 0; i < MAILBOX_FRAMES; i++) {
+		g_frames[i].gpu = false;
+		vk_gpu_close(&g_gpu_drawn_fd[i]);
+	}
 	g_gpu_drawing = -1;
 	pthread_mutex_unlock(&g_mx);
+	vk_gpu_close(&g_gpu_read_fd);
 	g_gpu_last = -1;
 	if (g_gpu_throttle != EGL_NO_SYNC_KHR) {
 		p_destroy_sync(g_egl_display, g_gpu_throttle);
@@ -129,7 +193,9 @@ void diatom_port_gpu_end(void)
 	}
 
 	eglMakeCurrent(g_egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, g_gpu_ctx);
-	glDeleteFramebuffers(1, &g_gpu_fb);
+	if (g_gpu_shared) vk_gpu_release();
+	g_gpu_shared = false;
+	if (g_gpu_fb) glDeleteFramebuffers(1, &g_gpu_fb);
 	glDeleteFramebuffers(1, &g_gpu_read_fb);
 	glDeleteTextures(MAILBOX_FRAMES, g_gpu_tex);
 	if (g_gpu_depth) glDeleteRenderbuffers(1, &g_gpu_depth);
@@ -143,41 +209,11 @@ void diatom_port_gpu_end(void)
 
 uintptr_t diatom_port_gpu_target(void)
 {
-	EGLSyncKHR done = EGL_NO_SYNC_KHR;
+	EGLSyncKHR done;
 	int i;
 
-	if (g_gpu_ctx == EGL_NO_CONTEXT) return 0;
-	pthread_mutex_lock(&g_mx);
-	if (g_gpu_drawing < 0) {
-		/* Turn-taking: the next frame starts once the thread has drawn the
-		 * last one to the panel. The GPU runs one job after another, so a
-		 * frame begun earlier went ahead of the thread's small one, and the
-		 * panel waited behind the core: Crazy Taxi 2's 27 frames a second
-		 * reached it as 11 (2026-11-04). Bounded, so a thread that stopped
-		 * drawing cannot hold the core for good. */
-		struct timespec until;
-
-		clock_gettime(CLOCK_MONOTONIC, &until);   /* g_idle's clock, set at init */
-		until.tv_nsec += 200 * 1000000L;
-		if (until.tv_nsec >= 1000000000L) { until.tv_sec++; until.tv_nsec -= 1000000000L; }
-		while (g_thread_running && g_gpu_blitted != g_gpu_seq)
-			if (pthread_cond_timedwait(&g_idle, &g_mx, &until) == ETIMEDOUT) break;
-
-		{
-			int stolen;
-
-			i = mailbox_pick(g_front, g_inflight, g_pending, &stolen);
-			if (stolen >= 0) {      /* all three taken: the newest wins */
-				g_pending = -1;
-				drop_fence(stolen);
-			}
-		}
-		g_gpu_drawing = i;
-		done = g_gpu_done[i];
-		g_gpu_done[i] = EGL_NO_SYNC_KHR;
-	}
-	i = g_gpu_drawing;
-	pthread_mutex_unlock(&g_mx);
+	if (g_gpu_ctx == EGL_NO_CONTEXT || g_gpu_shared) return 0;
+	i = gpu_take_slot(&done);
 	wait_sync(done);
 	if (i != g_gpu_attached) {
 		/* The core's own binding put back: its state cache expects it */
@@ -201,8 +237,8 @@ void *diatom_port_gpu_proc(const char *name)
 void diatom_port_present_gpu(int w, int h, diatom_rect dst, diatom_filter filter)
 {
 	mailbox_frame *f;
-	EGLSyncKHR fence, throttle;
-	int i;
+	EGLSyncKHR fence = EGL_NO_SYNC_KHR, throttle;
+	int i, fence_fd = -1;
 
 	if (g_gpu_ctx == EGL_NO_CONTEXT || w <= 0 || h <= 0 || !g_thread_running) return;
 	pthread_mutex_lock(&g_mx);
@@ -212,6 +248,23 @@ void diatom_port_present_gpu(int w, int h, diatom_rect dst, diatom_filter filter
 	if (w > g_gpu_w) w = g_gpu_w;
 	if (h > g_gpu_h) h = g_gpu_h;
 
+	if (g_gpu_shared) {
+		/* A Vulkan core's frame: its end is the sync file it gave
+		 * (diatom_port_gpu_drawn), and the core keeps its own pace */
+		static bool told;
+
+		pthread_mutex_lock(&g_mx);
+		fence_fd = g_gpu_drawn_fd[i];
+		g_gpu_drawn_fd[i] = -1;
+		pthread_mutex_unlock(&g_mx);
+		if (fence_fd < 0 && !told) {
+			told = true;
+			port_logf(DIATOM_LOG_WARN, PORT_NAME ": a Vulkan frame came with no end (slot %d)", i);
+		}
+		vk_gpu_close(&g_gpu_read_fd);
+		if (fence_fd >= 0) g_gpu_read_fd = dup(fence_fd);
+		goto publish;
+	}
 	/* Into the core's command stream after its drawing, and flushed: the
 	 * thread's wait flushes only its own context. */
 	fence = p_create_sync(g_egl_display, EGL_SYNC_FENCE_KHR, NULL);
@@ -245,6 +298,7 @@ void diatom_port_present_gpu(int w, int h, diatom_rect dst, diatom_filter filter
 	}
 	g_gpu_throttle = throttle;
 
+publish:
 	{
 		static int lw = -1, lh = -1;
 
@@ -270,6 +324,7 @@ void diatom_port_present_gpu(int w, int h, diatom_rect dst, diatom_filter filter
 	f->filter = filter;
 	f->strength = g_strength;
 	f->fence = fence;
+	f->fence_fd = fence_fd;
 	f->seq = g_gpu_seq + 1;         /* g_gpu_seq is this thread's alone to change */
 	f->nplanes = g_nplanes;
 	if (g_nplanes) memcpy(f->planes, g_planes, sizeof g_planes[0] * (size_t)g_nplanes);
@@ -294,6 +349,8 @@ bool diatom_port_gpu_read(void *xrgb, int *w, int *h, size_t cap)
 	int x, y, fw, fh;
 
 	if (g_gpu_ctx == EGL_NO_CONTEXT || g_gpu_last < 0 || !xrgb) return false;
+	/* A Vulkan core's frame is read once it is drawn: its end, bounded */
+	if (g_gpu_shared && g_gpu_read_fd >= 0) fd_wait(g_gpu_read_fd, 1000);
 	f = &g_frames[g_gpu_last];
 	fw = f->w;
 	fh = f->h;

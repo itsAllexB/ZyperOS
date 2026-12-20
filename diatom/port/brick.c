@@ -1525,6 +1525,7 @@ bool diatom_port_init(diatom_port_caps *out)
 	out->audio_buffer_frames = AUDIO_BUFFER_FRAMES;
 	out->present_blocks      = false;
 	out->gpu                 = g_gl_possible;
+	out->vulkan              = false;   /* PowerVR's: no Vulkan cores yet */
 	out->refresh_hz          = panel_refresh_hz();
 	if (out->refresh_hz > 0) g_vbl_nominal = g_vbl_period = 1e6 / out->refresh_hz;
 	refresh_log(out->refresh_hz);

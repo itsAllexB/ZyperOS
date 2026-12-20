@@ -94,6 +94,9 @@ typedef struct {
 	int  audio_buffer_frames;   /* capacity; DRC needs this, not just queued */
 	bool present_blocks;        /* does present() wait for vblank? */
 	bool gpu;                   /* can draw a core's GPU frames (diatom_port_gpu_begin) */
+	/* and a Vulkan core's, in images it shares (diatom_port_gpu_images):
+	 * the port says it can, and the system has a Vulkan driver */
+	bool vulkan;
 	bool rumble;                /* has a motor diatom_port_rumble can run */
 	/* The panel's refresh rate from its mode, Hz; 0 where the port does not
 	 * know it. A core within 1% of it runs at it, one frame a refresh (the
@@ -292,6 +295,10 @@ typedef struct {
 	int  max_w, max_h;      /* the largest frame the core will draw */
 	bool depth, stencil;
 	bool top_down;          /* its first row at the top, not GL's way up */
+	/* The core draws with Vulkan, into images it shares
+	 * (diatom_port_gpu_images): begin makes the context and the slots'
+	 * textures, with no storage and no framebuffer */
+	bool shared;
 } diatom_gpu_spec;
 
 /* The frames a GPU core draws into in turn: the port's mailbox slots. A
@@ -313,6 +320,27 @@ typedef struct {
 	int              count;
 	diatom_gpu_image img[DIATOM_GPU_SLOTS];
 } diatom_gpu_images;
+
+/* A Vulkan core's frames (src/vkhw.c), after begin with `shared`:
+ * images: its images into the slots' textures, again whenever it makes new
+ *         ones; the host's thread, the fds the port's from then on.
+ * slot:   the slot its next frame goes into, one with no role once the GL
+ *         side is done reading it; any thread.
+ * drawn:  that frame is drawn once sync_fd (a sync file) signals; any
+ *         thread, the fd the port's. present_gpu then shows it as any GPU
+ *         frame.
+ * image_check: the boot's check, its GL half: image 0 imported in a context
+ *         of the port's own, read after the GPU waited for sync_fd, its
+ *         first pixel `rgba` (R in the low byte); the fds stay the caller's. */
+bool diatom_port_gpu_images(const diatom_gpu_images *imgs);
+int  diatom_port_gpu_slot(void);
+void diatom_port_gpu_drawn(int slot, int sync_fd);
+bool diatom_port_gpu_image_check(const diatom_gpu_images *imgs, int sync_fd, uint32_t rgba,
+                                 char *why, size_t n);
+/* The Vulkan driver's opt-ins this handheld needs, set (on) while the host
+ * makes the instance and the core's device, and taken away (off) once the
+ * device is made: they are for that device alone. */
+void diatom_port_vk_env(bool on);
 
 bool  diatom_port_gpu_begin(const diatom_gpu_spec *spec);
 void  diatom_port_gpu_end(void);

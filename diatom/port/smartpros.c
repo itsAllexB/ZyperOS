@@ -58,4 +58,7 @@
 #define RK_HUD_ZONE_B    "gpu_thermal_zone"
 #define RK_HUD_BATTERY   "/sys/class/power_supply/axp2202-battery/capacity"
 
+/* No Vulkan cores here yet (port/pixel2.c, RK_VULKAN) */
+#define RK_VULKAN 0
+
 #include "pixel2.c"
