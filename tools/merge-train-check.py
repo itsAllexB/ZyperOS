@@ -60,6 +60,14 @@ GitHub, no network):
   half, not the sum; make check gets CHECK_JOBS less the Linux half's CPUs
   (1 at least); tools/train-times.py gives each group's median wall time
   over its last passing trains, old records counted by their parts' sum
+- after the review: a train main moved under by docs runs the docs'
+  checks on the tree main ends at, and finds a conflict of any of its PRs
+  with them before the first PR merges; rows the train joined do not
+  conflict with main's docs; a lane step that runs too long fails and
+  frees the lock; a record says the halves ran at once only when they
+  did, and its wall time leaves out the wait for a slot; a half that was
+  stopped is said cut short, never FAILED; containers are named only
+  when the halves run at once, never twice the same
 
 make check-mergetrain.
 """
@@ -375,6 +383,12 @@ if any(k in os.environ for k in %r):
 r = subprocess.run(['git', 'rev-parse', 'HEAD^2'], capture_output=True, text=True)
 if r.returncode == 0:
     open(os.path.join(here, 'checked-heads'), 'a').write(r.stdout)
+r = subprocess.run(['git', 'rev-parse', 'HEAD^{tree}'], capture_output=True, text=True)
+if r.returncode == 0:
+    open(os.path.join(here, 'made-trees'), 'a').write(r.stdout)
+if os.path.exists(os.path.join(here, 'hang')):
+    import time
+    time.sleep(30)
 pr = os.path.join(here, 'move-pr')
 if os.path.exists(pr):
     other, n = open(pr).read().split()
@@ -401,7 +415,7 @@ echo 22
 """
 
 
-def docs_world(tmp):
+def docs_world(tmp, extra=None):
     """An origin, the clone the train runs from and another clone, PRs as
     refs/pull/N/head, a stub make that writes the targets it is given"""
     origin, root, other, bin_ = tmp / 'origin.git', tmp / 'root', tmp / 'other', tmp / 'bin'
@@ -418,6 +432,7 @@ def docs_world(tmp):
     files = {'README.md': 'ZyperOS\n', 'src/a.c': 'int a = 1;\n', 'site/index.html': '<p>site</p>\n',
              'portal/x.js': 'export const x = 1;\n', 'docs/guide.md': 'The guide.\n',
              'tools/docs-lane.txt': DOCS_LIST}
+    files.update(extra or {})
     for name, text in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text(text)
@@ -437,9 +452,15 @@ def docs_pr(root, n, edits, moves=()):
     for old, new in moves:
         (root / new).parent.mkdir(parents=True, exist_ok=True)
         sh(root, 'git', 'mv', old, new)
-    for name, text in edits.items():
-        (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_text(text)
+    if isinstance(edits, dict):
+        for name, text in edits.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text)
+    else:
+        for name, (old, new) in edits:
+            text = (root / name).read_text()
+            assert old in text, (name, old)
+            (root / name).write_text(text.replace(old, new, 1))
     sh(root, 'git', 'add', '-A')
     sh(root, 'git', 'commit', '-qm', 'pr %d' % n)
     sh(root, 'git', 'push', '-q', 'origin', 'HEAD:refs/pull/%d/head' % n)
@@ -515,6 +536,24 @@ def docs_lane(tmp):
         err, said = run(12, dry_run=True)
         check(err is None and made() == ['check-blog'] and merged == [],
               f'--docs --dry-run: the checks ran, nothing merged ({err}, {merged})')
+        import time
+        t0 = time.time()
+        rc = mt.run_group(['sleep', '30'], tmp, tmp / 'to.log', timeout=1)
+        check(rc != 0 and time.time() - t0 < 10, f'a step past its time limit is stopped and fails ({rc})')
+        tlim = tmp / 'time-limit'
+        tlim.mkdir()
+        (bin_ / 'hang').write_text('')
+        old_limit = mt.LANE_TIMEOUT
+        mt.LANE_TIMEOUT = 1
+        t0 = time.time()
+        try:
+            ok, lines = mt.lane_checks(tlim, ['README.md'], tmp / 'hang.log')
+        finally:
+            mt.LANE_TIMEOUT = old_limit
+            (bin_ / 'hang').unlink()
+        check(not ok and 'time limit' in ' '.join(lines) and time.time() - t0 < 15,
+              f'a lane check past its time limit fails, saying so ({lines})')
+        made()
         bare = tmp / 'bare-tree'
         bare.mkdir()
         try:
@@ -561,7 +600,16 @@ def docs_lane(tmp):
 def train_moved(tmp):
     import contextlib
     import io
-    origin, root, other, bin_ = docs_world(tmp)
+    origin, root, other, bin_ = docs_world(tmp, {'Makefile': MAKEFILE, 'docs/building.md': DOC,
+                                                 'tools/building-doc.py': BUILDING_DOC})
+    # the table as its generator writes it, so a train writes it again only
+    # when its PRs change it
+    sh(root, 'git', 'checkout', '-q', '--detach', 'origin/main')
+    subprocess.run([sys.executable, 'tools/building-doc.py', '--write'], cwd=root, check=True,
+                   capture_output=True)
+    if sh(root, 'git', 'status', '--porcelain'):
+        sh(root, 'git', 'commit', '-qam', 'the table as written')
+        sh(root, 'git', 'push', '-q', 'origin', 'HEAD:main')
     heads, merged = {}, []
 
     def gh_json(*args):
@@ -572,11 +620,13 @@ def train_moved(tmp):
         raise AssertionError(args)
 
     def gh_merge(n, head):
+        # as GitHub does: the head asked for (a branch updated with main's
+        # merge included) merged into main
         merged.append((n, head))
-        sh(other, 'git', 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main',
+        sh(other, 'git', 'fetch', '-q', 'origin', '+refs/heads/*:refs/remotes/origin/*',
            '+refs/pull/%d/head:refs/pr' % n)
         sh(other, 'git', 'checkout', '-q', '-B', 'main', 'origin/main')
-        sh(other, 'git', 'merge', '-q', '--no-ff', '--no-edit', 'refs/pr')
+        sh(other, 'git', 'merge', '-q', '--no-ff', '--no-edit', head)
         sh(other, 'git', 'push', '-q', 'origin', 'main')
         return True, ''
 
@@ -642,6 +692,28 @@ def train_moved(tmp):
               f'a two-PR train main moved under by docs alone lands both ({err}, {merged})')
         check(on_main('src/a.c') == 'int a = 24;' and on_main('src/b.c') == 'int b = 25;' and
               on_main('docs/guide.md') == 'The guide, moved.', 'and main ends with both PRs and the docs')
+        merged.clear()
+        (bin_ / 'made-trees').unlink(missing_ok=True)
+        err = ride(41, {'src/a.c': 'int a = 41;\n'}, {'README.md': 'ZyperOS, 41\n'}, more={42: {'src/b.c': 'int b = 42;\n'}})
+        trees = (bin_ / 'made-trees').read_text().split() if (bin_ / 'made-trees').exists() else []
+        final = sh(other, 'git', 'rev-parse', 'origin/main^{tree}') if err is None else None
+        check(err is None and final in trees,
+              f"a two-PR train main moved under by docs: the docs' checks ran on the tree main ends at ({err}, {trees}, {final})")
+        made()
+        merged.clear()
+        err = ride(43, {'src/a.c': 'int a = 43;\n'}, {'README.md': 'ZyperOS, the docs 43\n'},
+                   more={44: {'README.md': 'ZyperOS, the train 44\n'}})
+        check(err is not None and 'README.md' in err and merged == [],
+              f"a conflict of the train's second PR with main's docs stops it before any PR merges ({err}, {merged})")
+        made()
+        merged.clear()
+        err = ride(45, adds('check-alpha', "alpha's row", 'check-one:\n\t@true\n'), {'README.md': 'ZyperOS, 45\n'},
+                   more={46: adds('check-beta', "beta's row", 'check-two:\n\t@echo two\n')})
+        check(err is None and [n for n, _ in merged] == [45, 46],
+              f'two PRs whose rows the train joined land over main\'s docs ({err}, {merged})')
+        check('check-alpha:' in on_main('Makefile') and 'check-beta:' in on_main('Makefile') and
+              on_main('README.md') == 'ZyperOS, 45', 'and main has both rules and the docs')
+        made()
         merged.clear()
         err = ride(23, {'README.md': 'ZyperOS, the train\n'}, {'README.md': 'ZyperOS, the docs\n'})
         check(err is not None and 'README.md' in err and merged == [],
@@ -731,6 +803,69 @@ def halves(tmp):
           f'train-times: the median wall per group, passing trains only, old ones by their sum ({got})')
 
 
+def honest_records(tmp):
+    import contextlib
+    import io
+    import threading
+    import time
+    import types
+    saved = {k: getattr(mt, k) for k in ('take_slot', 'give_slot', 'gblink_core', 'run_group', 'linux_half',
+                                         'shutil', 'subprocess', 'KEPT')}
+
+    def run_group(cmd, cwd, log, **kw):
+        Path(log).write_text('')
+        return 0
+
+    def take_slot(name, what):
+        time.sleep(0.5)
+
+    mt.take_slot, mt.give_slot = take_slot, (lambda slot: None)
+    mt.gblink_core = lambda tree, tmp: ('Gambatte for check-gblink', True, 0.0, None)
+    mt.run_group, mt.linux_half = run_group, (lambda *a, **k: iter(()))
+    mt.shutil = types.SimpleNamespace(which=lambda name: '/usr/local/bin/docker')
+    mt.subprocess = types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(returncode=0))
+    try:
+        stats = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            mt.gate(tmp, tmp, 'train-y', False, True, stats=stats)
+        check(stats.get('together') is False, f'a record says the halves ran at once only if they did: no Docker ({stats})')
+        check(stats.get('wall') is not None and stats['wall'] < 0.5, f"a gate's wall time leaves out the slot's wait ({stats})")
+        stats = {}
+        with contextlib.redirect_stdout(io.StringIO()):
+            mt.gate(tmp, tmp, 'train-y', True, True, stats=stats)
+        check(stats.get('together') is True, f'and says so when they did ({stats})')
+        check(mt.kept_stats({'halves_together': True, 'wall': 300}) == (True, 300) and
+              mt.kept_stats({}) == (False, None), "a gate's kept record keeps its own way and wall time")
+        mt.KEPT = tmp / 'kept-honest'
+        report = mt.keep('b' * 40, [{'number': 1, 'headRefOid': 'c' * 40}], 'train-z', 'd' * 40, [],
+                         [('make check (macOS): cut short: the Linux half failed', False, 12.0, None)], 'FAIL')
+        line = [l for l in Path(report).read_text().splitlines() if 'cut short' in l]
+        check(line and 'FAILED' not in line[0], f"a stopped half's report line says cut short, not FAILED ({line})")
+        mt.run_group = lambda cmd, cwd, log, **kw: (Path(log).write_text(''), 1)[1]
+        ev = threading.Event()
+        ev.set()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mt.mac_half(tmp, tmp, None, None, stopped=ev)
+        check('cut short' in out.getvalue() and 'FAILED' not in out.getvalue(),
+              f'a stopped make check says cut short, not FAILED ({out.getvalue()!r})')
+        mt.linux_half = lambda *a, **k: iter([('linux-build', 'make x', 137, 5.0)])
+        st = mt.LinuxStop()
+        st.event.set()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mt.linux_parts(tmp, tmp, None, st)
+        check('cut short' in out.getvalue() and 'FAILED' not in out.getvalue(),
+              f'a stopped Linux half says cut short, not FAILED ({out.getvalue()!r})')
+    finally:
+        for k, v in saved.items():
+            setattr(mt, k, v)
+    st = mt.LinuxStop()
+    a, b = mt.container_name(0, st), mt.container_name(0, st)
+    check(mt.container_name(0, None) is None and a != b and a.startswith('zyperos-train-'),
+          f'containers are named only when the halves run at once, never twice the same ({a}, {b})')
+
+
 def bisect(tmp):
     d = tmp / 'bisect'
     d.mkdir()
@@ -784,6 +919,7 @@ def main():
         (tmp / 'moved').mkdir()
         train_moved(tmp / 'moved')
         halves(tmp)
+        honest_records(tmp)
         d = repo(tmp)
         a = branch(d, 'alpha', adds('check-alpha', 'alpha\'s row', 'check-one:\n\t@true\n'))
         b = branch(d, 'beta', adds('check-beta', 'beta\'s row', 'check-two:\n\t@echo two\n'))
