@@ -30,9 +30,9 @@ The script writes:
 - `site/models/pixel2-poster.webp`: transparent fallback render using the same
   rest pose and the `systems.png` screenshot. Every poster is WebP: its alpha
   lossless, its colours at quality 90, about a twentieth of the PNG's bytes.
-- `site/models/pixel2-thumb.png`: a quarter of the poster, for the hero's row.
-- `site/models/pixel2-music.png`: the native player capture from
-  `site/music/now-playing.png` on the same product.
+- `site/models/pixel2-thumb.png`: a quarter of the poster, for its card in Made for yours.
+- `site/models/pixel2-music.png`: the launcher's Now Playing in the Cassette look,
+  `res/readme/nowplaying-cassette.png`, on the same product.
 - `build/pixel2-model/pixel2.blend`: editable parts, materials and studio setup.
 - `build/pixel2-model/{front,back,left,right,top,bottom,hero,music}.png`: review renders.
 
@@ -101,9 +101,9 @@ sh mk/site.sh
 The landing page shows the handhelds in `site/devices.json`; `mk/site_devices.py`
 builds the page's parts for them, and `make check-site-devices` builds the page
 with made-up ones added. Each handheld here has its `.glb`, its poster, a
-quarter-size thumbnail for the hero's row (`<id>-thumb.png`) and the music
-section's picture (`<id>-music.png`, the poster's pose with its own Now Playing
-on the screen), all written by its `tools/build-<id>-model.py`.
+quarter-size thumbnail for its card in Made for yours (`<id>-thumb.png`) and the music
+section's picture (`<id>-music.png`, the poster's pose with its own Now Playing,
+in the Cassette look, on the screen), all written by its `tools/build-<id>-model.py`.
 
 ZyperOS Installer shows the same handhelds, with the same files: its Handheld
 step's cards show each poster, the chosen card and the side after it the
@@ -238,7 +238,7 @@ G350_SCREEN=SHOT.png blender -t 4 --background --python-exit-code 1 --python too
 The poster uses the Pixel 2 poster's pose, studio and scale (8.807 px a
 millimetre), 880 x 1280 for the 128 mm tall G350 (`frame_mm = 145.33`), with
 `res/readme/g350/systems.png` on its screen (or `G350_SCREEN`), and
-`res/readme/g350/nowplaying.png` for `g350-music.png`.
+`res/readme/g350/nowplaying-cassette.png` for `g350-music.png`.
 
 ## TrimUI Smart Pro S
 
@@ -286,7 +286,7 @@ blender --background --python-exit-code 1 --python tools/build-smartpros-model.p
 
 The poster uses the Smart Pro's pose, studio and scale, 1720 x 880, with
 `res/readme/smartpros/systems.png` on its screen (or `SMARTPROS_SCREEN`), and
-`res/readme/smartpros/nowplaying.png` for `smartpros-music.png`.
+`res/readme/smartpros/nowplaying-cassette.png` for `smartpros-music.png`.
 
 ## Powkiddy RGB20S
 
@@ -322,7 +322,7 @@ RGB20S_SCREEN=SHOT.png blender -t 4 --background --python-exit-code 1 --python t
 The poster uses the Pixel 2 poster's pose, studio and scale (8.807 px a
 millimetre), 880 x 1200 for its 120 mm (`frame_mm = 136.25`, the R36S's),
 with `res/readme/rgb20s/systems.png` on its screen (or `RGB20S_SCREEN`), and
-`res/readme/rgb20s/nowplaying.png` for `rgb20s-music.png`. Its captures are
+`res/readme/rgb20s/nowplaying-cassette.png` for `rgb20s-music.png`. Its captures are
 the R36S's (the same 640x480 screen, keys and words) but `controls-tab.png`,
 which shows its own drawing.
 
@@ -354,7 +354,7 @@ BRICKPRO_SCREEN=SHOT.png blender -t 4 --background --python-exit-code 1 --python
 The poster uses the Pixel 2 poster's pose, studio and scale (8.807 px a
 millimetre), 880 x 1280 for its 130 mm (`frame_mm = 145.33`), with
 `res/readme/brickpro/systems.png` on its screen (or `BRICKPRO_SCREEN`), and
-`res/readme/brickpro/nowplaying.png` for `brickpro-music.png`. Its captures
+`res/readme/brickpro/nowplaying-cassette.png` for `brickpro-music.png`. Its captures
 are the Brick's (the same 1024x768 screen, its words and MENU) but
 `controls-tab.png`, which shows its own drawing.
 
@@ -396,7 +396,7 @@ The poster uses the Pixel 2 poster's pose, studio and scale (8.807 px a
 millimetre), 1040 x 1500 (`frame_mm = 170.31`) for its 152 mm tall as
 held, with
 `res/readme/rg35xxsp/systems.png` on its screen (or `RG35XXSP_SCREEN`), and
-`res/readme/rg35xxsp/nowplaying.png` for `rg35xxsp-music.png`. Its captures
+`res/readme/rg35xxsp/nowplaying-cassette.png` for `rg35xxsp-music.png`. Its captures
 are its own (`DEVICE=rg35xxsp tools/readme-shots.py --art`): the R36S's
 640x480 screen and canvas, its own battery icon and its own drawing on
 `controls-tab.png`.

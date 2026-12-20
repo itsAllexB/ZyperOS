@@ -1,5 +1,7 @@
 /* The build renders every link. JavaScript adds only the mobile disclosure. */
 (() => {
+  // The page's language's words for the ones this script writes (mk/site_i18n.py; none on the English page)
+  const t = (() => { let w = {}; try { w = JSON.parse(document.getElementById('page-words')?.textContent || '{}'); } catch { /* English */ } return s => w[s] || s; })();
   const header = document.querySelector('[data-site-header]');
   if (!header) return;
   const toggle = header.querySelector('.zy-site-header__toggle');
@@ -12,7 +14,7 @@
     open = mobile.matches && next;
     menu.hidden = mobile.matches && !open;
     toggle.setAttribute('aria-expanded', String(open));
-    label.textContent = open ? 'Close' : 'Menu';
+    label.textContent = open ? t('Close') : t('Menu');
     if (restoreFocus && mobile.matches) toggle.focus();
   }
   function resize() {

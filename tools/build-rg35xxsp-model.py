@@ -484,8 +484,9 @@ if '--render' in sys.argv:
     thumb.scale(thumb.size[0]//4,thumb.size[1]//4)
     thumb.filepath_raw=str(ROOT/'site/models/rg35xxsp-thumb.png'); thumb.file_format='PNG'; thumb.save()
     # The music section's picture, as the Pixel 2's: the same pose and
-    # scale, its own Now Playing (res/readme/rg35xxsp/nowplaying.png) on the screen
-    image.image=bpy.data.images.load(str(ROOT/'res/readme/rg35xxsp/nowplaying.png'))
+    # scale, its own Now Playing in the Cassette look
+    # (res/readme/rg35xxsp/nowplaying-cassette.png) on the screen
+    image.image=bpy.data.images.load(str(ROOT/'res/readme/rg35xxsp/nowplaying-cassette.png'))
     scene.render.filepath=str(OUT/'music.png')
     bpy.ops.render.render(write_still=True)
     bpy.data.images['Render Result'].save_render(str(ROOT/'site/models/rg35xxsp-music.png'))

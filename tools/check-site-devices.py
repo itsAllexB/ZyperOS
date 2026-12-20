@@ -7,16 +7,19 @@ Builds the site twice with made-up handhelds added to the real list (one,
 then three), with no other change to the page, and
 opens each build in headless Chrome at a computer's width (1440) and a
 phone's (375). It fails on a script or console error, a picture that does not
-load, any sideways scroll, a pick or a name that does not fit, the hero's
-words under its handheld, or a choice the page does not follow: each pick
-must put its handheld on the stage, in Player 2's demo and in the music
-section, its facts and its fact note, its captures in the tour in its
-screen's shape, its button in the install step, its own words wherever the
-page has them (no element or mark for another handheld shown), "In testing" under a
-test handheld's name, and its id in the address (?device=, none for the
-first); and ?device=<id> must open the page on it. --shots keeps a picture
-of each hero. The made-up handhelds reuse the Brick's model and captures
-(one of them a test handheld): they test the page, not a device.
+load, any sideways scroll, a name under the hero's handheld that does not fit,
+the hero's words over its handhelds, a card or a poster missing for a
+handheld, or a choice the page does not follow: R1 in the hero's legend must
+bring each handheld to the middle of the fan with its title and "In testing"
+for a test handheld, and put it in Player 2's demo and in the music section,
+its captures in the tour in its screen's shape, its own words wherever the
+page has them (no element or mark for another handheld shown), and its id in
+the address (?device=, none for the first); and ?device=<id> must open the
+page on it, in the middle of the fan. The Board's live picture and its
+community numbers are served by the check (the Board is another program); the
+numbers must fill the buttons under the title. --shots keeps a picture of
+each hero. The made-up handhelds reuse the Brick's model and captures (one of
+them a test handheld): they test the page, not a device.
 """
 import argparse
 import base64
@@ -58,34 +61,38 @@ CHECK = r"""(async () => {
   if (scrollY > 0) P.push(`the page opened scrolled to ${scrollY}, not its top`);
   const W = innerWidth, data = JSON.parse(document.querySelector('#device-data').textContent).devices;
   if (document.documentElement.scrollWidth > W) P.push(`sideways scroll: ${document.documentElement.scrollWidth} > ${W}`);
-  const picks = [...document.querySelectorAll('.pick')];
-  if (picks.length !== data.length) P.push(`${picks.length} picks for ${data.length} handhelds`);
-  const row = document.querySelector('.picks');
-  if (row.getBoundingClientRect().right > W + 1 || row.getBoundingClientRect().left < -1) P.push('the row of picks leaves the page');
-  for (const name of document.querySelectorAll('.pick-name'))
-    if (name.scrollWidth > name.clientWidth + 1) P.push(`a pick's name does not fit: ${name.textContent}`);
+  const items = [...document.querySelectorAll('.hero-fan .fan-item')];
+  if (items.length !== data.length) P.push(`${items.length} posters in the hero for ${data.length} handhelds`);
+  const cards = [...document.querySelectorAll('.hh-grid .hh-card')];
+  if (cards.length !== data.length) P.push(`${cards.length} cards in Made for yours for ${data.length} handhelds`);
+  const order = items.map(el => data.find(d => d.id === el.dataset.model));
+  if (!shown(document.querySelector('.hero-flow .legend'))) P.push("the hero's legend is not shown");
   const copyBox = document.querySelector('.hero-copy').getBoundingClientRect();
-  const product = document.querySelector('.hero-product').getBoundingClientRect();
+  const product = document.querySelector('.hero-fan').getBoundingClientRect();
   const overlap = Math.min(copyBox.right, product.right) - Math.max(copyBox.left, product.left) > 1
                && Math.min(copyBox.bottom, product.bottom) - Math.max(copyBox.top, product.top) > 1;
-  if (overlap) P.push("the hero's words and its handheld overlap");
-  for (const d of data) {
-    const input = document.getElementById(d.id);
+  if (overlap) P.push("the hero's words and its handhelds overlap");
+  const stars = document.querySelector('.cta [data-count="stars"]');
+  if (!stars || stars.textContent !== '93' || stars.closest('.count').hidden) P.push(`the GitHub button's number is ${stars ? JSON.stringify(stars.textContent) : 'missing'}`);
+  for (const button of document.querySelectorAll('.cta .button')) {
+    const r = button.getBoundingClientRect();
+    if ([...button.querySelectorAll('*')].some(c => c.getBoundingClientRect().right > r.right + 0.5)) P.push(`a button's content runs out of it: ${button.textContent.trim()}`);
+  }
+  const next = document.querySelector('.hero-next');
+  const middle = () => items.find(el => el.dataset.o === '0')?.dataset.model;
+  let at = order.findIndex(d => d.id === middle());
+  for (let k = 0; k < order.length; k++) {
+    const d = order[(at + 1 + k) % order.length];
     const y = scrollY;
-    input.closest('.pick').click();
+    next.click();
     await wait(700);
     if (scrollY !== y) P.push(`${d.id}: choosing it scrolled the page`);
-    const pr = input.closest('.pick').getBoundingClientRect(), rr = row.getBoundingClientRect();
-    if (pr.left < rr.left - 1 || pr.right > rr.right + 1) P.push(`${d.id}: its pick, chosen, is not in view in the row`);
-    if (!input.checked) { P.push(`${d.id}: its pick does not choose it`); continue; }
-    const stage = [...document.querySelectorAll('.stage .device')].filter(shown);
-    if (stage.length !== 1 || stage[0].dataset.model !== d.id) P.push(`${d.id}: the stage shows ${stage.map(s => s.dataset.model).join(',') || 'nothing'}`);
-    const facts = [...document.querySelectorAll('.facts > div')].filter(shown);
-    if (facts.length !== 4) P.push(`${d.id}: ${facts.length} facts shown, not 4`);
-    const notes = [...document.querySelectorAll('.fact-note')].filter(shown);
-    if (notes.length !== 1) P.push(`${d.id}: ${notes.length} fact notes shown`);
-    const pressed = [...document.querySelectorAll('[data-pick][aria-pressed="true"]')].map(b => b.dataset.pick);
-    if (pressed.join() !== d.id) P.push(`${d.id}: the install step's button is ${pressed.join() || 'none'}`);
+    if (middle() !== d.id) { P.push(`${d.id}: R1 put ${middle()} in the middle`); continue; }
+    if (document.documentElement.dataset.device !== d.id) P.push(`${d.id}: the page follows ${document.documentElement.dataset.device}`);
+    const name = document.querySelector('.hero-name b');
+    if (name.textContent !== d.title) P.push(`${d.id}: the hero names ${name.textContent}`);
+    if (name.scrollWidth > name.clientWidth + 1) P.push(`${d.id}: its name does not fit under the hero`);
+    if (Boolean(document.querySelector('.hero-test')) !== Boolean(d.test)) P.push(`${d.id}: the hero ${d.test ? 'does not say' : 'says'} In testing`);
     const tour = document.querySelector('#tour-image').getAttribute('src');
     if (d.captures && !tour.startsWith(`img/${d.captures}/`)) P.push(`${d.id}: the tour shows ${tour}`);
     if (document.documentElement.scrollWidth > W) P.push(`${d.id}: sideways scroll`);
@@ -103,11 +110,8 @@ CHECK = r"""(async () => {
     }
     const frame = document.querySelector('#tour-image').getBoundingClientRect();
     if (Math.abs(frame.width / frame.height - d.screen[0] / d.screen[1]) > 0.02) P.push(`${d.id}: the tour's frame is ${frame.width}x${frame.height}, not its screen's shape ${d.screen.join('x')}`);
-    const tag = input.closest('.pick').querySelector('.pick-test');
-    if (Boolean(tag) !== Boolean(d.test)) P.push(`${d.id}: its pick ${tag ? 'says' : 'does not say'} In testing`);
   }
-  document.getElementById(data[0].id).closest('.pick').click();
-  await wait(1500);
+  await wait(500);
   return P.concat(window.__errs);
 })()"""
 
@@ -117,21 +121,38 @@ def fakes(count):
     brick = next(d for d in real["devices"] if d["id"] == "brick")
     for ident, name, short, size in FAKE_NAMES[:count]:
         d = copy.deepcopy(brick)
-        d.update(id=ident, name=name, short=short, size_mm=size, faq=[], lines={}, install="",
+        d.update(id=ident, name=name, short=short, size_mm=size, lines={},
                  hidden_systems=["PSP"], hidden_note="one comes later.",
-                 missing={"ports": None, "player2": None, "shaders-old": "two of six, for now"},
-                 fact_note="*Made up, for this check.", test=ident == "testtwo")
-        d["facts"] = [{"icon": "cart", "value": str(40 + len(ident)), "label": "Systems, made up", "note": True},
-                      {"icon": "handheld", "value": "Test", "label": "A made-up fact"},
-                      {"icon": "lock", "value": "1", "label": "Another"}]
+                 missing={"player2": None},
+                 home={"line": "Made up, for this check, with a line long enough to wrap"}, test=ident == "testtwo")
+        d.pop("page", None)
         real["devices"].append(d)
     return real
+
+
+# The Board is another program (portal/): the check serves its live picture
+# and its community numbers as it would
+COMMUNITY = json.dumps({"cards": "3.7k", "discord": 379, "stars": 93, "contributors": 10, "at": 0}).encode()
 
 
 def serve(folder):
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
             pass
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if path == "/board/community.json":
+                body, kind = COMMUNITY, "application/json"
+            elif path.startswith("/board/") and path.endswith(".png"):
+                body, kind = (ROOT / "res/readme/board-card.png").read_bytes(), "image/png"
+            else:
+                return super().do_GET()
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
@@ -183,7 +204,7 @@ def run(chrome, extra, shots):
                 time.sleep(2.5)
                 if shots:
                     clip = dt.call("Runtime.evaluate", returnByValue=True, expression=
-                                   "(() => { const r = document.querySelector('#why').getBoundingClientRect(); return r.bottom + scrollY; })()")["result"]["value"]
+                                   "(() => { const r = document.querySelector('.hero').getBoundingClientRect(); return r.bottom + scrollY; })()")["result"]["value"]
                     dt.call("Emulation.setDeviceMetricsOverride", width=width, height=int(clip) + 10, deviceScaleFactor=1, mobile=phone)
                     time.sleep(0.8)
                     shot = dt.call("Page.captureScreenshot", format="png")["data"]
@@ -200,7 +221,8 @@ def run(chrome, extra, shots):
                 dt.call("Page.navigate", url=f"http://127.0.0.1:{server.server_port}/?device={last}&check={width}")
                 time.sleep(2.5)
                 opened = dt.call("Runtime.evaluate", returnByValue=True, expression=
-                                 f"document.getElementById('{last}').checked && document.documentElement.dataset.device")["result"].get("value")
+                                 "document.querySelector('.fan-item[data-o=\"0\"]')?.dataset.model === document.documentElement.dataset.device"
+                                 " && document.documentElement.dataset.device")["result"].get("value")
                 if opened != last:
                     problems.append(f"{count} handhelds at {width}: ?device={last} opened {opened}")
         finally:
@@ -225,7 +247,7 @@ def main():
     if problems:
         sys.exit(1)
     real = len(fakes(0)["devices"])
-    print(f"check-site-devices: {real + 1} and {real + 3} handhelds, at 1440 and 375, every pick followed, no error")
+    print(f"check-site-devices: {real + 1} and {real + 3} handhelds, at 1440 and 375, every choice followed, no error")
 
 
 if __name__ == "__main__":

@@ -873,10 +873,10 @@ if '--render' in sys.argv:
     thumb.file_format = 'PNG'
     thumb.save()
 
-    # Music section render with Now Playing on the screen
-    default_np = ROOT / 'res/readme/g350/nowplaying.png'
+    # Music section render with Now Playing, in the Cassette look, on the screen
+    default_np = ROOT / 'res/readme/g350/nowplaying-cassette.png'
     if not default_np.is_file():
-        default_np = ROOT / 'res/readme/nowplaying.png'
+        default_np = ROOT / 'res/readme/nowplaying-cassette.png'
     image.image = bpy.data.images.load(str(default_np))
     scene.render.filepath = str(OUT / 'music.png')
     bpy.ops.render.render(write_still=True)

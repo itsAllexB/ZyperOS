@@ -623,7 +623,8 @@ if '--render' in sys.argv:
     thumb.filepath_raw=str(ROOT/'site/models/pixel2-thumb.png'); thumb.file_format='PNG'; thumb.save()
     # Static product illustrations reuse the same geometry and real launcher
     # frames. Their screens are not AI-generated or edited mock interfaces.
-    image.image=bpy.data.images.load(str(ROOT/'site/music/now-playing.png'))
+    # The music section's picture: Now Playing in the Cassette look
+    image.image=bpy.data.images.load(str(ROOT/'res/readme/nowplaying-cassette.png'))
     scene.render.filepath=str(OUT/'music.png')
     bpy.ops.render.render(write_still=True)
     bpy.data.images['Render Result'].save_render(str(ROOT/'site/models/pixel2-music.png'))

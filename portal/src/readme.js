@@ -16,6 +16,7 @@
 // readme/*.png) with a hash of what it shows and drawn again only when that
 // changes. GitHub shows the pictures through its image proxy, which asks
 // again after an hour (Cache-Control).
+import { json } from "./http.js";
 import lexend from "./gen/fonts/lexend.ttf";
 import lexendSemi from "./gen/fonts/lexend-semibold.ttf";
 import { ZYPER } from "./gen/zyper.js";
@@ -319,6 +320,16 @@ ${tileArt(thing, x)}
   }).join("\n")}
 </g>
 </svg>`;
+}
+
+// The same numbers as data, for zyperos.com's home page (the same site): the
+// buttons under its title and its own row of them. What the timer kept, an
+// hour's cache, as the pictures; a number never counted is null.
+export async function communityJson(env) {
+  const n = await communityNumbers(env.DB);
+  const pick = k => n[k] ?? null;
+  return json({ cards: pick("cards"), discord: pick("discord"), stars: pick("stars"), contributors: pick("contributors"), at: pick("at") },
+    200, { "cache-control": "public, max-age=3600" });
 }
 
 export async function communityImage(env, ctx, theme) {

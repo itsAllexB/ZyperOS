@@ -371,5 +371,7 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 		fit(); showShot(); warm(current); schedule();
 		return true;
 	}
-	return Object.freeze({ updateScreen: showShot, setTurntable, setFrameRate, show });
+	// Make a handheld ahead of its show(), so it swaps in at once
+	function preload(options) { prepare(options).catch(() => {}); }
+	return Object.freeze({ updateScreen: showShot, setTurntable, setFrameRate, show, preload });
 }

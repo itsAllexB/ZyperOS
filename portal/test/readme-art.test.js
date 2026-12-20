@@ -169,6 +169,17 @@ describe("the community's numbers", () => {
     expect(await communityNumbers(env.DB)).toEqual({ cards: "3.5k", discord: 365, stars: 93, contributors: 102, at: 1000 * HOUR });
     expect(calls.filter(u => u.includes("/contributors"))).toHaveLength(2);
   });
+  it("are data for the home page too: what the timer kept, an hour's cache, null for one never counted", async () => {
+    let r = await call("/board/community.json");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toBe("application/json");
+    expect(r.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect(await r.json()).toEqual({ cards: null, discord: null, stars: null, contributors: null, at: null });
+    await refreshCommunity(E(), 1000 * HOUR);
+    r = await call("/board/community.json");
+    expect(await r.json()).toEqual({ cards: "3.5k", discord: 365, stars: 93, contributors: 102, at: 1000 * HOUR });
+  });
+
   it("are asked for at most once an hour", async () => {
     await refreshCommunity(E(), 1000 * HOUR);
     calls = [];

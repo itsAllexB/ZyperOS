@@ -180,6 +180,9 @@ SHOTS={
     'theme':('demo','PS1',['--look-page','theme','0']),
     'mp4':('media','MP4',['--screen','games']),
     'nowplaying':('demo','MP4',['--nowplaying','0','0','83']),
+    # The same song in the Cassette look, its tape filling the screen: the
+    # landing page's music section shows it on each handheld (tools/build-<id>-model.py)
+    'nowplaying-cassette':('demo','MP4',['--nowplaying','0','0','83','--np-look','cassette']),
     'hare':('demo','PS1',['--hare','http://192.168.1.42','1 connected','Tobu Tobu Girl.gb']),
     # Wi-Fi File Transfer's way in (DESIGN.md 11.35): the address, the name
     # and the PIN at full size until someone signs in

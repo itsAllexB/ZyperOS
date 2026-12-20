@@ -66,6 +66,8 @@ const ROUTES = [
   // The README's live pictures, light and dark (src/readme.js)
   ["GET", /^\/board\/readme(-dark)?\.png$/, (req, env, ctx, m) => readme.boardNowImage(env, ctx, m[0] ? "dark" : "light")],
   ["GET", /^\/board\/readme-community(-dark)?\.png$/, (req, env, ctx, m) => readme.communityImage(env, ctx, m[0] ? "dark" : "light")],
+  // The same numbers as data, for the site's home page
+  ["GET", /^\/board\/community\.json$/, (req, env) => readme.communityJson(env)],
   ["POST", /^\/board\/(\d+)\/vote$/, (req, env, ctx, m) => toggleVote(req, env, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/comment$/, (req, env, ctx, m) => postComment(req, env, Number(m[0]), ctx)],
   ["POST", /^\/board\/admin\/import$/, (req, env) => importDrafts(req, env)],

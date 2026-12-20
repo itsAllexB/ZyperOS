@@ -44,3 +44,33 @@
   .zy-site-header__links .zy-site-header__download { justify-content: space-between; height: 100%; padding-inline: 12px; }
   .zy-site-header__toggle:not([hidden]) { display: flex; }
 }
+
+/* GitHub and Discord: icons before Download; on a phone beside Menu, and in
+ * the menu when even that is too narrow. Pixel art at whole pixels (20 px). */
+.zy-site-header__social { display: none; align-items: center; margin-left: auto; }
+.zy-site-header__links .zy-site-header__icon, .zy-site-header__social a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 10px; border-radius: 10px; color: var(--zh-soft); }
+.zy-site-header__links .zy-site-header__icon:hover, .zy-site-header__social a:hover { color: var(--zh-text); background: var(--zh-surface); }
+.zy-site-header__icon svg, .zy-site-header__social svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
+.zy-site-header__icon img, .zy-site-header__social img { width: 20px; height: 20px; image-rendering: pixelated; border-radius: 4px; flex: none; }
+.zy-site-header__links li.zy-site-header__gap { margin-left: -14px; }
+@media (max-width: 1100px) and (min-width: 901px) {
+  .zy-site-header__nav { gap: 20px; }
+  .zy-site-header__home { flex-basis: 140px; width: 140px; }
+  .zy-site-header__links { gap: 16px; }
+  .zy-site-header__links li.zy-site-header__gap { margin-left: -10px; }
+}
+@media (max-width: 900px) {
+  .zy-site-header__nav { column-gap: 8px; }
+  .zy-site-header__social { display: flex; }
+  .zy-site-header__social + .zy-site-header__toggle { margin-left: 4px; }
+  .zy-site-header__social a { min-width: 40px; padding: 9px; }
+  .zy-site-header__links li.zy-site-header__iconitem { display: none; }
+}
+@media (max-width: 420px) {
+  .zy-site-header__home { flex-basis: 120px; width: 120px; }
+}
+@media (max-width: 359px) {
+  .zy-site-header__social { display: none; }
+  .zy-site-header__links li.zy-site-header__iconitem { display: block; }
+  .zy-site-header__links li.zy-site-header__gap { margin-left: 0; }
+}

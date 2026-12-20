@@ -2,8 +2,9 @@
 """The pixel icons zyperos.com shows (the facts row, the chapters, the install
 steps), drawn as the ZyperOS videos draw theirs (video/src/kit/icons.ts): a
 20 x 20 grid, flat colours lit from the left and shaded on the right, and an
-outline in a dark shade of the icon's own colour. The microSD card and the
-padlock are the kit's own, reviewed for the videos. Each icon is written at
+outline in a dark shade of the icon's own colour. The padlock is the kit's
+own, reviewed for the videos; the microSD card is the kit's with a faint
+circuit in place of its lime label. Each icon is written at
 4 video pixels an art pixel, site/pixel/icons/<name>.png, and the page shows
 it at half that size.
 
@@ -124,11 +125,29 @@ ICONS['handheld']=(g.outline(),{**LIME,**CREAM,**DARK,'#':'#111312'})
 g=G(); g.box(3,3,16,13,'I','H','J'); g.rect(5,5,14,11,'D'); g.rect(9,5,10,8,'B'); g.rect(6,8,13,8,'B'); g.rect(7,9,12,9,'B'); g.rect(8,10,11,10,'B'); g.rect(9,11,10,11,'B'); g.box(1,14,18,16,'E','D','F'); g.rect(8,15,11,15,'F')
 ICONS['laptop']=(g.outline(),{**LIME,**CREAM,**DARK,'#':'#111312'})
 
-# a power symbol: a lime ring broken at the top, and its bar
-g=G(); g.ring(9.5,10.5,5.6,7.2,'B'); 
-for y in range(1,10): 
-    for x in range(8,12): g.px(x,y,'.')
-g.rect(9,1,10,10,'A')
+# a power symbol, by hand: a 16-cell circle less a 12-cell one (two cells
+# all round), six cells open at the top for its two-cell bar; lit on the top
+# and left, shaded on the right and the bottom, as the others
+POWER_OUT = {3: (7, 12), 4: (5, 14), 5: (4, 15), 6: (3, 16), 7: (3, 16), 8: (2, 17), 9: (2, 17), 10: (2, 17),
+             11: (2, 17), 12: (2, 17), 13: (2, 17), 14: (3, 16), 15: (3, 16), 16: (4, 15), 17: (5, 14), 18: (7, 12)}
+POWER_IN = {5: (8, 11), 6: (6, 13), 7: (5, 14), 8: (5, 14), 9: (4, 15), 10: (4, 15), 11: (4, 15), 12: (4, 15),
+            13: (5, 14), 14: (5, 14), 15: (6, 13), 16: (8, 11)}
+g = G()
+for y, (x0, x1) in POWER_OUT.items():
+    for x in range(x0, x1 + 1):
+        hole = POWER_IN.get(y)
+        if (hole and hole[0] <= x <= hole[1]) or (y <= 6 and 7 <= x <= 12):
+            continue
+        if (x == x0 and x < 9.5 and y < 14) or (y <= 4 and x < 9.5):
+            c = 'A'
+        elif (x == x1 and x > 9.5) or y >= 16:
+            c = 'C'
+        else:
+            c = 'B'
+        g.px(x, y, c)
+for y in range(1, 11):
+    g.px(9, y, 'A'); g.px(10, y, 'B')
+g.px(9, 10, 'B'); g.px(10, 10, 'C')
 ICONS['power']=(g.outline(),{**LIME,'#':'#3f5212'})
 
 
@@ -222,6 +241,44 @@ ICONS['discord'] = (g, {'#': '#262b78', 'A': '#8c94f7', 'B': '#5865f2', 'C': '#4
 KIT = {"sd": [["..##############..", ".#AAAAAAAAAAAAAA#.", ".#BCBCBCBCBCBCBB#.", ".#BDBDBDBDBDBDBB#.", ".#BDBDBDBDBDBDBB#.", ".#BDBDBDBDBDBDBB#.", ".#BDBDBDBDBDBDBB#.", ".#BBBBBBBBBBBB##..", ".#BBBBBBBBBBBB#...", ".#BBBBBBBBBBBB##..", ".#BBBBBBBBBBBBBB#.", ".#BEEEEEEEEEEEBB#.", ".#BFFFFFFFFFFFBB#.", ".#BFFFFFFFFFFFBB#.", ".#BFFFFFFFFFFFBB#.", ".#BFFFFFFFFFFFBB#.", ".#BFFFFFFFFFFFBB#.", ".#BFFFFFFFFFFFBB#.", ".#BGGGGGGGGGGGBB#.", ".#BBBBBBBBBBBBBB#.", ".#BBBBBBBBBBBBBB#.", "..##############.."], {"#": "#8f9396", "A": "#4a4d4b", "B": "#2b2d2c", "C": "#f2d27a", "D": "#d9a63e", "E": "#dcff7a", "F": "#bef23c", "G": "#8fb82a"}], "lock": [["....................", "....................", "........####........", "......##AAAA##......", ".....#AAAAAAAA#.....", "....#AAAAAAAAAA#....", "...#AAA######AAA#...", "...#AA#......#AA#...", "..#AAA#......#AAA#..", "..#AAA#......#AAA#..", "..#AA##########AA#..", ".#BBBBBBBBBBBBBBBB#.", ".#BCCCCCCCCCCCCCCD#.", ".#BCCCCCCCCCCCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCC####CCCCCD#.", ".#BCCCCC####CCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCCCCCCCCCCCD#.", ".#BCCCCCCCCCCCCCCD#.", ".#BDDDDDDDDDDDDDDD#.", "..################.."], {"#": "#3a2e08", "A": "#c9c7bc", "B": "#e2ff8a", "C": "#bef23c", "D": "#8fb82a"}]}
 for _k, (_rows, _pal) in KIT.items():
     ICONS[_k] = (_rows, _pal)
+
+# The site's microSD: the kit's card and contacts, with a faint circuit where
+# the kit has its lime label: three lines down from the contacts, each to its
+# pad, and one short run, a shade above the card
+_sd = [list(r) for r in KIT["sd"][0]]
+for _y in range(11, 19):
+    for _x in range(2, 14):
+        _sd[_y][_x] = 'B'
+for _x, _y in [*[(3, y) for y in range(10, 16)], *[(x, 15) for x in range(3, 7)],
+               *[(5, y) for y in range(10, 13)], *[(x, 12) for x in range(5, 11)], *[(10, y) for y in range(12, 18)],
+               *[(12, y) for y in range(10, 15)], *[(x, 18) for x in range(4, 9)]]:
+    _sd[_y][_x] = 'T'
+for _x, _y in [(6, 15), (10, 17), (12, 14), (4, 18), (8, 18)]:
+    _sd[_y][_x] = 'P'
+ICONS['sd'] = (["".join(r) for r in _sd], {**KIT["sd"][1], 'T': '#3a3d3b', 'P': '#5a5e5b'})
+
+# people, for the Discord count beside GitHub's star: two figures, the one
+# behind darker and set apart by a line, in Discord's blurple, on the star's
+# 19 cells (the page shows it at 1x beside the star)
+def users_icon():
+    n = 19
+    cells = lambda rows: {(x, y) for y, (x0, x1) in rows.items() for x in range(x0, x1 + 1)}
+    back = cells({2: (12, 14), 3: (11, 15), 4: (11, 15), 5: (11, 15), 6: (12, 14),
+                  8: (11, 15), 9: (10, 16), 10: (10, 16), 11: (10, 16), 12: (10, 16), 13: (10, 16), 14: (10, 16)})
+    front = cells({3: (6, 9), 4: (5, 10), 5: (5, 10), 6: (5, 10), 7: (5, 10), 8: (6, 9),
+                   10: (4, 11), 11: (3, 12), 12: (2, 13), 13: (2, 13), 14: (2, 13), 15: (2, 13), 16: (2, 13)})
+    ring = {(x + dx, y + dy) for x, y in front for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - front
+    def shade(cs, x, y, light, fill, dark):
+        if (x - 1, y) not in cs or ((x, y - 1) not in cs and (x - 1, y - 1) not in cs):
+            return light
+        return dark if (x + 1, y) not in cs else fill
+    g = G(n)
+    for x, y in back:
+        g.px(x, y, '#' if (x, y) in ring else shade(back, x, y, 'D', 'E', 'F'))
+    for x, y in front:
+        g.px(x, y, shade(front, x, y, 'A', 'B', 'C'))
+    return g.outline()
+ICONS['users'] = (users_icon(), {'A': '#b3baff', 'B': '#7c86f7', 'C': '#4f5bd5', 'D': '#6d76d0', 'E': '#5059b8', 'F': '#3a4294', '#': '#1e2365'})
 
 
 def rows_of(grid):
