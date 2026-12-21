@@ -5,13 +5,13 @@
 <title>README art</title>
 <!-- The README's drawn pictures. tools/readme-art.py opens this page in
      headless Chrome once for each picture, ?k=<kind>&t=<light|dark>, and
-     takes its screenshot. Everything comes from the design system: the
-     colors are Beard (light) and Salt & Pepper (dark) from tools/designdef.py,
-     the type is res/fonts/menu.ttf and title.ttf (Lexend Regular and
-     SemiBold), the handhelds are site/models/'s renders, the icons are
-     site/pixel/icons/ and res/readme/board-step-*, the one-color glyphs come
-     from res/pixel/glyphs/ (passed in by the script), and Zyper is the
-     lockup. -->
+     takes its screenshot once `drawn` (at the end) holds. Everything comes
+     from the design system: the colors are Beard (light) and Salt & Pepper
+     (dark) from tools/designdef.py, the type is res/fonts/menu.ttf and
+     title.ttf (Lexend Regular and SemiBold), the handhelds are
+     site/models/'s renders, the icons are site/pixel/icons/ and
+     res/readme/board-step-*, the one-color glyphs come from
+     res/pixel/glyphs/ (passed in by the script), and Zyper is the lockup. -->
 <style>
 @font-face { font-family: Lexend; font-weight: 400; src: url(../res/fonts/menu.ttf); }
 @font-face { font-family: Lexend; font-weight: 600; src: url(../res/fonts/title.ttf); }
@@ -60,6 +60,7 @@ const kind = q.get("k") || "hero", dark = q.get("t") === "dark", version = q.get
 const G = JSON.parse(q.get("g") || "{}");
 if (dark) document.documentElement.classList.add("dark");
 const root = document.getElementById("root");
+let fit = () => {};
 
 /* A one-color res/pixel sprite as an SVG, in the given color */
 const glyph = (rows, color) => {
@@ -90,14 +91,14 @@ if (kind === "numbers") {
   root.innerHTML = `<div style="position:relative;width:1280px;height:230px"><div class="nums">${n.map(([v, u, l, icon]) =>
     `<div class="num"><div class="icon"><img src="../site/pixel/icons/${icon}.png" alt=""></div><div class="words"><b>${v}${u ? `<i>${u}</i>` : ""}</b><span>${l}</span></div></div>`).join("")}</div></div>`;
   /* every label at the size the longest one fits at, 16 px clear of its tile's edge, measured in Lexend once it is loaded */
-  document.fonts.ready.then(() => {
+  fit = () => {
     const spans = [...root.querySelectorAll(".num span")];
     let size = 20;
     while (size > 14 && spans.some(sp => sp.getBoundingClientRect().right > sp.closest(".num").getBoundingClientRect().right - 16)) {
       size -= 0.5;
       spans.forEach(sp => { sp.style.fontSize = size + "px"; });
     }
-  });
+  };
 }
 
 if (kind.startsWith("btn-")) {
@@ -108,6 +109,14 @@ if (kind.startsWith("btn-")) {
   const icon = B[1] === "discord" ? DISCORD : B[1].startsWith("img:") ? `<img src="${B[1].slice(4)}" alt="">` : glyph(G[B[1]], B[2] === "hi" ? "#111310" : ink);
   root.innerHTML = `<div style="position:relative;width:360px;height:76px"><div class="btn ${B[2]}">${icon}<span>${B[0]}</span></div></div>`;
 }
+
+/* Drawn, for tools/readme-art.py to take the picture: both Lexend faces in
+   (each asked for, as Chrome fetches a face only once some text needs it,
+   so document.fonts.ready alone can hold before they come), every picture
+   decoded, then the labels fitted in Lexend */
+window.drawn = Promise.all([...document.fonts].map(f => f.load()))
+  .then(() => Promise.all([...document.images].map(i => i.decode())))
+  .then(() => fit());
 }
 </script>
 </body>
