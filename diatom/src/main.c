@@ -38,6 +38,7 @@
 #include "loading.h"
 #include "mic.h"
 #include "heap.h"
+#include "warmup.h"
 #include "homehold.h"
 #include "thname.h"
 
@@ -3631,9 +3632,12 @@ static int run_session_inner(const diatom_session *sn)
 		uint64_t w0 = diatom_port_now_us();
 		int w;
 		g_audio_warmup = true;
-		for (w = 0; w < 3; w++) {
+		/* Three, and a Vulkan core's boot whole (warmup.h) */
+		for (w = 0; warmup_more(w, diatom_port_now_us() - w0, diatom_vk_booting()); w++) {
+			if (w >= WARMUP_FRAMES) diatom_port_sleep_us(WARMUP_BOOT_POLL_US);
 			diatom_env_frame_begin();
 			g_core->run();
+			if (diatom_env_core_quit() || g_terminate) break;
 			/* None of them on the panel for a game that starts paused: its
 			 * first frame there is the one it is paused at (start_paused).
 			 * A GPU core's are its boot's, its state going in after them. */
@@ -3647,8 +3651,9 @@ static int run_session_inner(const diatom_session *sn)
 		}
 		g_audio_warmup = false;
 		g_turn_sound = 0;      /* the warmup's sound was never played */
-		printf("diatom: warmup 3 frames in %.1f ms\n",
-		       (diatom_port_now_us() - w0) / 1000.0);
+		printf("diatom: warmup %d frames in %.1f ms%s\n", w,
+		       (diatom_port_now_us() - w0) / 1000.0,
+		       diatom_vk_booting() ? "; the core has drawn none yet" : "");
 	}
 	if (sn->state_load && diatom_hw_active() && diatom_state_load(g_core, sn->state_load))
 		diatom_cheats_apply(g_core);

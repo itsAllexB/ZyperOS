@@ -440,6 +440,7 @@ static struct retro_vulkan_context g_ctx;
 static VkInstance       g_inst;
 static VkSurfaceKHR     g_surface;
 static bool             g_live;
+static bool             g_drew;                    /* the core presented a frame since the start; its thread sets it */
 static VkSemaphore      g_sem[DIATOM_GPU_SLOTS];   /* each slot's frame's end, exported */
 static uint64_t         g_image[DIATOM_GPU_SLOTS]; /* each slot's VkImage, as set_image names it */
 static pthread_mutex_t  g_queue_mx;                /* recursive: lock_queue's, every submit's */
@@ -515,6 +516,7 @@ static void vk_set_image(void *handle, const struct retro_vulkan_image *image, u
 
 	(void)handle;
 	(void)src_queue_family;
+	__atomic_store_n(&g_drew, true, __ATOMIC_RELAXED);
 	pthread_mutex_lock(&g_mx);
 	for (i = 0; i < DIATOM_GPU_SLOTS; i++) {
 		if (g_image[i]) known = true;
@@ -604,6 +606,7 @@ bool diatom_vk_start(const diatom_gpu_spec *spec)
 	pthread_mutexattr_destroy(&ma);
 	memset(&g_ctx, 0, sizeof g_ctx);
 	memset(g_image, 0, sizeof g_image);
+	__atomic_store_n(&g_drew, false, __ATOMIC_RELAXED);
 	diatom_port_vk_env(true);
 	if (!vk_open(why, sizeof why)) goto fail;
 	g_inst = vk_instance(g_neg && g_neg->get_application_info ? g_neg->get_application_info() : NULL,
@@ -723,6 +726,11 @@ void diatom_vk_end(void)
 	g_inst = VK_NULL_HANDLE;
 	g_neg = NULL;
 	g_live = false;
+}
+
+bool diatom_vk_booting(void)
+{
+	return g_live && !__atomic_load_n(&g_drew, __ATOMIC_RELAXED);
 }
 
 const void *diatom_vk_interface(void)

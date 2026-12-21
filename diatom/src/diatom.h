@@ -209,8 +209,9 @@ void diatom_env_poll_hook(diatom_poll_hook fn);
  * are hw.c's and env.c's: the core's negotiation interface and its shared
  * images taken (any thread), the context made for a game (start), the
  * images it handed over taken at each frame (frame), its queue drained
- * (idle), everything let go (end), and the interface GET_HW_RENDER_INTERFACE
- * answers with. */
+ * (idle), everything let go (end), whether the core has yet to present its
+ * first frame (booting: the warmup, warmup.h), and the interface
+ * GET_HW_RENDER_INTERFACE answers with. */
 bool diatom_vk_offered(const diatom_port_caps *caps);
 bool diatom_vk_ready(const diatom_port_caps *caps);
 bool diatom_vk_negotiation(const void *iface);
@@ -219,6 +220,7 @@ bool diatom_vk_start(const diatom_gpu_spec *spec);
 void diatom_vk_frame(void);
 void diatom_vk_idle(void);
 void diatom_vk_end(void);
+bool diatom_vk_booting(void);
 const void *diatom_vk_interface(void);
 /* And the Vulkan core's three calls, after them (src/diatom_vk.h) */
 _Static_assert(DIATOM_ENV_VK_OFFERED == (RETRO_ENVIRONMENT_PRIVATE | 0x5A56) &&
