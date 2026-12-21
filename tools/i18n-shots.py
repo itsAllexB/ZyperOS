@@ -200,6 +200,17 @@ UNSHOT_WHY = {
 UNSHOT_DEFAULT = "no shot draws it yet"
 
 
+def says_every_string(only, langs, devices):
+    """Whether a run says of every string whether a shot draws it (and fails
+    on one drawn in none that tools/i18n-unshot.txt does not list): every
+    shot on every handheld, in every language or in English alone. Which
+    strings a shot draws is read from the English runs only, so English
+    alone (check-i18n-drawn, a few minutes) finds the same ones as the
+    whole run"""
+    return (not only and (not langs or set(langs) == {"en"})
+            and sorted(devices) == sorted(DEVICES))
+
+
 def read_unshot():
     ids = set()
     for line in UNSHOT.read_text(encoding="utf-8").splitlines() if UNSHOT.is_file() else []:
@@ -3184,8 +3195,7 @@ def check():
     # Every string a shot draws on any handheld, or says why it is none of
     # the shots'
     english_runs = [results[(d, "en")] for d in devices if (d, "en") in results]
-    full = (not args.only and not args.lang and len(english_runs) == len(devices)
-            and sorted(devices) == sorted(DEVICES))
+    full = says_every_string(args.only, args.lang, devices) and len(english_runs) == len(devices)
     gone = []
     if english_runs:
         st = strings_of("en")

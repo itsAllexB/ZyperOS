@@ -2375,6 +2375,19 @@ check-strings:
 check-i18n-shots:
 	@python3 tools/i18n-shots.py $(if $(CHECK_SHARD),--part $(CHECK_SHARD))
 
+# The same in English alone, on every handheld: every string a shot draws,
+# or tools/i18n-unshot.txt says why none does, and nothing cut in English, in
+# a few minutes. Not in make check, whose check-i18n-shots does all of it:
+# tools/merge-train.py runs it after its preflight when the train changes a
+# string or a shot, so a string drawn in no shot stops the train there, not
+# at the end of make check
+check-i18n-drawn:
+	@python3 tools/i18n-shots.py --lang en
+
+# tools/i18n-shots.py's own rules, without a launcher
+check-i18n-shots-tool:
+	@python3 tools/i18n-shots-check.py
+
 # Border's two lists, a system's menu's and a game's, on every handheld
 # (config/handhelds, i18n-shots' DEVICES) and in both themes: each held by
 # --expect-en to the same words in the same order, each once (Blur where the

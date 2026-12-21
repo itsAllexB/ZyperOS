@@ -11,4 +11,7 @@ CHECKS += check-mergetrain
 #| there), put in `failures.tsv` with the train and the date, one that failed before within 14 days
 #| said "SEEN BEFORE: root-fix required" with the earlier dates; and a check slot waited for, who
 #| holds both said while it waits, the train stopped at the wait's end saying who held them; and fail
-#| fast: a make check that failed on the Mac ends the gate, the Linux half not started and said not run
+#| fast: a make check that failed on the Mac ends the gate, the Linux half not started and said not run;
+#| and a train that changes a string or a shot (`res/strings/`, `src/shots.c`, `tools/i18n-shots.py`,
+#| `tools/i18n-unshot.txt`) runs `make check-i18n-drawn` right after the preflight, one that changes
+#| none does not, and its failure ends the gate before make check

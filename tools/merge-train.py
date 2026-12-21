@@ -89,7 +89,10 @@ A failed preflight stops the train there, every failure of it said at
 once with its check's log: five of seven failed trains of one night were
 checks that fail in under three seconds, each found only at the end of a
 75-minute train. The checks it ran run again in make check; it replaces
-none. Each check has a time limit (tools/check-run.py), so a check that
+none. A train that changes a string or a shot (res/strings/, src/shots.c,
+tools/i18n-shots.py, tools/i18n-unshot.txt) runs make check-i18n-drawn
+next, English on every handheld in a few minutes: a string drawn in no
+shot stops it there, not at the end of make check. Each check has a time limit (tools/check-run.py), so a check that
 hangs fails at its limit and the rest still say their verdicts; the Docker
 half keeps its checks' times between trains in a record of its own
 (linux-times/ in the folder below), as a check there takes longer than here.
@@ -904,10 +907,16 @@ def both_halves(mac, linux, stop_mac, stop_linux):
     return out["mac"], out["linux"]
 
 
-def gate(tree, tmp, name, docker, together=False, stats=None):
+# What check-i18n-drawn reads that a train may change: the strings, the
+# shots and the list of strings no shot draws (gate runs it early for them)
+DRAWN_READS = ("res/strings/", "src/shots.c", "tools/i18n-shots.py", "tools/i18n-unshot.txt")
+
+
+def gate(tree, tmp, name, docker, together=False, stats=None, files=()):
     """make check here, then the Linux half (together: both at once); each
     part's (what, ok, s, log). stats, a dict: "together", the halves ran at
-    once; "wall", the gate's time once it had its slot"""
+    once; "wall", the gate's time once it had its slot. files: the files the
+    train changes on main"""
     parts = []
     stats = {} if stats is None else stats
     stats["together"] = False
@@ -935,6 +944,24 @@ def gate(tree, tmp, name, docker, together=False, stats=None):
                                                                 ("%s.log" % check)), flush=True)
             print("merge train: the preflight failed: make check and the Linux half not run", flush=True)
             return parts
+        # A string or a shot changed: English on every handheld next, a few
+        # minutes, so a string drawn in no shot stops the train here, not at
+        # the end of make check's check-i18n-shots
+        if [f for f in files if f.startswith(DRAWN_READS)]:
+            log = tmp / "drawn.log"
+            print("merge train: the train changes a string or a shot: make check-i18n-drawn, log %s" % log,
+                  flush=True)
+            t0 = time.time()
+            rc = run_group(["python3", "tools/check-run.py", "check-i18n-drawn"], tree, log)
+            parts.append(("make check-i18n-drawn (macOS): English on every handheld, the train changes a string "
+                          "or a shot", rc == 0, time.time() - t0, log))
+            print("merge train: check-i18n-drawn %s in %.0f s" % ("passed" if rc == 0 else "FAILED", time.time() - t0),
+                  flush=True)
+            if rc:
+                for check, line in failures(log).items():
+                    print("merge train:   FAIL %s: %s" % (check, line), flush=True)
+                print("merge train: check-i18n-drawn failed: make check and the Linux half not run", flush=True)
+                return parts
         if together and docker and docker_running():
             # The halves at once: the Linux half on its share of the CPUs in a
             # thread beside make check, which gets the rest; the first to fail
@@ -1653,7 +1680,8 @@ def main():
                 verdict = "pass"
             else:
                 stats = {}
-                parts = gate(tree, tmp, name, not args.no_docker, args.halves_together, stats)
+                files = git("diff", "--name-only", "--no-renames", base, head, cwd=tree).stdout.split()
+                parts = gate(tree, tmp, name, not args.no_docker, args.halves_together, stats, files)
                 together, wall = stats["together"], stats.get("wall")
                 verdict = "pass" if all(ok for _, ok, _, _ in parts) else "FAIL"
         seen = register(name, parts) if verdict == "FAIL" else []

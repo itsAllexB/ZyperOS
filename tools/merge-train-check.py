@@ -331,6 +331,47 @@ def fail_fast(tmp):
           f'fail fast: the report says the Linux half was not run ({parts[-1][0]!r})')
 
 
+def drawn_early(tmp):
+    """English on every handheld (make check-i18n-drawn) right after the
+    preflight, when the train changes a string or a shot; its failure stops
+    the gate there"""
+    import contextlib
+    import io
+    saved = {k: getattr(mt, k) for k in ('take_slot', 'give_slot', 'gblink_core', 'run_group')}
+    ran = []
+    drawn_rc = [0]
+
+    def run_group(cmd, cwd, log, **kw):
+        Path(log).write_text('')
+        ran.append(' '.join(cmd))
+        return drawn_rc[0] if 'check-i18n-drawn' in cmd else 0
+    mt.take_slot, mt.give_slot = (lambda name, what: None), (lambda slot: None)
+    mt.gblink_core = lambda tree, tmp: ('Gambatte for check-gblink', True, 0.0, None)
+    mt.run_group = run_group
+
+    def gate(files):
+        ran.clear()
+        with contextlib.redirect_stdout(io.StringIO()):
+            return mt.gate(tmp, tmp, 'train-x', False, files=files)
+    drawn = 'python3 tools/check-run.py check-i18n-drawn'
+    try:
+        for f in ('res/strings/devmode.txt', 'src/shots.c', 'tools/i18n-shots.py', 'tools/i18n-unshot.txt'):
+            gate(['src/about_screen.c', f])
+            check(drawn in ran and ran.index(drawn) == 1 and ran[-1] == 'make check',
+                  f'drawn early: a train that changes {f} runs check-i18n-drawn after the preflight ({ran})')
+        gate(['src/about_screen.c', 'docs/guide.md', 'res/strings.md'])
+        check(drawn not in ran and ran[-1] == 'make check',
+              f'drawn early: a train with no string or shot changed does not ({ran})')
+        drawn_rc[0] = 1
+        parts = gate(['res/strings/devmode.txt'])
+        check('make check' not in ran and parts[-1][0].startswith('make check-i18n-drawn (macOS)')
+              and parts[-1][1] is False,
+              f'drawn early: its failure stops the gate before make check ({ran}, {parts[-1][0]!r})')
+    finally:
+        for k, v in saved.items():
+            setattr(mt, k, v)
+
+
 def merge_lock(tmp):
     import contextlib
     import io
@@ -914,6 +955,8 @@ def main():
         slot_wait(tmp)
         bisect(tmp)
         fail_fast(tmp)
+        (tmp / 'drawn').mkdir()
+        drawn_early(tmp / 'drawn')
         merge_lock(tmp)
         docs_lane(tmp)
         (tmp / 'moved').mkdir()
