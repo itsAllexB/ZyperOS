@@ -33,7 +33,8 @@ const dev_default dev_coreopts_g350[] = {
 	/* Opera, the 3DO's: its DSP on a thread of its own */
 	{ "coreopt..opera_dsp_threaded", "enabled" },
 	/* PPSSPP, the PSP's, as on the Pixel 2 */
-	{ "coreopt.PSP.ppsspp_backend",                       "opengl" },
+	/* Vulkan, as on the Pixel 2 (the same RK3326 and Mali-G31) */
+	{ "coreopt.PSP.ppsspp_backend",                       "vulkan" },
 	{ "coreopt.PSP.ppsspp_cpu_core",                      "JIT" },
 	{ "coreopt.PSP.ppsspp_fast_memory",                   "enabled" },
 	{ "coreopt.PSP.ppsspp_internal_resolution",           "480x272" },

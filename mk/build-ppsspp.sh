@@ -41,7 +41,7 @@
 # The source is PPSSPP's git tree at the release's commit with its
 # submodules, at the commits the tree records: git checks every object by its
 # hash, so the commit names all of it. The build itself reads nothing from
-# the network. Fifteen patches of ours, and mk/core-stamp.sh holds the core
+# the network. Sixteen patches of ours, and mk/core-stamp.sh holds the core
 # to them (each patch says why):
 #   mk/patches/ppsspp-serialize-size.patch  the emulation thread runs again
 #                                           after the core measures a state,
@@ -108,7 +108,13 @@
 #                                           blit (a fix of PPSSPP's own,
 #                                           backported)
 # and mk/ppsspp-copy-check.py, after cmake, refuses a tree that offers the
-# copy with an extension whose call it does not load.
+# copy with an extension whose call it does not load. And Vulkan in Diatom:
+#   mk/patches/ppsspp-shared-swapchain.patch
+#                                           the Vulkan backend's swapchain
+#                                           images shared with Diatom, which
+#                                           shows them with no copy; Vulkan
+#                                           offered only where Diatom's
+#                                           handheld draws with it
 #
 # In mk/cmake-cores.Dockerfile, Debian bullseye's g++ 10 and CMake.
 # SOURCE_DATE_EPOCH is the release's date: the libpng PPSSPP bundles writes
@@ -140,7 +146,7 @@ WORK=${1:-/tmp/zyperos-ppsspp}
 PIN=fa50bb1976065c4f8b1b47af227d367fe9771555   # hrydgard/ppsspp v1.20.4
 EPOCH=1778934711                               # v1.20.4's commit time
 # The core's sha256 for each CPU's build
-SHA_A35=0000000000000000000000000000000000000000000000000000000000000000
+SHA_A35=90e9c6dd7b4cb1ce8bfec129120405c37bb79ae4711005328fa95af5f7901097
 SHA_A53=0000000000000000000000000000000000000000000000000000000000000000
 SHA_A55=0000000000000000000000000000000000000000000000000000000000000000
 DATA_SHA=28710ec72df453e824376c055b49d33197bb91bf4245c7c2fda6b59b287f4b30
@@ -180,6 +186,7 @@ git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-boot-unload.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-gl3-frontend-procs.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-gl3-fallback.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-copy-caps.patch"
+git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-shared-swapchain.patch"
 
 GOT_DATA=$(cd "$SRC/assets" && find . -type f ! -name .git | LC_ALL=C sort |
 	while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -d' ' -f1)

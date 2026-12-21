@@ -784,6 +784,11 @@ check-core-stamp:
 check-vendor-cores:
 	@sh tools/vendor-cores-check.sh
 
+# The PSP core's copy of Diatom's Vulkan calls, in its patch, is Diatom's
+# (tools/vk-calls-check.sh)
+check-vk-calls:
+	@sh tools/vk-calls-check.sh
+
 # Diatom's resident registry against the cores systems.cfg ships
 # (tools/core-room-check.sh: 1.0.5 had 34 for 32 slots)
 check-core-room:

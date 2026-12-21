@@ -1,0 +1,359 @@
+ZyperOS: the Vulkan backend's swapchain images shared with Diatom, which
+shows them with OpenGL ES and no copy of the frame; Vulkan offered only
+where Diatom's handheld draws with it.
+
+On the RK3326 handhelds the PSP is held back by its GPU on OpenGL ES
+(Panfrost), and runs on Vulkan (PanVK): a standalone PPSSPP on the GKD
+Pixel 2, the same scenes, Tekken 6 at 100% of its speed against 76%, GTA
+Vice City Stories at 95% against 72%. Diatom keeps its own presentation
+(its menu, shaders, borders and the panel's turn are OpenGL ES), so the
+core's frame has to reach GL; a copy cost 1.5 ms a frame at 1x and 4.1 ms
+at 2x there. So the images the core draws into are GL's textures too.
+
+Three calls of Diatom's (libretro/diatom_vk.h, a copy of Diatom's
+src/diatom_vk.h), each answered by Diatom alone; with any other frontend
+the core is as upstream:
+- DIATOM_ENV_VK_OFFERED, in retro_set_environment: "no" leaves Vulkan out
+  of ppsspp_backend's values, so a handheld that cannot draw with it never
+  shows it;
+- DIATOM_ENV_VK_READY, in retro_check_backend when the backend is Vulkan:
+  Diatom's check of its Vulkan chain (run once per run). "No" draws this
+  game with OpenGL ES, where a frontend that refused the Vulkan context
+  would leave PPSSPP its software renderer; "yes" shares the images;
+- DIATOM_ENV_VK_IMAGES, once the emulated swapchain's images are made (and
+  again whenever they are made again): each image's dma-buf, sync index,
+  VkImage, DRM modifier, offset and pitch.
+
+With shared images, libretro_vulkan.cpp makes each swapchain image with
+VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT and the LINEAR modifier, exportable
+as a dma-buf (VkExternalMemoryImageCreateInfo, VkExportMemoryAllocateInfo,
+a dedicated allocation); offers the surface's one format as R8G8B8A8_UNORM
+(DRM_FORMAT_ABGR8888, not sRGB: GL samples it as it is); and the barriers
+that take an image to or from the present layout also release it to, and
+acquire it from, VK_QUEUE_FAMILY_FOREIGN_EXT. Frame ends need nothing new:
+this file already submits with no semaphores and presents with none, and
+Diatom's own submit after the core's last one signals the frame's end.
+
+diff --git a/libretro/diatom_vk.h b/libretro/diatom_vk.h
+new file mode 100644
+index 0000000000..ac700ea08f
+--- /dev/null
++++ b/libretro/diatom_vk.h
+@@ -0,0 +1,53 @@
++/* ZyperOS's own environment calls for a core that draws with Vulkan, and
++ * shares the images it draws into with the frontend, so the frame reaches
++ * the panel with no copy (src/vkhw.c, port/vk_gpu.h). PPSSPP's libretro core
++ * asks them (mk/patches/ppsspp-shared-swapchain.patch, which carries this
++ * file's definitions as they are here). A frontend that does not answer
++ * leaves the core as it is upstream.
++ *
++ *   DIATOM_ENV_VK_OFFERED  bool *, out: this handheld shows Vulkan cores
++ *                          (the port can, and the system has a driver); the
++ *                          core leaves Vulkan out of its options where not
++ *   DIATOM_ENV_VK_READY    bool *, out: this boot's Vulkan check passed
++ *                          (run at the first ask); a core told no draws with
++ *                          OpenGL ES, and a yes means Diatom wants its
++ *                          images shared
++ *   DIATOM_ENV_VK_IMAGES   const struct diatom_vk_images *, in: the images
++ *                          the core draws into, one per sync index, after it
++ *                          made them (and again whenever it makes new ones);
++ *                          Diatom takes its own copy of each fd
++ *
++ * Numbers in libretro's private range, after the Link Cable's 0x5A4C and
++ * 0x5A4D (src/diatom.h). */
++#ifndef DIATOM_VK_H
++#define DIATOM_VK_H
++
++#include <stdint.h>
++
++#define DIATOM_ENV_VK_OFFERED (0x20000 | 0x5A56)   /* RETRO_ENVIRONMENT_PRIVATE | 0x5A56 */
++#define DIATOM_ENV_VK_READY   (0x20000 | 0x5A57)
++#define DIATOM_ENV_VK_IMAGES  (0x20000 | 0x5A58)
++
++#define DIATOM_VK_IMAGES_VERSION  1
++#define DIATOM_VK_IMAGES_MAX      3
++/* DRM_FORMAT_ABGR8888, VK_FORMAT_R8G8B8A8_UNORM's bytes */
++#define DIATOM_VK_FOURCC_ABGR8888 0x34324241u
++
++struct diatom_vk_image {
++	int      fd;        /* the image's memory as a dma-buf; Diatom takes its own dup */
++	uint32_t index;     /* the sync index it is drawn at */
++	uint64_t image;     /* the VkImage, as set_image names it */
++	uint64_t modifier;  /* DRM format modifier, 0 = linear */
++	uint32_t offset;    /* plane 0, bytes */
++	uint32_t pitch;
++};
++
++struct diatom_vk_images {
++	uint32_t version;   /* DIATOM_VK_IMAGES_VERSION */
++	uint32_t count;     /* 1..DIATOM_VK_IMAGES_MAX, one per sync index */
++	uint32_t width, height;
++	uint32_t fourcc;    /* DIATOM_VK_FOURCC_ABGR8888 */
++	struct diatom_vk_image images[DIATOM_VK_IMAGES_MAX];
++};
++
++#endif
+diff --git a/libretro/libretro.cpp b/libretro/libretro.cpp
+index c3f22a2fec..14a547b34d 100644
+--- a/libretro/libretro.cpp
++++ b/libretro/libretro.cpp
+@@ -49,6 +49,7 @@
+ #include <libretro.h>
+ #include "libretro/LibretroGraphicsContext.h"
+ #include "libretro/libretro_core_options.h"
++#include "libretro/diatom_vk.h"
+ 
+ #if PPSSPP_PLATFORM(ANDROID)
+ #include <sys/system_properties.h>
+@@ -435,11 +436,34 @@ static bool set_variable_visibility(void)
+    return updated;
+ }
+ 
++// ZyperOS: Diatom says whether its handheld shows Vulkan cores
++// (diatom_vk.h); where it does not, Vulkan is left out of the backends
++// offered, so the player is never shown one this handheld cannot draw with.
++// A frontend that does not answer is offered all of them, as upstream.
++static void diatom_offer_backends(retro_environment_t cb)
++{
++   bool offered = true;
++
++   if (!cb(DIATOM_ENV_VK_OFFERED, &offered) || offered)
++      return;
++   for (retro_core_option_v2_definition *d = option_defs_us; d->key; d++) {
++      if (strcmp(d->key, "ppsspp_backend"))
++         continue;
++      int to = 0;
++      for (int from = 0; from < RETRO_NUM_CORE_OPTION_VALUES_MAX && d->values[from].value; from++)
++         if (strcmp(d->values[from].value, "vulkan"))
++            d->values[to++] = d->values[from];
++      d->values[to].value = nullptr;
++      d->values[to].label = nullptr;
++   }
++}
++
+ void retro_set_environment(retro_environment_t cb)
+ {
+    environ_cb = cb;
+ 
+    bool option_categories = false;
++   diatom_offer_backends(environ_cb);
+    libretro_set_core_options(environ_cb, &option_categories);
+    struct retro_core_options_update_display_callback update_display_cb;
+    update_display_cb.callback = set_variable_visibility;
+@@ -1584,6 +1608,8 @@ namespace Libretro
+ 
+ } // namespace Libretro
+ 
++void vk_libretro_share_images(bool on);
++
+ static void retro_check_backend(void)
+ {
+    struct retro_variable var = {0};
+@@ -1602,6 +1628,22 @@ static void retro_check_backend(void)
+       else if (!strcmp(var.value, "none"))
+          backend = RETRO_HW_CONTEXT_NONE;
+    }
++
++   // ZyperOS: before Vulkan is used, Diatom's check of its Vulkan
++   // (diatom_vk.h). A no draws this game with OpenGL ES, where a refused
++   // Vulkan context would leave PPSSPP only its software renderer; a yes
++   // means Diatom shows the frames in images shared with it, with no copy
++   // (libretro_vulkan.cpp). A frontend that does not answer: as upstream.
++   bool ready = false;
++   vk_libretro_share_images(false);
++   if (backend == RETRO_HW_CONTEXT_VULKAN && environ_cb(DIATOM_ENV_VK_READY, &ready)) {
++      if (ready) {
++         vk_libretro_share_images(true);
++      } else {
++         backend = RETRO_HW_CONTEXT_OPENGL;
++         INFO_LOG(Log::System, "Vulkan: the frontend's check of it failed, OpenGL ES for this game");
++      }
++   }
+ }
+ 
+ bool retro_load_game(const struct retro_game_info *game)
+diff --git a/libretro/libretro_vulkan.cpp b/libretro/libretro_vulkan.cpp
+index 8fb6700030..15daca5ed1 100644
+--- a/libretro/libretro_vulkan.cpp
++++ b/libretro/libretro_vulkan.cpp
+@@ -1,4 +1,5 @@
+ #include <cstring>
++#include <unistd.h>
+ #include <cassert>
+ #include <vector>
+ #include <mutex>
+@@ -11,6 +12,7 @@
+ #define VK_NO_PROTOTYPES
+ #include <libretro_vulkan.h>
+ #include "libretro/LibretroGraphicsContext.h"
++#include "libretro/diatom_vk.h"
+ 
+ using namespace PPSSPP_VK;
+ 
+@@ -29,6 +31,17 @@ static struct {
+ } vk_init_info;
+ static bool DEDICATED_ALLOCATION;
+ 
++// ZyperOS: the swapchain's images shared with the frontend (Diatom,
++// diatom_vk.h), which shows them with OpenGL ES and no copy of the frame:
++// LINEAR (a DRM format modifier both sides take), exportable as dma-bufs,
++// one dedicated allocation each, handed over with DIATOM_ENV_VK_IMAGES once
++// made. Only when the frontend said it wants them (libretro.cpp).
++static bool share_images;
++
++void vk_libretro_share_images(bool on) {
++	share_images = on;
++}
++
+ #define VULKAN_MAX_SWAPCHAIN_IMAGES 8
+ struct VkSwapchainKHR_T {
+ 	uint32_t count;
+@@ -50,6 +63,7 @@ static VkSwapchainKHR_T chain;
+ 	LIBRETRO_VK_WARP_FUNC(vkCreateDevice);                            \
+ 	LIBRETRO_VK_WARP_FUNC(vkDestroyDevice);                           \
+ 	LIBRETRO_VK_WARP_FUNC(vkGetPhysicalDeviceSurfaceCapabilitiesKHR); \
++	LIBRETRO_VK_WARP_FUNC(vkGetPhysicalDeviceSurfaceFormatsKHR);      \
+ 	LIBRETRO_VK_WARP_FUNC(vkDestroySurfaceKHR);                       \
+ 	LIBRETRO_VK_WARP_FUNC(vkCreateSwapchainKHR);                      \
+ 	LIBRETRO_VK_WARP_FUNC(vkGetSwapchainImagesKHR);                   \
+@@ -173,6 +187,23 @@ VKAPI_ATTR VkResult VKAPI_CALL vkGetPhysicalDeviceSurfaceCapabilitiesKHR_libretr
+ 	return res;
+ }
+ 
++// ZyperOS: shared images are RGBA8, the one format they are handed over in
++// (DRM_FORMAT_ABGR8888), and not sRGB, as the frontend samples them as is
++static VKAPI_ATTR VkResult VKAPI_CALL vkGetPhysicalDeviceSurfaceFormatsKHR_libretro(VkPhysicalDevice physicalDevice, VkSurfaceKHR surface, uint32_t *pSurfaceFormatCount, VkSurfaceFormatKHR *pSurfaceFormats) {
++	if (!share_images)
++		return vkGetPhysicalDeviceSurfaceFormatsKHR_org(physicalDevice, surface, pSurfaceFormatCount, pSurfaceFormats);
++	if (!pSurfaceFormats) {
++		*pSurfaceFormatCount = 1;
++		return VK_SUCCESS;
++	}
++	if (*pSurfaceFormatCount < 1)
++		return VK_INCOMPLETE;
++	pSurfaceFormats[0].format = VK_FORMAT_R8G8B8A8_UNORM;
++	pSurfaceFormats[0].colorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
++	*pSurfaceFormatCount = 1;
++	return VK_SUCCESS;
++}
++
+ static bool MemoryTypeFromProperties(uint32_t typeBits, VkFlags requirements_mask, uint32_t *typeIndex) {
+ 	VkPhysicalDeviceMemoryProperties memory_properties;
+ 	vkGetPhysicalDeviceMemoryProperties(vulkan->gpu, &memory_properties);
+@@ -202,6 +233,13 @@ static VKAPI_ATTR VkResult VKAPI_CALL vkCreateSwapchainKHR_libretro(VkDevice dev
+ 	assert(chain.count <= VULKAN_MAX_SWAPCHAIN_IMAGES);
+ 
+ 	for (uint32_t i = 0; i < chain.count; i++) {
++		static const uint64_t linear = 0;  // DRM_FORMAT_MOD_LINEAR
++		VkImageDrmFormatModifierListCreateInfoEXT modifiers{ VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_LIST_CREATE_INFO_EXT };
++		VkExternalMemoryImageCreateInfo external{ VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO };
++		modifiers.drmFormatModifierCount = 1;
++		modifiers.pDrmFormatModifiers = &linear;
++		external.pNext = &modifiers;
++		external.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT;
+ 		{
+ 			VkImageCreateInfo info{ VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO };
+ 			info.flags = VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
+@@ -216,8 +254,14 @@ static VKAPI_ATTR VkResult VKAPI_CALL vkCreateSwapchainKHR_libretro(VkDevice dev
+ 			info.tiling = VK_IMAGE_TILING_OPTIMAL;
+ 			info.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+ 			info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
++			if (share_images) {
++				info.pNext = &external;
++				info.flags = 0;
++				info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
++			}
+ 
+-			vkCreateImage(device, &info, pAllocator, &chain.images[i].handle);
++			if (vkCreateImage(device, &info, pAllocator, &chain.images[i].handle) != VK_SUCCESS)
++				ERROR_LOG(Log::G3D, "Vulkan: swapchain image %u not made%s", i, share_images ? " (shared, LINEAR)" : "");
+ 		}
+ 
+ 		VkMemoryRequirements memreq;
+@@ -227,10 +271,16 @@ static VKAPI_ATTR VkResult VKAPI_CALL vkCreateSwapchainKHR_libretro(VkDevice dev
+ 		alloc.allocationSize = memreq.size;
+ 
+ 		VkMemoryDedicatedAllocateInfoKHR dedicated{ VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO_KHR };
+-		if (DEDICATED_ALLOCATION) {
++		VkExportMemoryAllocateInfo exportable{ VK_STRUCTURE_TYPE_EXPORT_MEMORY_ALLOCATE_INFO };
++		if (DEDICATED_ALLOCATION || share_images) {
+ 			alloc.pNext = &dedicated;
+ 			dedicated.image = chain.images[i].handle;
+ 		}
++		if (share_images) {
++			exportable.pNext = &dedicated;
++			exportable.handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT;
++			alloc.pNext = &exportable;
++		}
+ 
+ 		MemoryTypeFromProperties(memreq.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &alloc.memoryTypeIndex);
+ 		VkResult res = vkAllocateMemory(device, &alloc, pAllocator, &chain.images[i].memory);
+@@ -256,6 +306,47 @@ static VKAPI_ATTR VkResult VKAPI_CALL vkCreateSwapchainKHR_libretro(VkDevice dev
+ 	chain.ever_presented = false;
+ 	*pSwapchain = (VkSwapchainKHR)&chain;
+ 
++	if (share_images) {
++		// Each image's memory as a dma-buf, with its layout, to the frontend
++		PFN_vkGetMemoryFdKHR getMemoryFd = (PFN_vkGetMemoryFdKHR)vkGetDeviceProcAddr(device, "vkGetMemoryFdKHR");
++		diatom_vk_images list{};
++		bool whole = getMemoryFd != nullptr && chain.count <= DIATOM_VK_IMAGES_MAX &&
++			pCreateInfo->imageFormat == VK_FORMAT_R8G8B8A8_UNORM;
++
++		list.version = DIATOM_VK_IMAGES_VERSION;
++		list.count = chain.count;
++		list.width = pCreateInfo->imageExtent.width;
++		list.height = pCreateInfo->imageExtent.height;
++		list.fourcc = DIATOM_VK_FOURCC_ABGR8888;
++		for (int i = 0; i < DIATOM_VK_IMAGES_MAX; i++)
++			list.images[i].fd = -1;
++		for (uint32_t i = 0; whole && i < chain.count; i++) {
++			VkMemoryGetFdInfoKHR get{ VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR };
++			VkImageSubresource plane0{ VK_IMAGE_ASPECT_MEMORY_PLANE_0_BIT_EXT, 0, 0 };
++			VkSubresourceLayout layout{};
++			int fd = -1;
++
++			get.memory = chain.images[i].memory;
++			get.handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT;
++			if (getMemoryFd(device, &get, &fd) != VK_SUCCESS || fd < 0) {
++				whole = false;
++				break;
++			}
++			vkGetImageSubresourceLayout(device, chain.images[i].handle, &plane0, &layout);
++			list.images[i].fd = fd;
++			list.images[i].index = i;
++			list.images[i].image = (uint64_t)(uintptr_t)chain.images[i].handle;
++			list.images[i].modifier = 0;  // DRM_FORMAT_MOD_LINEAR
++			list.images[i].offset = (uint32_t)layout.offset;
++			list.images[i].pitch = (uint32_t)layout.rowPitch;
++		}
++		if (!whole || !Libretro::environ_cb(DIATOM_ENV_VK_IMAGES, &list))
++			ERROR_LOG(Log::G3D, "Vulkan: the swapchain's %u images not shared with the frontend", chain.count);
++		for (uint32_t i = 0; i < chain.count && i < DIATOM_VK_IMAGES_MAX; i++)
++			if (list.images[i].fd >= 0)
++				close(list.images[i].fd);
++	}
++
+ 	return VK_SUCCESS;
+ }
+ static VKAPI_ATTR VkResult VKAPI_CALL vkGetSwapchainImagesKHR_libretro(VkDevice device, VkSwapchainKHR swapchain_, uint32_t *pSwapchainImageCount, VkImage *pSwapchainImages) {
+@@ -361,10 +452,20 @@ VKAPI_ATTR void VKAPI_CALL vkCmdPipelineBarrier_libretro(VkCommandBuffer command
+ 		if (pImageMemoryBarriers[i].oldLayout == VK_IMAGE_LAYOUT_PRESENT_SRC_KHR) {
+ 			barriers[i].oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+ 			barriers[i].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
++			// ZyperOS: a shared image comes back from the frontend's GL
++			if (share_images && vulkan) {
++				barriers[i].srcQueueFamilyIndex = VK_QUEUE_FAMILY_FOREIGN_EXT;
++				barriers[i].dstQueueFamilyIndex = vulkan->queue_index;
++			}
+ 		}
+ 		if (pImageMemoryBarriers[i].newLayout == VK_IMAGE_LAYOUT_PRESENT_SRC_KHR) {
+ 			barriers[i].newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+ 			barriers[i].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
++			// ZyperOS: and is released to it once drawn
++			if (share_images && vulkan) {
++				barriers[i].srcQueueFamilyIndex = vulkan->queue_index;
++				barriers[i].dstQueueFamilyIndex = VK_QUEUE_FAMILY_FOREIGN_EXT;
++			}
+ 		}
+ 	}
+ 	return vkCmdPipelineBarrier_org(commandBuffer, srcStageMask, dstStageMask, dependencyFlags, memoryBarrierCount, pMemoryBarriers, bufferMemoryBarrierCount, pBufferMemoryBarriers, imageMemoryBarrierCount, barriers);

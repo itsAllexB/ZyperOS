@@ -80,7 +80,16 @@ const dev_default dev_coreopts_pixel2[] = {
 	 * ppsspp_frontend_frameskip (auto, its default) on the PSP's
 	 * frameskip|PSP|late in config/systems.cfg, which marks only a frame
 	 * that really is late. */
-	{ "coreopt.PSP.ppsspp_backend",                       "opengl" },
+	/* And Vulkan, PanVK, in Diatom's images shared with its OpenGL ES (its
+	 * src/vkhw.c): the Mali-G31 held the PSP back on OpenGL ES. The same
+	 * scene for 60 s each, a late frame left undrawn as players get it:
+	 * Tekken 6's Practice at 55.2 drawn fps against 45.4 (0.97x and 0.96x
+	 * of its speed), GTA Vice City Stories' city at 0.98x against 0.90x
+	 * and 25.5 drawn fps against 19.3 (2026-12-21). The GPU is then about
+	 * 30% busy: what is left is the PSP's CPU, on one A35 core. Where the
+	 * system has no PanVK, the core offers no Vulkan and this falls back to
+	 * its auto, OpenGL ES. */
+	{ "coreopt.PSP.ppsspp_backend",                       "vulkan" },
 	{ "coreopt.PSP.ppsspp_cpu_core",                      "JIT" },
 	{ "coreopt.PSP.ppsspp_fast_memory",                   "enabled" },
 	{ "coreopt.PSP.ppsspp_internal_resolution",           "480x272" },
