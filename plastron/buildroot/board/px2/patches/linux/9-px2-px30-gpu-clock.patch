@@ -1,0 +1,150 @@
+From: plastron
+Subject: [PATCH] clk: rockchip: px30: the GPU's clock as Rockchip's kernels have it
+
+Mainline's px30 tree feeds the GPU from a mux (CLKSEL_CON1[15]) between two
+legs of clk_gpu_src: clk_gpu_div, an integer divider, and clk_gpu_np5, an
+N+0.5 divider. A rate under 480 MHz moves the GPU to the integer leg
+(400 MHz = GPLL / 3), and the clock core then gates clk_gpu_np5 as unused.
+On an RK3326 (R36S) that state stops the whole chip the next time the GPU's
+power domain goes off and on: no kernel message, no interrupt taken, only
+the chip's own watchdog reset. It came within seconds with the domain going
+off and on at the 400 MHz step, and never in 1361 domain cycles with
+clk_gpu_np5 left open, nor in 557,714 changes of leg with the domain held on.
+A one-step table never hits it: 560 MHz rounds down to GPLL / 2.5 and the
+GPU never leaves clk_gpu_np5.
+
+Rockchip met the same in its own kernel and took that leg out:
+
+  f283252018b4 ("clk: rockchip: px30: make clk_gpu_divnp5 critical"):
+    with clk_gpu_divnp5 off, "failed to get ack on domain 'pd_gpu'" and a
+    synchronous external abort on the GPU's first register read
+  0cb664eb7614 ("clk: rockchip: px30: Remove clk_gpu_divnp5")
+  dd6270d4daa6 ("clk: rockchip: px30: Fix gpu frequency overflowing"):
+    clk_gpu_src a composite of the PLL mux and the integer divider, and
+    clk_gpu a gate after it
+
+So on a PX30 or an RK3326 the GPU's clock is that: clk_gpu_src picks a PLL
+and divides it, clk_gpu is a gate, and the rates are GPLL / N or USB480M / N
+(400 MHz = GPLL / 3, 480 MHz = USB480M, 600 MHz = GPLL / 2). Before the tree
+is made, the mux is set to the integer leg once and both legs' gates are
+opened; nothing changes them after that. If the boot loader left the N+0.5
+leg selected, the integer leg is set to its slowest first, so the change
+never makes the GPU faster. A PX30S keeps the tree it had: its GPU runs from
+the firmware's SCMI clock, and the CRU's clk_gpu is only held open for it.
+---
+ drivers/clk/rockchip/clk-px30.c | 84 +++++++++++++++++++++++++++++++++++------
+ 1 file changed, 69 insertions(+), 15 deletions(-)
+
+--- a/drivers/clk/rockchip/clk-px30.c
++++ b/drivers/clk/rockchip/clk-px30.c
+@@ -303,19 +303,7 @@
+ 	GATE(SCLK_PVTM, "clk_pvtm", "xin24m", 0,
+ 			PX30_CLKGATE_CON(17), 4, GFLAGS),
+ 
+-	/* PD_GPU */
+-	COMPOSITE_NODIV(0, "clk_gpu_src", mux_4plls_p, 0,
+-			PX30_CLKSEL_CON(1), 6, 2, MFLAGS,
+-			PX30_CLKGATE_CON(0), 8, GFLAGS),
+-	COMPOSITE_NOMUX(0, "clk_gpu_div", "clk_gpu_src", 0,
+-			PX30_CLKSEL_CON(1), 0, 4, DFLAGS,
+-			PX30_CLKGATE_CON(0), 12, GFLAGS),
+-	COMPOSITE_NOMUX_HALFDIV(0, "clk_gpu_np5", "clk_gpu_src", 0,
+-			PX30_CLKSEL_CON(1), 8, 4, DFLAGS,
+-			PX30_CLKGATE_CON(0), 9, GFLAGS),
+-	COMPOSITE_NODIV(SCLK_GPU, "clk_gpu", mux_gpu_p, CLK_SET_RATE_PARENT,
+-			PX30_CLKSEL_CON(1), 15, 1, MFLAGS,
+-			PX30_CLKGATE_CON(0), 10, GFLAGS),
++	/* PD_GPU: clk_gpu itself is in px30_gpu_clk or px30s_gpu_clk */
+ 	COMPOSITE_NOMUX(0, "aclk_gpu", "clk_gpu", CLK_IGNORE_UNUSED,
+ 			PX30_CLKSEL_CON(1), 13, 2, DFLAGS,
+ 			PX30_CLKGATE_CON(17), 10, GFLAGS),
+@@ -987,8 +975,68 @@
+ 	"clk_uart2",
+ 	"pclk_uart2",
+ 	"pclk_usb_grf",
++};
++
++/*
++ * The GPU's clock on a PX30 or an RK3326, as Rockchip's own kernels have it:
++ * clk_gpu_src picks a PLL (CLKSEL_CON1[7:6]) and divides it by an integer
++ * (CLKSEL_CON1[3:0]), and clk_gpu is a gate after it. The second leg, the
++ * N+0.5 divider clk_gpu_np5 and the mux in CLKSEL_CON1[15] that picks
++ * between the two legs, is not used: px30_gpu_clk_init() sets the mux to the
++ * integer leg once and leaves both legs' gates open.
++ */
++static struct rockchip_clk_branch px30_gpu_clk[] __initdata = {
++	COMPOSITE(0, "clk_gpu_src", mux_4plls_p, 0,
++			PX30_CLKSEL_CON(1), 6, 2, MFLAGS, 0, 4, DFLAGS,
++			PX30_CLKGATE_CON(0), 8, GFLAGS),
++	GATE(SCLK_GPU, "clk_gpu", "clk_gpu_src", 0,
++			PX30_CLKGATE_CON(0), 10, GFLAGS),
++};
++
++/*
++ * On a PX30S the GPU runs from the firmware's SCMI clock; the CRU's clk_gpu
++ * is only held open for it, so its tree stays as it was.
++ */
++static struct rockchip_clk_branch px30s_gpu_clk[] __initdata = {
++	COMPOSITE_NODIV(0, "clk_gpu_src", mux_4plls_p, 0,
++			PX30_CLKSEL_CON(1), 6, 2, MFLAGS,
++			PX30_CLKGATE_CON(0), 8, GFLAGS),
++	COMPOSITE_NOMUX(0, "clk_gpu_div", "clk_gpu_src", 0,
++			PX30_CLKSEL_CON(1), 0, 4, DFLAGS,
++			PX30_CLKGATE_CON(0), 12, GFLAGS),
++	COMPOSITE_NOMUX_HALFDIV(0, "clk_gpu_np5", "clk_gpu_src", 0,
++			PX30_CLKSEL_CON(1), 8, 4, DFLAGS,
++			PX30_CLKGATE_CON(0), 9, GFLAGS),
++	COMPOSITE_NODIV(SCLK_GPU, "clk_gpu", mux_gpu_p, CLK_SET_RATE_PARENT,
++			PX30_CLKSEL_CON(1), 15, 1, MFLAGS,
++			PX30_CLKGATE_CON(0), 10, GFLAGS),
+ };
+ 
++#define PX30_GPU_NP5_GATE	BIT(9)
++#define PX30_GPU_DIV_GATE	BIT(12)
++#define PX30_GPU_DIV_MASK	0xf
++#define PX30_GPU_SEL_NP5	BIT(15)
++
++/*
++ * Before the tree is made from the registers: both legs' gates open, and the
++ * mux on the integer leg. A GPU whose power domain went off and on while it
++ * ran from the integer leg with clk_gpu_np5 gated stopped the whole chip, so
++ * clk_gpu_np5 stays open though nothing uses it. When the boot loader left
++ * the N+0.5 leg selected, the integer leg is first set to its slowest, so the
++ * change of leg never makes the GPU faster; the GPU's driver sets its rate.
++ */
++static void __init px30_gpu_clk_init(void __iomem *reg_base)
++{
++	void __iomem *sel = reg_base + PX30_CLKSEL_CON(1);
++
++	writel((PX30_GPU_NP5_GATE | PX30_GPU_DIV_GATE) << 16,
++	       reg_base + PX30_CLKGATE_CON(0));
++	if (readl(sel) & PX30_GPU_SEL_NP5) {
++		writel((PX30_GPU_DIV_MASK << 16) | PX30_GPU_DIV_MASK, sel);
++		writel(PX30_GPU_SEL_NP5 << 16, sel);
++	}
++}
++
+ static struct rockchip_clk_branch px30_clk_ddrphy_otp[] __initdata = {
+ 	COMPOSITE_NOGATE(0, "clk_ddrphy4x", mux_ddrphy_p, CLK_IGNORE_UNUSED,
+ 			PX30_CLKSEL_CON(2), 7, 1, MFLAGS, 0, 3, DFLAGS),
+@@ -1047,12 +1095,18 @@
+ 				       ARRAY_SIZE(px30_clk_branches));
+ 
+ 	rockchip_soc_id_init();
+-	if (soc_is_px30s())
++	if (soc_is_px30s()) {
+ 		rockchip_clk_register_branches(ctx, px30s_clk_ddrphy_otp,
+ 					       ARRAY_SIZE(px30s_clk_ddrphy_otp));
+-	else
++		rockchip_clk_register_branches(ctx, px30s_gpu_clk,
++					       ARRAY_SIZE(px30s_gpu_clk));
++	} else {
+ 		rockchip_clk_register_branches(ctx, px30_clk_ddrphy_otp,
+ 					       ARRAY_SIZE(px30_clk_ddrphy_otp));
++		px30_gpu_clk_init(reg_base);
++		rockchip_clk_register_branches(ctx, px30_gpu_clk,
++					       ARRAY_SIZE(px30_gpu_clk));
++	}
+ 
+ 	rockchip_clk_register_armclk(ctx, ARMCLK, "armclk",
+ 				     mux_armclk_p, ARRAY_SIZE(mux_armclk_p),

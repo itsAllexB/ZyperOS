@@ -267,3 +267,37 @@
 	operating-points-v2 = <&r36s_dmc_opp_table>;
 	status = "okay";
 };
+
+/*
+ * The GPU's steps, as the stock card's tree has them (rk3326-rg351mp-linux.dtb,
+ * its gpu-opp-table's -L0 row, the one for the slowest chips): 400 MHz at
+ * 1.05 V and 480 MHz at 1.125 V. Its third, 520 MHz, is the same 480 MHz on
+ * this chip: no PLL divides to 520, so the clock rounds it down, and it is
+ * left out. rk3326.dtsi's one "560 MHz" step was that same 480 MHz too, at
+ * 1.15 V.
+ *
+ * Steps need the GPU's clock as Rockchip's kernels have it (patch
+ * 9-px2-px30-gpu-clock): 400 MHz is GPLL / 3 and 480 MHz is USB480M, both on
+ * one leg. With mainline's clock, any step under 480 moved the GPU to the
+ * other leg and gated the first, and the R36S stopped dead the next time the
+ * GPU's power domain went off and on.
+ */
+/ {
+	r36s_gpu_opp_table: opp-table-gpu-r36s {
+		compatible = "operating-points-v2";
+
+		opp-400000000 {
+			opp-hz = /bits/ 64 <400000000>;
+			opp-microvolt = <1050000>;
+		};
+
+		opp-480000000 {
+			opp-hz = /bits/ 64 <480000000>;
+			opp-microvolt = <1125000>;
+		};
+	};
+};
+
+&gpu {
+	operating-points-v2 = <&r36s_gpu_opp_table>;
+};
