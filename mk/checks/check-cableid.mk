@@ -4,6 +4,8 @@ CHECKS += check-cableid
 #| the same for every handheld in config/handhelds, two serials (sixteen of one batch too) two of
 #| each, every block a /30 in 10.42.2-255; all of it from SHA-256 (FIPS 180-4's vectors) of a fixed
 #| prefix and the serial, none of the serial's own digits in the name;
+#| the computer's MAC a globally administered one, so an Android 13 or 14 phone names the network eth0
+#| and brings it up;
 #| on a Rockchip SoC the chip's own id from its OTP or eFuse through the kernel's nvmem (a pretend
 #| one), made the serial Rockchip's U-Boot and kernel make of it, two dies two serials, never a sunxi
 #| SID or a block of zeros or ones, and taken before the device tree's serial, which a Rockchip SoC's

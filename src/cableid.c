@@ -137,7 +137,7 @@ bool cableid_make(const char *device, const char *serial, cable_id *out)
 	snprintf(out->addr, sizeof out->addr, "%d.%d.%u.%u", NET_A, NET_B, t, base + 1);
 	snprintf(out->peer, sizeof out->peer, "%d.%d.%u.%u", NET_A, NET_B, t, base + 2);
 	snprintf(out->dev_mac, sizeof out->dev_mac, "02:%02x:%02x:%02x:%02x:01", d[8], d[9], d[10], d[11]);
-	snprintf(out->host_mac, sizeof out->host_mac, "02:%02x:%02x:%02x:%02x:02", d[8], d[9], d[10], d[11]);
+	snprintf(out->host_mac, sizeof out->host_mac, CABLEID_HOST_OUI ":%02x:%02x:%02x", d[8], d[9], d[10]);
 	snprintf(out->name, sizeof out->name, "%s-%02x%02x", device, d[12], d[13]);
 	return true;
 }

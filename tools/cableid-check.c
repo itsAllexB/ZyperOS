@@ -71,7 +71,9 @@ static bool same(const cable_id *a, const cable_id *b)
 }
 
 /* One block's rules: a /30 in 10.42.2-255, the handheld first, the computer
- * second; the MACs; the name's form */
+ * second; the MACs (the computer's one globally administered, so that a
+ * phone's usbnet names the network eth0, which Android 13 and 14 need); the
+ * name's form */
 static bool well_formed(const char *device, const cable_id *c)
 {
 	unsigned a, b, t, l, pa, pb, pt, pl, m[6], h[6];
@@ -85,8 +87,9 @@ static bool well_formed(const char *device, const cable_id *c)
 	if (sscanf(c->dev_mac, "%2x:%2x:%2x:%2x:%2x:%2x", &m[0], &m[1], &m[2], &m[3], &m[4], &m[5]) != 6 ||
 	    sscanf(c->host_mac, "%2x:%2x:%2x:%2x:%2x:%2x", &h[0], &h[1], &h[2], &h[3], &h[4], &h[5]) != 6)
 		return false;
-	if (m[0] != 0x02 || h[0] != 0x02 || m[5] != 0x01 || h[5] != 0x02) return false;
-	if (memcmp(m + 1, h + 1, 4 * sizeof m[0])) return false;
+	if (m[0] != 0x02 || m[5] != 0x01) return false;
+	if ((h[0] & 0x03) || h[0] != 0x5c || h[1] != 0x5a || h[2] != 0x59) return false;
+	if (memcmp(m + 1, h + 3, 3 * sizeof m[0])) return false;
 	if (strlen(c->dev_mac) != 17 || strlen(c->host_mac) != 17) return false;
 	if (strncmp(c->name, device, strlen(device)) || c->name[strlen(device)] != '-') return false;
 	snprintf(tail, sizeof tail, "%s", c->name + strlen(device) + 1);
@@ -108,7 +111,7 @@ static void scheme(void)
 	CHECK(cableid_make("pixel2", CABLEID_TEST_SERIAL, &a), "the test serial makes nothing");
 	CHECK(!strcmp(a.addr, "10.42.99.45") && !strcmp(a.peer, "10.42.99.46"),
 	      "the test serial's block moved: %s and %s (the checks and the docs say 10.42.99.45)", a.addr, a.peer);
-	CHECK(!strcmp(a.dev_mac, "02:e5:65:03:35:01") && !strcmp(a.host_mac, "02:e5:65:03:35:02"),
+	CHECK(!strcmp(a.dev_mac, "02:e5:65:03:35:01") && !strcmp(a.host_mac, "5c:5a:59:e5:65:03"),
 	      "the test serial's MACs moved: %s and %s", a.dev_mac, a.host_mac);
 	CHECK(!strcmp(a.name, "pixel2-4f2a"), "the test serial's name is %s, not pixel2-4f2a", a.name);
 	/* Another unit's, in the form U-Boot's serial# has on the RK3326 (the
@@ -151,6 +154,8 @@ static void scheme(void)
 				CHECK(strcmp(batch[i].addr, batch[j].addr), "serials ...%x and ...%x share %s", i, j, batch[i].addr);
 				CHECK(strcmp(batch[i].dev_mac, batch[j].dev_mac), "serials ...%x and ...%x share %s", i, j,
 				      batch[i].dev_mac);
+				CHECK(strcmp(batch[i].host_mac, batch[j].host_mac), "serials ...%x and ...%x share %s", i, j,
+				      batch[i].host_mac);
 				CHECK(strcmp(batch[i].name, batch[j].name), "serials ...%x and ...%x share %s", i, j, batch[i].name);
 			}
 	}

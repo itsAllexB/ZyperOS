@@ -376,7 +376,7 @@ int main(void)
 	CHECK(!cablenet_peer_known(), "an entry on wlan0 reads as the computer's on the cable");
 	put(CHECK_DIR "/proc/net/arp",
 	    "IP address       HW type     Flags       HW address            Mask     Device\n"
-	    "10.42.99.46    0x1         0x2         02:e5:65:03:35:02     *        usb0\n");
+	    "10.42.99.46    0x1         0x2         5c:5a:59:e5:65:03     *        usb0\n");
 	CHECK(cablenet_peer_known(), "a complete entry on usb0 does not read as the computer's address");
 	cablenet_nudge();                    /* the ARP request's datagram: Linux's alone */
 

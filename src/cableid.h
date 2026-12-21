@@ -26,8 +26,15 @@
  * in 16,256 pairs; the four models share the one range, as the old split
  * (10.42 for the Pixel 2, 10.55 for the Brick) only kept one of each apart.
  *
- * The MACs: locally administered (02), four more bytes of the hash, and 01
- * for usb0's own, 02 for the computer's side, as the old fixed ones ended.
+ * The MACs: usb0's own is locally administered (02), four more bytes of the
+ * hash, and 01. The computer's side is CABLEID_HOST_OUI and three of those
+ * bytes, a globally administered address, for the phones: Linux's usbnet
+ * (which drives NCM on Android too) names a cable network "usb0" when its
+ * address is a locally administered one and "eth0" when it is not, and
+ * Android 13 and 14 bring up only "eth" and digits (their Connectivity
+ * module's config_ethernet_iface_regex; Android 15 takes "usb" too). So
+ * with 02 there, the phone opened the cable's network but never asked for
+ * an address, and File Transfer could not open on it.
  * The name: the device's id, a dash, and four hex digits of the hash
  * ("pixel2-4f2a"). It is answered on the cable alone (mdns.h): only the
  * computer at the cable's other end hears it, never a shared Wi-Fi network,
@@ -103,6 +110,11 @@
 #define CABLEID_MASK   "255.255.255.252"
 /* A device id is at most this long: lower case letters and digits */
 #define CABLEID_DEVICE_MAX 16
+/* The first half of the computer's MAC address: unicast, globally
+ * administered (the first byte's bits 0 and 1 clear), and given to no maker
+ * in the IEEE's list as of 2026-12-21. The address never leaves the cable's
+ * two ends. */
+#define CABLEID_HOST_OUI "5c:5a:59"
 /* What desk mode, the shots and the checks take for a serial
  * (ZYPEROS_DESK_SERIAL says another): 10.42.99.45 and "pixel2-4f2a" on a
  * Pixel 2 */
