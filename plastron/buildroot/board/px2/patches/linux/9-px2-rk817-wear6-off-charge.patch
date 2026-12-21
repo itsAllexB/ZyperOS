@@ -1,0 +1,115 @@
+From: plastron
+Subject: [PATCH] power: supply: rk817: a charge while off, after a full charge
+
+An R36S charged while off could start at the level it had at the power-off.
+Its DC charger fills the battery with the handheld off; the RK817 does not
+start for it and does not count it, so the counter comes back low or at 0.
+Two starts in a player's logs show such a charge: 21% kept and 100% at rest
+after 200 minutes off, 8% kept and 100% at rest after 90. Both took the
+voltage's level, as they did not count from a full charge.
+
+9-px2-rk817-wear4-kept-level.patch keeps the level kept while the counter
+counts from a full charge and the voltage at rest is over 50%, and left the
+R36S out: its RK817 charger is off, so nothing marked a full charge there.
+9-px2-rk817-wear5-external-charger.patch then marked it at the DC charger's
+end. From that charge on, the same two starts would have kept 21% and 8%.
+
+Now a voltage at rest 20 points or more over the level kept says that the
+battery was charged while off, and the start takes the voltage's level. In
+the players' logs the voltage read 11 points over at most at a start that
+counts from a full charge (89% kept, 100% at rest, the R36S's table calling
+4.0 V full), and a charge while off 79 and 92. A GKD Pixel 2 charged full
+rests under the level kept (97% and 95% at 100%), so its start is as it was.
+
+A charger's start (over 300 mA into the battery) still keeps the level
+kept. Its sample reads high by more than the resistance takes out: R36S
+restarted on the charger, off under 10 minutes, read 54% at 21% kept (1434
+mA in) and 64% at 8% (1446 mA).
+
+The start's second line says it: "charged while off: 21% kept, 100% at
+rest".
+
+Named to sort after 9-px2-rk817-wear5-external-charger.patch in LC_ALL=C
+order, as Buildroot applies them; start-soc-check fails if the order is ever
+wrong.
+---
+ drivers/power/supply/rk817_charger.c | 43 +++++++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 41 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/power/supply/rk817_charger.c b/drivers/power/supply/rk817_charger.c
+--- a/drivers/power/supply/rk817_charger.c
++++ b/drivers/power/supply/rk817_charger.c
+@@ -1243,6 +1243,38 @@ static bool rk817_start_keeps_full(bool from_full, int rest_soc)
+ 	return from_full && rest_soc > RK817_LEARN_MAX_SOC;
+ }
+ 
++/*
++ * How far over the level kept the voltage at rest must read, after 30
++ * minutes or more off, to say that the battery was charged while off, in
++ * thousandths of a percent.
++ *
++ * With no charge the voltage reads over the level kept too, as the R36S's
++ * OCV table calls 4.0 V full: at 89% kept, counting from a full charge, it
++ * read 100% (4.059 V after 170 minutes off, 4.083 V after 40), 11 points
++ * over, the most of such starts in the players' logs. A charge while off
++ * read 79 and 92 points over (21% and 8% kept, 100% at rest). 20 is nearly
++ * twice the first: after a smaller charge while off the level kept stays,
++ * under 20 points low, until the next full charge.
++ */
++#define RK817_OFF_CHARGE_SOC	20000
++
++/*
++ * Whether the battery was charged while the RK817 was off, at a start that
++ * would keep the level kept (rk817_start_keeps_full). The R36S's DC charger
++ * fills the battery with the handheld off, and the RK817 neither starts for
++ * it nor counts it: the counter comes back low or at 0, so it says nothing
++ * of the charge. Since that charger's full charge sets RK817_NV_FULL
++ * (rk817_external_cal), a start after one kept the level from before the
++ * power-off, and the charge while off did not show. The level kept, and the
++ * count from the full charge, are over then: the start takes the voltage's
++ * level. At 50% or under at rest a start takes that already, and measures
++ * the full charge.
++ */
++static bool rk817_charged_while_off(int rest_soc, int kept_soc)
++{
++	return kept_soc >= 0 && rest_soc - kept_soc >= RK817_OFF_CHARGE_SOC;
++}
++
+ /*
+  * The level a start begins from, in thousandths of a percent, by where it
+  * comes from (rk817_start_from): the voltage's at rest after 30 minutes or
+@@ -1300,7 +1332,7 @@ rk817_read_or_set_full_charge_on_boot(struct rk817_charger *charger,
+ 	int boot_ua, rest_uv, voltage_soc, counter_soc = -1;
+ 	int left_mah = -1, was_fcc, learned = 0, learns, kept_soc;
+ 	enum rk817_start_from from;
+-	bool keeps_full;
++	bool keeps_full, off_charge;
+ 	const char *source, *why;
+ 	char counter[16] = "none", kept[16] = "none", wear[96];
+ 	bool first_boot;
+@@ -1400,10 +1432,13 @@ rk817_read_or_set_full_charge_on_boot(struct rk817_charger *charger,
+ 	}
+ 
+ 	from = rk817_start_from(first_boot, off_time * 10, boot_ua);
++	kept_soc = rk817_kept_soc(left_mah, charger->fcc_mah);
+ 	keeps_full = from == RK817_START_VOLTAGE &&
+ 		     rk817_start_keeps_full(charger->nv_flags & RK817_NV_FULL,
+ 					    voltage_soc);
+-	kept_soc = rk817_kept_soc(left_mah, charger->fcc_mah);
++	off_charge = keeps_full && rk817_charged_while_off(voltage_soc, kept_soc);
++	if (off_charge)
++		keeps_full = false;
+ 	if (!first_boot)
+ 		charger->soc = rk817_start_soc(from, keeps_full, voltage_soc,
+ 					       counter_soc, kept_soc);
+@@ -1422,6 +1457,10 @@ rk817_read_or_set_full_charge_on_boot(struct rk817_charger *charger,
+ 		snprintf(wear, sizeof(wear),
+ 			 "counting from a full charge: %d mAh out since full, %d%% at rest",
+ 			 was_fcc - left_mah, (voltage_soc + 500) / 1000);
++	} else if (off_charge) {
++		snprintf(wear, sizeof(wear),
++			 "charged while off: %d%% kept, %d%% at rest",
++			 (kept_soc + 500) / 1000, (voltage_soc + 500) / 1000);
+ 	} else if (from == RK817_START_VOLTAGE &&
+ 		   (charger->nv_flags & RK817_NV_FULL)) {
+ 		learned = rk817_learn_fcc(charger->fcc_mah, left_mah, voltage_soc,

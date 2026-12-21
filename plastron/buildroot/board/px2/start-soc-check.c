@@ -13,11 +13,13 @@
  * patches/linux/9-px2-rk817-wear2-empty.patch) and ZyperOS's BATT_EMPTY_PCT
  * (src/status.h), a full charge from another charger (rk817_external_full_due
  * and the RK817_EXT_FULL_ limits,
- * patches/linux/9-px2-rk817-wear5-external-charger.patch), and the Pixel 2's
+ * patches/linux/9-px2-rk817-wear5-external-charger.patch), a charge while off
+ * (rk817_charged_while_off and RK817_OFF_CHARGE_SOC,
+ * patches/linux/9-px2-rk817-wear6-off-charge.patch), and the Pixel 2's
  * OCV table, internal resistance, design minimum and maximum and charge's end
  * current, taken out of its device tree (dts/rk3326s-gkd-pixel2.dts), with
- * the R36S's design maximum, resistance and the voltage its OCV table calls
- * 100% (../r36s/dts/rk3326-gameconsole-r3xs.dtsi) and the clones' design
+ * the R36S's design maximum, resistance and OCV table, and the voltage it
+ * calls 100% (../r36s/dts/rk3326-gameconsole-r3xs.dtsi) and the clones' design
  * maximum (../r36s/dts/rk3326-gameconsole-eeclone.dts) into battery.h. plastron's
  * `make start-soc-check` makes both and runs this; no Docker, no kernel, no
  * device. Every check states the rule it holds, so a failure says which one
@@ -69,28 +71,39 @@ static int fails, checks;
  * (power_supply_ocv2cap_simple, fixp_linear_interpolate): whole points,
  * cut, not rounded
  */
-static int ocv2cap(int uv)
+static int table2cap(const int (*t)[2], int n, int uv)
 {
 	int i, high, low, x0, y0, x1, y1;
 
-	for (i = 0; i < N_OCV; i++)
-		if (uv > PX2_OCV[i][0])
+	for (i = 0; i < n; i++)
+		if (uv > t[i][0])
 			break;
 	if (i == 0)
 		high = low = i;
-	else if (i == N_OCV)
+	else if (i == n)
 		high = low = i - 1;
 	else
 		high = (low = i) - 1;
-	x0 = PX2_OCV[low][0];
-	y0 = PX2_OCV[low][1];
-	x1 = PX2_OCV[high][0];
-	y1 = PX2_OCV[high][1];
+	x0 = t[low][0];
+	y0 = t[low][1];
+	x1 = t[high][0];
+	y1 = t[high][1];
 	if (y0 == y1 || uv == x0)
 		return y0;
 	if (x1 == x0 || uv == x1)
 		return y1;
 	return y0 + (y1 - y0) * (uv - x0) / (x1 - x0);
+}
+
+static int ocv2cap(int uv)
+{
+	return table2cap(PX2_OCV, N_OCV, uv);
+}
+
+/* The same from the R36S's table */
+static int r36s_ocv2cap(int uv)
+{
+	return table2cap(R36S_OCV, (int)(sizeof(R36S_OCV) / sizeof(R36S_OCV[0])), uv);
 }
 
 /* The voltage at rest for a whole level, from the table */
@@ -135,11 +148,12 @@ static bool update(int *run, int rest_true, int ua, int r_uohm, int counter,
 static int start_soc(enum rk817_start_from from, bool from_full, int voltage_soc,
 		     int counter_soc, int left_mah, int fcc_mah)
 {
+	int kept_soc = rk817_kept_soc(left_mah, fcc_mah);
 	bool keeps_full = from == RK817_START_VOLTAGE &&
-			  rk817_start_keeps_full(from_full, voltage_soc);
+			  rk817_start_keeps_full(from_full, voltage_soc) &&
+			  !rk817_charged_while_off(voltage_soc, kept_soc);
 
-	return rk817_start_soc(from, keeps_full, voltage_soc, counter_soc,
-			       rk817_kept_soc(left_mah, fcc_mah));
+	return rk817_start_soc(from, keeps_full, voltage_soc, counter_soc, kept_soc);
 }
 
 /* `n` updates the same; how many of them set the counter */
@@ -529,7 +543,7 @@ int main(void)
 		CHECK(rk817_start_keeps_full(true, ocv2cap(rk817_rest_uv(4294000, -45000, PX2_R_UOHM)) * 1000),
 		      "log.6's start keeps counting from the full charge, so a later start at 50%% or under can measure it");
 		CHECK(start_soc(RK817_START_VOLTAGE, false, 97000, 94000, 1727, 1730) == 97000,
-		      "the same start not counting from a full charge (an R36S, whose RK817 charger is off): the voltage's, as before");
+		      "the same start not counting from a full charge: the voltage's, as before");
 	}
 	CHECK(!rk817_start_keeps_full(true, RK817_LEARN_MAX_SOC) &&
 	      rk817_start_keeps_full(true, RK817_LEARN_MAX_SOC + 1000),
@@ -644,6 +658,67 @@ int main(void)
 		CHECK(!rk817_external_full_due(&run, false, 4300000, 0, R36S_VMAX_UV),
 		      "nothing going in (0 mA): never");
 	}
+
+	printf("start-soc-check: a charge while off, after a full charge (9-px2-rk817-wear6-off-charge.patch)\n");
+	{
+		/* R36S starts as the kernel said them (players' logs, 1.1.1 to
+		 * 1.1.2, 2026-12): the minutes off, the sample in mV and mA, the
+		 * counter's level, the level kept, whether the counter counted
+		 * from a full charge, and the level the start must begin from. */
+		static const struct {
+			const char *what;
+			int off_min, mv, ma, counter, kept;
+			bool from_full;
+			int rest_pct, want_pct;
+		} r[] = {
+			/* Charged while off, the cable out at the start */
+			{ "charged while off", 200, 4154, -66, 0, 21, false, 100, 100 },
+			{ "charged while off", 90, 4026, -73, 0, 8, false, 100, 100 },
+			/* The same two with a full charge marked before them */
+			{ "charged while off", 200, 4154, -66, 0, 21, true, 100, 100 },
+			{ "charged while off", 90, 4026, -73, 0, 8, true, 100, 100 },
+			/* Not charged while off */
+			{ "off", 170, 4048, -63, 72, 89, true, 100, 89 },
+			{ "off", 40, 4072, -65, 85, 89, true, 100, 89 },
+			{ "off", 1350, 4053, -38, 0, 94, true, 100, 94 },
+			{ "off", 70, 3986, -63, 77, 94, true, 98, 94 },
+			{ "off", 60, 4002, -86, 84, 96, true, 100, 96 },
+			{ "off", 880, 4088, -34, 40, 100, true, 100, 100 },
+			/* Restarted on the charger: the sample reads up to 56
+			 * points over a level that had no time to change */
+			{ "restarted on the charger", 0, 3962, 1434, 21, 21, false, 54, 21 },
+			{ "restarted on the charger", 0, 4049, 1446, 7, 8, false, 64, 8 },
+			{ "restarted on the charger", 0, 4100, 789, 73, 73, false, 86, 73 },
+			/* Started on the charger after a long time off (an R36S
+			 * Plus): 28% kept, 61% by a sample as high as those. From
+			 * 28% it counted 59 points, 1888 mAh, to the charge's end,
+			 * where 39 points would have been left from 61%. */
+			{ "started on the charger", 490, 3973, 1189, 0, 28, false, 61, 28 },
+			{ "started on the charger", 640, 4152, 337, 0, 95, true, 100, 95 },
+		};
+		int i;
+
+		for (i = 0; i < (int)(sizeof r / sizeof r[0]); i++) {
+			int ua = r[i].ma * 1000;
+			int rest = r36s_ocv2cap(rk817_rest_uv(r[i].mv * 1000, ua, R36S_R_UOHM));
+			enum rk817_start_from from = rk817_start_from(false, r[i].off_min, ua);
+			int soc = start_soc(from, r[i].from_full, rest * 1000, r[i].counter * 1000,
+					    r[i].kept * 10, 1000);
+
+			/* The log's mV and mA are whole, so a point either way */
+			CHECK(rest >= r[i].rest_pct - 1 && rest <= r[i].rest_pct + 1 &&
+			      (soc + 500) / 1000 == r[i].want_pct,
+			      "an R36S %s, %d min, %d mV at %d mA (%d%% at rest, logged %d%%), counter %d%%, kept %d%%%s: %d%% (%d%%)",
+			      r[i].what, r[i].off_min, r[i].mv, r[i].ma, rest, r[i].rest_pct,
+			      r[i].counter, r[i].kept, r[i].from_full ? ", counting from a full charge" : "",
+			      r[i].want_pct, (soc + 500) / 1000);
+		}
+	}
+	CHECK(!rk817_charged_while_off(100000, 80001) && rk817_charged_while_off(100000, 80000),
+	      "20 points over the level kept is a charge while off, under it is not");
+	CHECK(!rk817_charged_while_off(100000, -1), "no level kept: nothing to compare");
+	CHECK(!rk817_charged_while_off(95000, 100000) && !rk817_charged_while_off(97000, 100000),
+	      "a Pixel 2 charged full rests under the level kept: no charge while off");
 
 	printf("start-soc-check: %d checks, %d failed\n", checks, fails);
 	return fails ? 1 : 0;

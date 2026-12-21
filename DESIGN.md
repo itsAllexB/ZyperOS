@@ -4462,7 +4462,9 @@ rules; a host shot: `--lowbatt MS [charging|off]`.
 The level a start reads is the battery gauge's. On the GKD Pixel 2 it is its
 kernel's (plastron's rk817 patches): after 30 minutes or more off, the
 battery's voltage at rest, with its current's drop taken out, unless the
-counter counts from a full charge and the voltage at rest is over 50%;
+counter counts from a full charge and the voltage at rest is over 50% (and
+under 20 points over the level kept: over that, an R36S was charged while off,
+and the voltage's level is taken, 9-px2-rk817-wear6-off-charge.patch);
 otherwise, after less time off and at a charger's start (over 300 mA into the
 battery, the charger's own end of a charge), the level kept before the
 power-off, or the counter when it rose over it (a charge while off). A sample
