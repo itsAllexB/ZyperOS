@@ -241,17 +241,28 @@ static int find_files(void)
 /* DEFAULTS' text, kept for the board's diagnostics (log_facts) */
 static char defaults[4096];
 
-/* zyusbrole=pin on the kernel's line, a word of its own: the port follows
- * its pin whatever DEFAULTS' ROLE= says. The R36S's image is one for every
- * R36S board, its ROLE=host the genuine one's (a DC port of its own, no ID
- * pin); a board printed Y3506 charges through the RK817 on the port itself
- * and has the pin, and its zy_clone= boots with this
- * (board/r36s/boot-prelude.cmd) */
-static int pin_asked(void)
+/* zyusbrole= on the kernel's line, a word of its own, for a board the
+ * R36S's image runs whose port is not the genuine R36S's (its ROLE=host:
+ * a DC port of its own, the port's ID pin grounded for good):
+ *
+ *  - zyusbrole=pin: the port follows its pin whatever DEFAULTS' ROLE= says;
+ *  - zyusbrole=demand: ROLE=demand (follow_demand), its rest a device
+ *    rather than "none", so a computer on its cable is met as before. A
+ *    board printed Y3506 boots with this (board/r36s/boot-prelude.cmd): its
+ *    ID pin stays high with an OTG adapter in, so following it powered no
+ *    accessory at all (a Y3506_V05_20251215 2601 on 1.1.2, an RTL8188FU on
+ *    an A-to-C adapter: pin=0 with it in, the port a device at 5.46 s, the
+ *    dongle gone), and its OTG 5 V is the RK817's boost, which stops the
+ *    charge while it is on, so the port is not a host for good either.
+ *
+ * Its word, 'p' or 'd', or 0 for none */
+static int cmdline_role(void)
 {
+	static const struct { const char *w; int r; } words[] = { { "zyusbrole=pin", 'p' },
+	                                                          { "zyusbrole=demand", 'd' } };
 	char line[2048];
-	const char *p = line;
 	ssize_t got;
+	unsigned i;
 	int fd = open("/proc/cmdline", O_RDONLY | O_CLOEXEC);
 
 	if (fd < 0)
@@ -259,16 +270,21 @@ static int pin_asked(void)
 	got = read(fd, line, sizeof line - 1);
 	close(fd);
 	line[got > 0 ? got : 0] = '\0';
-	while ((p = strstr(p, "zyusbrole=pin"))) {
-		if ((p == line || isspace((unsigned char)p[-1])) && (!p[13] || isspace((unsigned char)p[13])))
-			return 1;
-		p += 13;
+	for (i = 0; i < sizeof words / sizeof words[0]; i++) {
+		size_t n = strlen(words[i].w);
+		const char *p = line;
+
+		while ((p = strstr(p, words[i].w))) {
+			if ((p == line || isspace((unsigned char)p[-1])) && (!p[n] || isspace((unsigned char)p[n])))
+				return words[i].r;
+			p += n;
+		}
 	}
 	return 0;
 }
 
-/* ROLE=host or ROLE=device in DEFAULTS, a line of its own (rule.c), unless
- * the kernel's line asks for the pin */
+/* ROLE=host, ROLE=device or ROLE=demand in DEFAULTS, a line of its own
+ * (rule.c), unless the kernel's line says otherwise (cmdline_role) */
 static const char *read_fixed(void)
 {
 	ssize_t got;
@@ -279,9 +295,15 @@ static const char *read_fixed(void)
 	got = read(fd, defaults, sizeof defaults - 1);
 	close(fd);
 	defaults[got > 0 ? got : 0] = '\0';
-	if (pin_asked()) {
+	switch (cmdline_role()) {
+	case 'p':
 		log_to_kernel("usbrole: zyusbrole=pin: the port follows its pin, not ROLE=\n");
 		return NULL;
+	case 'd':
+		log_to_kernel("usbrole: zyusbrole=demand: a device until USB Accessories asks for "
+		              "host, not ROLE=\n");
+		demand.idle = "device";
+		return "demand";
 	}
 	return ur_fixed_role(defaults);
 }
@@ -1059,6 +1081,21 @@ static int device_asked(void)
 	return 0;
 }
 
+/* ROLE=demand at usbrole's start: a USB accessory the kernel found on the
+ * port before it, while the port was still the host it is from power-on, is
+ * the player's to keep (ur_demand_start): host, as if USB Accessories had
+ * been turned on, until it is unplugged or power comes in */
+static void demand_start(void)
+{
+	char vbus[8];
+	int v, acc = 0, bus_any = 0, comp = 0;
+
+	v = read_line(vbus_in, vbus, sizeof vbus) < 0 ? -1 : !strcmp(vbus, "1");
+	usb_bus_scan(&acc, &bus_any, &comp);
+	if (ur_demand_start(&demand, v, acc, comp))
+		log_to_kernel("usbrole: a USB accessory on the port at the start: kept powered\n");
+}
+
 /* Demand-driven host mode (ROLE=demand): cold device default, sticky host for
  * requested USB accessories until unplugged, external 5 V, Mac host, or Off. */
 static unsigned follow_demand(char *role, size_t role_n)
@@ -1399,8 +1436,10 @@ int main(void)
 	signal(SIGCHLD, SIG_IGN);
 	run_dir();
 	fed_setup();
-	if (demand_mode)
+	if (demand_mode) {
+		demand_start();
 		follow_pin();
+	}
 	if (link_gadget[0] && run_ok) {
 		ul_io_start(&gadget_link, &(ul_cfg){ RUN_DIR, link_gadget, "/sys/class/udc", vbus_in, "/dev/kmsg",
 		                              now_ms });

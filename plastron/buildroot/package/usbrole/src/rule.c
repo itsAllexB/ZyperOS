@@ -144,7 +144,7 @@ int ur_demand_set(ur_demand *d, int on, int vbus, int dev_held)
 
 const char *ur_demand_want(ur_demand *d, const ur_demand_in *in, const char **why)
 {
-	const char *w, *want;
+	const char *w, *want, *idle = d->idle ? d->idle : "none";
 
 	(void)in->udc_state;
 	if (in->vbus > 0) {
@@ -166,7 +166,7 @@ const char *ur_demand_want(ur_demand *d, const ur_demand_in *in, const char **wh
 		d->wanted = 0;
 		d->seen_dev = 0;
 		d->computer = 1;
-		want = "none";
+		want = idle;
 		w = "a computer on the host bus: back to device";
 	} else if (d->wanted) {
 		if (in->role_now && !strncmp(in->role_now, "host", 4)) {
@@ -175,8 +175,8 @@ const char *ur_demand_want(ur_demand *d, const ur_demand_in *in, const char **wh
 			if (d->seen_dev && !in->bus_any) {
 				d->wanted = 0;
 				d->seen_dev = 0;
-				want = "none";
-				w = "accessory unplugged: back to cold device";
+				want = idle;
+				w = "accessory unplugged: back to rest";
 			} else {
 				want = "host";
 				w = "host mode active for USB accessory";
@@ -192,12 +192,22 @@ const char *ur_demand_want(ur_demand *d, const ur_demand_in *in, const char **wh
 		want = "device";
 		w = "waiting for gadget link to unbind after unplug";
 	} else {
-		want = "none";
-		w = "cold device idle (no external power, no host demand)";
+		want = idle;
+		w = "at rest (no external power, no host demand)";
 	}
 	if (why)
 		*why = w;
 	return want;
+}
+
+int ur_demand_start(ur_demand *d, int vbus, int accessory, int computer)
+{
+	if (vbus != 0 || !accessory || computer)
+		return 0;
+	d->wanted = 1;
+	d->seen_dev = 1;
+	d->computer = 0;
+	return 1;
 }
 
 /* The keys whose values move without a fact changing */

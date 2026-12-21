@@ -797,12 +797,14 @@ def check_wiring():
               and sh.loaded.get('${zy_ovl_addr}') == '/overlays/clone-%s.dtbo' % oid
               and ' zyaudio=JACK ' in sh.env.get('bootargs', ''),
               'a card with zy_clone=%s boots %s with overlays/clone-%s.dtbo, zyaudio=JACK' % (oid, tree, oid))
-        # A Y3506's port follows its ID pin (package/usbrole): the RK817's
-        # 5 V on it, a host's, stops its charge; every other board's port
-        # stays a host for good
-        pin = re.search(r'(^| )zyusbrole=pin( |$)', sh.env.get('bootargs', '')) is not None
-        check(pin == (b.get('tree') == 'y3506'),
-              'a card with zy_clone=%s: %s' % (oid, 'zyusbrole=pin, its port follows its ID pin' if pin
+        # A Y3506's port is a host only on the player's demand (package/
+        # usbrole, zyusbrole=demand): the RK817's 5 V on it, a host's, stops
+        # its charge, and its ID pin does not see an OTG adapter; every other
+        # board's port stays a host for good
+        args = sh.env.get('bootargs', '')
+        demand = re.search(r'(^| )zyusbrole=demand( |$)', args) is not None
+        check(demand == (b.get('tree') == 'y3506') and 'zyusbrole=pin' not in args,
+              'a card with zy_clone=%s: %s' % (oid, 'zyusbrole=demand, its port a host on demand' if demand
                                                else 'no zyusbrole=, its port a host for good'))
     check('file a/%s ' % Y3506_DTB in img, 'genimage.cfg puts the Y3506 tree on the card')
     for rel in ('plastron/buildroot/configs/r36s_defconfig', 'plastron/scripts/build-r36s-kernel.sh',

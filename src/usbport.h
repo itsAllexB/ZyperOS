@@ -53,7 +53,9 @@ typedef struct {
 } usb_port;
 
 /* The device's port: the default (platform_default.c) is its profile's
- * (usbport_of); desk mode's is the worn profile's with its stand-in cable */
+ * (usbport_of); desk mode's is the worn profile's with its stand-in cable;
+ * the R36S's a host on demand on a board that boots with zyusbrole=demand
+ * (src/device/r36s.c) */
 const usb_port *plat_usb_port(void);   /* optional: the profile's */
 struct device_profile;
 /* The port a profile's usb_port says (src/device/profile.h): a device

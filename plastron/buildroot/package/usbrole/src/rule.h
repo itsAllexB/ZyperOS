@@ -90,6 +90,8 @@ typedef struct {
 	int wanted;     /* launcher requested host mode: 1 on, 0 off */
 	int seen_dev;   /* a non-modeswitch, non-computer accessory enumerated in host mode */
 	int computer;   /* a computer (Mac) showed up on the host bus */
+	const char *idle; /* the role at rest, NULL "none" (the G350's cold port); "device"
+	                   * for zyusbrole=demand, whose computers meet a device */
 } ur_demand;
 
 typedef struct {
@@ -110,8 +112,14 @@ int ur_demand_parse(const char *text, int *on);
  * while external power is present/unreadable (vbus != 0) or device mode is held (dev_held). */
 int ur_demand_set(ur_demand *d, int on, int vbus, int dev_held);
 
-/* Decide role ("host", "device", or "none") for ROLE=demand. */
+/* Decide role ("host", "device", or "none") for ROLE=demand. At rest, and
+ * back from a computer or an accessory unplugged, d->idle ("none" when NULL). */
 const char *ur_demand_want(ur_demand *d, const ur_demand_in *in, const char **why);
+/* At usbrole's start: a USB accessory already on the bus (`accessory`, the
+ * kernel found it while the port was a host from power-on), no computer on
+ * it and no power coming in (`vbus` 0) is kept powered, as if the launcher
+ * had asked for host: true then. Nothing changes otherwise. */
+int ur_demand_start(ur_demand *d, int vbus, int accessory, int computer);
 
 /* A power supply's uevent (KEY=VALUE lines) as one line for the kernel's
  * log, into out (n bytes, always ended): "POWER_SUPPLY_" taken off each key,

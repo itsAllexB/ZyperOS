@@ -172,14 +172,18 @@ fi
 if test "${zy_clone}" = "ss2548"; then
 	setenv zy_dtb rk3326-gameconsole-r36s-y3506-zyperos.dtb
 fi
-# And a Y3506's USB port follows its ID pin (zyusbrole=pin, package/usbrole),
-# where every other R36S board's is a host for good (etc/default/usbrole,
-# ROLE=host): the Y3506 charges through the RK817 on that port, and the
-# RK817's own 5 V on it, a host's, stops the charge (a Y3506_V04 2548 on
-# 1.1.2-rc.3: Charging, then not charging 60 ms after the port's 5 V came
-# on). Its stock firmware turns that 5 V on only for the PHY's USB-HOST
-# (the ID pin), as the Pixel 2 does, and its PHY reads that pin (ID high
-# with nothing in; the genuine R36S's always reads grounded).
+# And a Y3506's USB port is a host only when the player asks for it
+# (zyusbrole=demand, package/usbrole; MENU > USB Accessories), where every
+# other R36S board's is a host for good (etc/default/usbrole, ROLE=host).
+# The Y3506 charges through the RK817's own charger, and the port's 5 V as a
+# host is the RK817's boost, which stops the charge while it is on (a
+# Y3506_V04 2548 on 1.1.2-rc.3: Charging, then not charging 60 ms after the
+# port's 5 V came on), so the port is not a host for good. Nor can it follow
+# its ID pin, as 1.1.2 did: the pin stays high with an OTG adapter in, so no
+# accessory was ever powered (a Y3506_V05_20251215 2601 on 1.1.2, an
+# RTL8188FU on an A-to-C adapter: pin 0 with it in; Board #243, a V04 2548).
+# An accessory in at power-on keeps its power: the port is a host until
+# usbrole starts, and usbrole keeps one it finds on the bus.
 if test "${zy_dtb}" = "rk3326-gameconsole-r36s-y3506-zyperos.dtb"; then
-	setenv zy_args "${zy_args} zyusbrole=pin"
+	setenv zy_args "${zy_args} zyusbrole=demand"
 fi

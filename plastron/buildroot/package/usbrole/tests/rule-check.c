@@ -1206,8 +1206,52 @@ static void demand_host(void)
 	      "manual off returns to none");
 }
 
+/* zyusbrole=demand, a board printed Y3506 (usbrole.c, cmdline_role): its ID
+ * pin stays high with an OTG adapter in, so the port is a device at rest,
+ * where a computer meets it, and a host only for USB Accessories or for an
+ * accessory the kernel found at the start (a Y3506_V05_20251215 2601 on
+ * 1.1.2: an RTL8188FU on an A-to-C adapter, on the bus at 3.1 s, usbrole at
+ * 5.46 s) */
+static void demand_y3506(void)
+{
+	ur_demand d = { .idle = "device" };
+	const char *why = NULL;
+
+	CHECK(!strcmp(ur_demand_want(&d, &(ur_demand_in){ .vbus = 0, .role_now = "host" }, &why), "device"),
+	      "y3506: at rest a device, not none (%s)", why ? why : "");
+	/* At the start: an accessory on the bus is kept, nothing else is */
+	CHECK(!ur_demand_start(&d, 0, 0, 0) && !d.wanted, "y3506 start: an empty bus keeps nothing");
+	CHECK(!ur_demand_start(&d, 1, 1, 0) && !d.wanted, "y3506 start: a dongle with a charger in: the charge first");
+	CHECK(!ur_demand_start(&d, -1, 1, 0) && !d.wanted, "y3506 start: power unreadable: not kept");
+	CHECK(!ur_demand_start(&d, 0, 1, 1) && !d.wanted, "y3506 start: a computer on the bus: not kept");
+	CHECK(ur_demand_start(&d, 0, 1, 0) && d.wanted && d.seen_dev, "y3506 start: the dongle in at the start is kept");
+	CHECK(!strcmp(ur_demand_want(&d, &(ur_demand_in){ .vbus = 0, .bus_any = 1, .accessory = 1,
+	                                                  .role_now = "host" }, &why), "host"),
+	      "y3506: kept a host while the dongle is on the bus");
+	/* usb_modeswitch's flip: the bus empty a moment, a CD-ROM, then the
+	 * adapter: seen_dev is already latched from the start, so an empty bus
+	 * ends it, as a real unplug does on the G350 */
+	CHECK(!strcmp(ur_demand_want(&d, &(ur_demand_in){ .vbus = 0, .bus_any = 0, .accessory = 0,
+	                                                  .role_now = "host" }, &why), "device") &&
+	      !d.wanted,
+	      "y3506: dongle unplugged: back to a device (%s)", why ? why : "");
+	/* USB Accessories On, then a charger in: a device, the demand gone */
+	CHECK(ur_demand_set(&d, 1, 0, 0) &&
+	      !strcmp(ur_demand_want(&d, &(ur_demand_in){ .vbus = 0, .role_now = "device" }, &why), "host"),
+	      "y3506: USB Accessories On: a host");
+	CHECK(!strcmp(ur_demand_want(&d, &(ur_demand_in){ .vbus = 1, .role_now = "host" }, &why), "device") &&
+	      !d.wanted,
+	      "y3506: a charger in: a device, its OTG 5 V off so the battery charges");
+	/* A Mac on the bus: a device at once, which is what it is looking for */
+	CHECK(ur_demand_set(&d, 1, 0, 0) &&
+	      !strcmp(ur_demand_want(&d, &(ur_demand_in){ .vbus = 0, .computer = 1, .bus_any = 1,
+	                                                  .role_now = "host" }, &why), "device"),
+	      "y3506: a computer on the host bus: a device");
+}
+
 int main(void)
 {
+	demand_y3506();
 	fixed_and_facts();
 	host_for_good();
 	r36s_facts();
