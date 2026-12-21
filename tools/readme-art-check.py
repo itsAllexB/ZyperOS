@@ -7,7 +7,10 @@ run must
     process behind, such as Google Chrome's updater, holding the pipes must
     not hold the run),
   - draw all of PICTURES, at their sizes, clear at the rounded corners and
-    solid inside them, with the record of what they were drawn from,
+    solid inside them, with the record of what they were drawn from: the
+    facts, and each file the page loaded (the page, its fonts, icons and
+    renders) and each glyph, the same files res/readme/readme-art.json
+    records,
   - and give the same bytes as the other run: a redraw that changes nothing
     changes no file, so `--check`'s SHA-256s only move when a picture does.
 
@@ -95,6 +98,7 @@ def main():
         return 0
     names = [f"{kind}-{theme}.png" for kind in art.PICTURES for theme in ("light", "dark")]
     before = {p.name: p.read_bytes() for p in art.OUT.iterdir() if p.is_file()}
+    committed = json.loads(art.STAMP.read_text())
     with tempfile.TemporaryDirectory(prefix="zyperos-readme-art-") as tmp:
         runs = [Path(tmp) / "one", Path(tmp) / "two"]
         for out in runs:
@@ -111,6 +115,14 @@ def main():
                        f"{stamp['drawn_from']}, not the facts {art.drawn_from()}")
                     ck(sorted(stamp["pictures"]) == sorted(names), f"run {out.name}: readme-art.json records "
                        f"{sorted(stamp['pictures'])}")
+                    # What the page loaded, and the glyphs the tool hands it
+                    inputs = stamp.get("inputs", {})
+                    for path in ("tools/readme-art.html", "res/fonts/menu.ttf", "res/fonts/title.ttf",
+                                 "site/pixel/icons/sd.png", "site/models/pixel2-poster.webp", "res/pixel/glyphs/bug.txt"):
+                        ck(path in inputs, f"run {out.name}: readme-art.json does not record {path} among what the "
+                           "pictures were drawn from")
+                    ck(inputs == committed.get("inputs"), f"run {out.name}: drew from {sorted(inputs)}, but "
+                       f"res/readme/readme-art.json records {sorted(committed.get('inputs', {}))}")
             for name in names:
                 one, two = runs[0] / name, runs[1] / name
                 if not (one.is_file() and two.is_file()):

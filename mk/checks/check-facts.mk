@@ -9,9 +9,11 @@ CHECKS += check-facts
 #| in, handheld cards and Supported systems, the landing page's system art and languages, the
 #| guide's and blog's folders and file types, llms.txt, `site/release.json`, the bot's
 #| `facts.js` (`--write` makes it) and BIOS files, and the README's drawn pictures
-#| (`tools/readme-art.py --check`); each place that disagrees named with its line, the source's
+#| (`tools/readme-art.py --check`: the facts they show, and the page, fonts, icons, renders and
+#| glyphs they were drawn from); each place that disagrees named with its line, the source's
 #| value and the fix; then the same on scratch trees where a system, a handheld, a language and a
-#| release are added and text is edited by hand (`tools/facts-check.py`)
+#| release are added, text is edited by hand and what the pictures are drawn from changes
+#| (`tools/facts-check.py`)
 
 check-facts:
 	@python3 -B tools/facts.py --check

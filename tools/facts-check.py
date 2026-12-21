@@ -35,9 +35,11 @@ def ck(cond, what):
 
 
 def tree(tmp, name):
-    """A copy of every file the scripts read, under tmp/name"""
+    """A copy of every file the scripts read, under tmp/name: the README's
+    pictures' own inputs too, as res/readme/readme-art.json lists them"""
     out = Path(tmp) / name
-    for pattern in facts.INPUTS + ["tools/facts.py", "tools/readme-art.py"]:
+    drawn = json.loads((ROOT / "res/readme/readme-art.json").read_text(encoding="utf-8")).get("inputs", {})
+    for pattern in facts.INPUTS + ["tools/facts.py", "tools/readme-art.py"] + sorted(drawn):
         for src in ROOT.glob(pattern):
             if src.is_file():
                 dst = out / src.relative_to(ROOT)
@@ -167,6 +169,26 @@ def main():
             png.write(b"\0")
         rc, out = run(t, "readme-art.py", "--check")
         ck(rc == 1 and says(out, "res/readme/numbers-light.png", "tools/readme-art.py"), "a picture changed by hand:\n" + out)
+        # What the pictures are drawn from, changed under them: the page, an
+        # icon, a handheld's render, a font, a glyph
+        for path in ("tools/readme-art.html", "site/pixel/icons/sd.png", "site/models/pixel2-poster.webp",
+                     "res/fonts/title.ttf", "res/pixel/glyphs/bug.txt"):
+            t = tree(tmp, "drawn-from-" + Path(path).name)
+            if not (t / path).is_file():
+                ck(False, f"{path}: not among what res/readme/readme-art.json says the pictures were drawn from")
+                continue
+            with open(t / path, "ab") as changed:
+                changed.write(b"\n")
+            rc, out = run(t, "readme-art.py", "--check")
+            ck(rc == 1 and says(out, path, "python3 tools/readme-art.py"), f"{path} changed under the pictures:\n" + out)
+        # ... and a record that does not say what they were drawn from
+        t = tree(tmp, "drawn-from-none")
+        stamp = json.loads((t / "res/readme/readme-art.json").read_text(encoding="utf-8"))
+        stamp.pop("inputs", None)
+        (t / "res/readme/readme-art.json").write_text(json.dumps(stamp), encoding="utf-8")
+        rc, out = run(t, "readme-art.py", "--check")
+        ck(rc == 1 and says(out, "res/readme/readme-art.json", "python3 tools/readme-art.py"),
+           "a record without what the pictures were drawn from:\n" + out)
 
         # Lists written by hand
         t = tree(tmp, "card")
@@ -239,7 +261,7 @@ def main():
         print(f"facts-check: {failures} failed")
         return 1
     print("facts-check: the tree passes; a new system, handheld, language and release, counts and lists edited by hand, "
-          "generated text and pictures edited by hand each fail with the place and the fix")
+          "generated text and pictures edited by hand, and what the pictures are drawn from, each fail with the place and the fix")
     return 0
 
 

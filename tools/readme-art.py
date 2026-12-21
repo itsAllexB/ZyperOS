@@ -29,12 +29,14 @@ with <picture>.
 The version on the Download button and the banner, and the systems,
 handhelds and languages they count, are tools/facts.py's: the newest release
 notes, config/systems.cfg's shelves, zyperos.com's handheld pages and
-tools/i18n.py's languages. Each drawing writes what it was drawn from, and
-each picture's SHA-256, to res/readme/readme-art.json, and --check holds
-them to the facts as they are now: a release, a new system, handheld or
-language, or a picture changed by other hands, asks for this to run again.
-It needs Google Chrome, so make check only checks; run it, after
-the handhelds' renders change too, and commit what it writes. The two live
+tools/i18n.py's languages. Each drawing writes what it was drawn from to
+res/readme/readme-art.json: those facts, the SHA-256 of the page and of
+every file it loaded (the fonts, the lockup, the handhelds' renders, the
+icons) and of the glyphs handed to it, and each picture's SHA-256. --check
+holds them to the tree as it is now: a release, a new system, handheld or
+language, a changed icon, render, font or glyph, a change to the page, or a
+picture changed by other hands, asks for this to run again. It needs Google
+Chrome, so make check only checks; run it and commit what it writes. The two live
 pictures, the Board's state and the community's numbers, are drawn by the
 Board itself (portal/, /board/readme*.png).
 """
@@ -49,7 +51,7 @@ import sys
 import tempfile
 import threading
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode, urlparse
 
 import facts
 
@@ -60,6 +62,8 @@ STAMP = OUT / "readme-art.json"
 # kind -> (width, height)
 PICTURES = {"hero": (1280, 600), "numbers": (1280, 230),
             **{f"btn-{b}": (360, 76) for b in ("download", "board", "discord", "bug", "idea")}}
+# The glyphs the tool hands the page (res/pixel/glyphs/<name>.txt)
+GLYPHS = ("bug", "idea")
 # The facts each picture shows
 SHOWS = {"hero": ("release", "handhelds", "systems"), "numbers": ("systems", "handhelds", "languages"),
          "btn-download": ("release",)}
@@ -101,6 +105,17 @@ def stale():
         for theme in ("light", "dark"):
             if f"{kind}-{theme}.png" not in stamp["pictures"]:
                 problems.append(f"{STAMP.relative_to(ROOT)} has no {kind}-{theme}.png: run python3 tools/readme-art.py")
+    if not stamp.get("inputs"):
+        problems.append(f"{STAMP.relative_to(ROOT)} does not say which files the pictures were drawn from (the page "
+                        "and what it loads): run python3 tools/readme-art.py (Google Chrome) and commit what it writes")
+    for path, digest in stamp.get("inputs", {}).items():
+        if not (ROOT / path).is_file():
+            problems.append(f"{path}, which res/readme's pictures were drawn from, is gone: run python3 "
+                            "tools/readme-art.py (Google Chrome) and commit the pictures")
+        elif sha(ROOT / path) != digest:
+            problems.append(f"{path} changed since res/readme's pictures were drawn from it (its SHA-256 in "
+                            f"{STAMP.relative_to(ROOT)} differs): run python3 tools/readme-art.py (Google Chrome) "
+                            "and commit the pictures")
     return problems
 
 
@@ -126,9 +141,10 @@ IN_FRONT = ["--disable-renderer-backgrounding", "--disable-background-timer-thro
 
 
 def draw(chrome, out, now):
-    """Every picture into `out`, in one headless Chrome over DevTools.
-    Chrome's output goes to a file of its own, never to ours: Google Chrome
-    starts its updater with it, which lives on 20 s or more after Chrome, so
+    """Every picture into `out`, in one headless Chrome over DevTools, and
+    the files of the tree the pages loaded, as paths from its top. Chrome's
+    output goes to a file of its own, never to ours: Google Chrome starts
+    its updater with it, which lives on 20 s or more after Chrome, so
     whoever reads our output to its end would wait for the updater too."""
     rs = shots()
 
@@ -137,7 +153,12 @@ def draw(chrome, out, now):
 
         def __init__(self, url):
             super().__init__(url)
-            self.events = []
+            self.events, self.loaded = [], set()
+
+        def seen(self, m):
+            self.events.append(m)
+            if m.get("method") == "Network.requestWillBeSent":
+                self.loaded.add(m["params"]["request"]["url"])
 
         def _message(self):
             while True:
@@ -145,7 +166,7 @@ def draw(chrome, out, now):
                 m = json.loads(text)
                 if "id" in m:
                     return text
-                self.events.append(m)
+                self.seen(m)
 
         def load(self, url):
             """Open url, and return once the load event of that very page
@@ -160,11 +181,11 @@ def draw(chrome, out, now):
             while not loaded():
                 m = json.loads(rs.DevTools._message(self))
                 if "method" in m:
-                    self.events.append(m)
+                    self.seen(m)
             self.events.clear()
 
     page = (ROOT / "tools/readme-art.html").as_uri()
-    query = {"v": now["release"], "g": json.dumps(glyphs("bug", "idea"), separators=(",", ":")),
+    query = {"v": now["release"], "g": json.dumps(glyphs(*GLYPHS), separators=(",", ":")),
              **{k: str(v) for k, v in now.items() if k != "release"}}
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="zyperos-readme-art-") as tmp:
@@ -205,6 +226,7 @@ def draw(chrome, out, now):
             tab = Tab(f"ws://{host}/devtools/page/{target}")
             tab.call("Page.enable")
             tab.call("Page.setLifecycleEventsEnabled", enabled=True)
+            tab.call("Network.enable")
             for kind, (w, h) in PICTURES.items():
                 for theme in ("light", "dark"):
                     name = f"{kind}-{theme}.png"
@@ -222,6 +244,16 @@ def draw(chrome, out, now):
                         raise RuntimeError(f"{name}: {e or type(e).__name__}") from e
                     (out / name).write_bytes(base64.b64decode(shot["data"]))
                     print(shown(out / name))
+            files = set()
+            for url in tab.loaded:
+                u = urlparse(url)
+                if u.scheme != "file":
+                    continue
+                path = Path(unquote(u.path)).resolve()
+                if not path.is_relative_to(ROOT):
+                    raise RuntimeError(f"the page loaded {path}, outside the tree")
+                files.add(path.relative_to(ROOT).as_posix())
+            return files
         finally:
             browser.terminate()
             try:
@@ -256,20 +288,24 @@ def main():
         return 0
     now = drawn_from()
     try:
-        draw(a.chrome or shots().CHROME, a.out, now)
+        files = draw(a.chrome or shots().CHROME, a.out, now)
     except (RuntimeError, OSError, EOFError) as e:
         sys.exit(f"readme-art: Chrome did not draw the pictures: {e}")
-    record(a.out, now)
+    record(a.out, now, files | {f"res/pixel/glyphs/{n}.txt" for n in GLYPHS})
     print(shown(a.out / STAMP.name))
     return 0
 
 
-def record(out, now):
-    """Write what the pictures in `out` were drawn from, and each one's SHA-256"""
+def record(out, now, files):
+    """Write what the pictures in `out` were drawn from (the facts, and each
+    of `files` with its SHA-256), and each picture's SHA-256"""
     pictures = {f"{kind}-{theme}.png": sha(out / f"{kind}-{theme}.png") for kind in PICTURES for theme in ("light", "dark")}
-    (out / STAMP.name).write_text(json.dumps({"about": "What tools/readme-art.py drew res/readme's pictures from, and each one's SHA-256: "
-                                          "--check (make check-facts) holds them to tools/facts.py's facts. Written by it; never by hand.",
-                                 "drawn_from": now, "pictures": pictures}, indent=2) + "\n", encoding="utf-8")
+    inputs = {path: sha(ROOT / path) for path in sorted(files)}
+    (out / STAMP.name).write_text(json.dumps({"about": "What tools/readme-art.py drew res/readme's pictures from (tools/facts.py's "
+                                              "facts, and the page and every file it loaded), and each picture's SHA-256: --check "
+                                              "(make check-facts) holds them to the tree. Written by it; never by hand.",
+                                              "drawn_from": now, "inputs": inputs, "pictures": pictures}, indent=2) + "\n",
+                                  encoding="utf-8")
 
 
 if __name__ == "__main__":
