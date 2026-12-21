@@ -20,8 +20,20 @@
 #ifdef __GLIBC__
 #include <malloc.h>
 static inline void diatom_heap_release(void) { malloc_trim(0); }
+/* And a large block stays a mapping of its own, game after game: glibc maps
+ * a block of 128 KiB or more by itself and gives it back as it is freed, but
+ * raises that line to the size of each such block freed (up to 32 MiB). In
+ * a resident Diatom, after the first game, the cores' large buffers then
+ * came from the heap's arenas, one per thread that asked, and what the PSP's
+ * threads freed there on Vulkan stayed in the resident set: about 10 MB more
+ * each start on the R36S (169 to 377 MB over 20 starts of the same game),
+ * which malloc_trim above did not give back. Setting the line holds it, at
+ * glibc's own 128 KiB: 12 more starts then held 1.3 MB more than the first,
+ * and the game ran as fast (test/heappolicy_test.c). Once, at Diatom's start. */
+static inline void diatom_heap_policy(void) { mallopt(M_MMAP_THRESHOLD, 128 * 1024); }
 #else
 static inline void diatom_heap_release(void) {}
+static inline void diatom_heap_policy(void) {}
 #endif
 
 #endif

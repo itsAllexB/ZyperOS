@@ -4724,6 +4724,8 @@ int main(int argc, char **argv)
 	const char *core_path = NULL, *rom_path = NULL, *shot_path = NULL;
 
 	g_host_thread = pthread_self();
+	/* Before anything is allocated: large blocks as mappings (heap.h) */
+	diatom_heap_policy();
 	diatom_thname_keep();
 	/* Stretch by default, judged on the panel. A handheld's screen
 	 * is its whole interface, and full use of it beat both the letterbox and
