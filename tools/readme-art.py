@@ -45,11 +45,13 @@ import base64
 import hashlib
 import importlib.util
 import json
+import os
 import queue
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 from urllib.parse import unquote, urlencode, urlparse
 
@@ -140,6 +142,23 @@ IN_FRONT = ["--disable-renderer-backgrounding", "--disable-background-timer-thro
             "--disable-backgrounding-occluded-windows"]
 
 
+def ended(pids, seconds):
+    """Wait until none of these processes, Chrome's and not ours, runs:
+    the ones that still do when `seconds` are over"""
+    end = time.monotonic() + seconds
+    while True:
+        left = []
+        for pid in pids:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                continue
+            left.append(pid)
+        if not left or time.monotonic() > end:
+            return left
+        time.sleep(0.02)
+
+
 def draw(chrome, out, now):
     """Every picture into `out`, in one headless Chrome over DevTools, and
     the files of the tree the pages loaded, as paths from its top. Chrome's
@@ -210,6 +229,9 @@ def draw(chrome, out, now):
                     lines.put(line)
             lines.put(None)
         threading.Thread(target=keep, daemon=True).start()
+        # Chrome's processes beside the browser, as it lists them itself: its
+        # network service keeps the profile's cache and state
+        others = []
         try:
             while True:
                 try:
@@ -222,7 +244,8 @@ def draw(chrome, out, now):
                     break
             where = line.split(b"ws://", 1)[1].decode().strip()
             host = where.split("/", 1)[0]
-            target = rs.DevTools("ws://" + where).call("Target.createTarget", url="about:blank")["targetId"]
+            whole = rs.DevTools("ws://" + where)
+            target = whole.call("Target.createTarget", url="about:blank")["targetId"]
             tab = Tab(f"ws://{host}/devtools/page/{target}")
             tab.call("Page.enable")
             tab.call("Page.setLifecycleEventsEnabled", enabled=True)
@@ -244,6 +267,8 @@ def draw(chrome, out, now):
                         raise RuntimeError(f"{name}: {e or type(e).__name__}") from e
                     (out / name).write_bytes(base64.b64decode(shot["data"]))
                     print(shown(out / name))
+                    others = [p["id"] for p in whole.call("SystemInfo.getProcessInfo")["processInfo"]
+                              if p["id"] != browser.pid]
             files = set()
             for url in tab.loaded:
                 u = urlparse(url)
@@ -261,6 +286,12 @@ def draw(chrome, out, now):
             except subprocess.TimeoutExpired:
                 browser.kill()
                 browser.wait()
+            # The browser does not wait for its network service, which still
+            # writes into the profile as it ends: the folder is removed once
+            # they are all gone, not while one writes there
+            left = ended(others, 30)
+            if left:
+                raise RuntimeError(f"Chrome's processes {left} still run 30 s after it ended")
 
 
 def glyphs(*names):
