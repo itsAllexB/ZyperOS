@@ -17,9 +17,12 @@ on:
 
 permissions: {}
 
+# A new push to a pull request stops its older run. On main every run ends:
+# a run stopped part way reports its languages as failed, and the Security
+# tab then shows a code scanning configuration error until the next one.
 concurrency:
   group: codeql-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:

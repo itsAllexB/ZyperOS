@@ -30,7 +30,12 @@ if (root && data.length) {
     root.querySelector('.hero-name b').textContent = d.title;
     root.querySelector('.hero-name span').textContent = d.line;
     root.querySelector('.hero-test')?.remove();
-    if (d.test) root.querySelector('.hero-name').insertAdjacentHTML('beforeend', `<span class="hero-test">${t('In testing')}</span>`);
+    if (d.test) {
+      const tag = document.createElement('span');
+      tag.className = 'hero-test';
+      tag.textContent = t('In testing');
+      root.querySelector('.hero-name').append(tag);
+    }
     root.querySelector('.hero-count').textContent = `${at + 1} / ${order.length}`;
   }
   let settle = 0;

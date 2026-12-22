@@ -8,9 +8,12 @@
 //   /board/readme-community.png, /board/readme-community-dark.png
 //     (1280 x 230): card images written, people on Discord, GitHub stars
 //     and contributors
+//   /board/readme-community-<cards|discord|stars|contributors>(-dark).png
+//     (305 x 230): one of those tiles alone, so each is its own link
 //
-// The community's numbers come from the README's Downloads badge, Discord
-// and GitHub. The timer asks for them once an hour (refreshCommunity) and
+// The community's numbers come from GitHub (the cards written, counted from
+// its releases, and the stars and contributors) and Discord. The timer asks
+// for them once an hour (refreshCommunity) and
 // keeps them in settings, so a picture never waits on another service; a
 // number not known yet is a dash. Each PNG is kept in storage (MEDIA,
 // readme/*.png) with a hash of what it shows and drawn again only when that
@@ -26,7 +29,7 @@ import { glyphPath } from "./pages/pixel.js";
 import { KIND } from "./pages/parts.js";
 import { VOTES, getSetting, putSetting } from "./db.js";
 import { memberCount } from "./discord.js";
-import { repoCounts } from "./github.js";
+import { repoCounts, cardImageDownloads } from "./github.js";
 
 // The pictures' design: a new one draws every kept picture again
 const DESIGN = 1;
@@ -172,7 +175,7 @@ const TOP = 175, BOTTOM = 625, GAP = 12;
 const TITLE = 21, LINE = 26, META = 15;
 const tileH = (lines, min = 0) => Math.max(min, 50 + 24 * lines);
 const VOTE_TILE = 76;
-// The head of the Board's vote arrow (res/pixel/glyphs/up.txt): its top four rows
+// The head of the Board's vote arrow (design/pixel/glyphs/up.txt): its top four rows
 const UP = glyphPath("up").d.split(/(?=M)/).filter(p => Number(p.match(/^M\d+ (\d+)/)[1]) < 4).join("");
 
 function stepLine(r) {
@@ -264,17 +267,14 @@ export async function communityNumbers(db) {
   try { const v = JSON.parse(await getSetting(db, "community")); return v && typeof v === "object" ? v : {}; } catch { return {}; }
 }
 
-// The README's Downloads badge, which the site's workflow writes
-// (.github/workflows/pages.yml): the card images written, as "3.5k"
+// The card images written (src/github.js counts them from GitHub's releases
+// on this same timer), as "3.5k". They were read from a file a GitHub Actions
+// schedule wrote each hour, which GitHub ran about 2.5 times a day
+// (2026-12-01 to 12-21, gaps up to 26 h): it delays scheduled runs under load
+// and drops some.
 async function cardsWritten(env) {
-  const [owner, name] = (env.REPO || "tarikbc/ZyperOS").split("/");
-  try {
-    const r = await fetch(`https://${owner}.github.io/${name}/downloads.json`, { signal: AbortSignal.timeout(5000) });
-    if (!r.ok) return null;
-    const m = String((await r.json()).message || "").trim();
-    if (/^\d+$/.test(m)) return short(Number(m));
-    return /^\d+(\.\d)?k$/.test(m) ? m : null;
-  } catch { return null; }
+  const n = await cardImageDownloads(env);
+  return n === null ? null : short(n);
 }
 
 // Once an hour, on the Board's timer (at: the tick's time). A number that
@@ -302,12 +302,16 @@ function tileArt(thing, x) {
   const a = COMMUNITY_ART[thing];
   return `<image x="${x + ART_X + Math.round((ART_W - a.w) / 2)}" y="${Math.round((CH - a.h) / 2)}" width="${a.w}" height="${a.h}" image-rendering="optimizeSpeed" href="${a.href}"/>`;
 }
-export function communitySvg(n, theme = "light") {
+// One tile alone (only: a key of COMMUNITY_TILES) is the README's own picture
+// for that card, so each card is its own link there
+export const COMMUNITY_TILES = ["cards", "discord", "stars", "contributors"];
+export function communitySvg(n, theme = "light", only = null) {
   const c = THEMES[theme] || THEMES.light;
-  const tiles = [[typeof n.cards === "string" ? n.cards : short(n.cards), "Cards written", "sd"],
+  const all = [[typeof n.cards === "string" ? n.cards : short(n.cards), "Cards written", "sd"],
     [short(n.discord), "On Discord", "discord"], [short(n.stars), "GitHub stars", "star"],
     [short(n.contributors), "Contributors", "paw"]];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CW}" height="${CH}" viewBox="0 0 ${CW} ${CH}">
+  const tiles = only ? [all[COMMUNITY_TILES.indexOf(only)]] : all, w = only ? TILE : CW;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${CH}" viewBox="0 0 ${w} ${CH}">
 <g font-family="Lexend">
 ${tiles.map(([value, label, thing], i) => {
     const x = i * (TILE + TGAP), [, main, k] = String(value || "–").match(/^(.*?)(k?)$/);
@@ -332,6 +336,7 @@ export async function communityJson(env) {
     200, { "cache-control": "public, max-age=3600" });
 }
 
-export async function communityImage(env, ctx, theme) {
-  return picture(env, ctx, `community-${theme}`, communitySvg(await communityNumbers(env.DB), theme));
+export async function communityImage(env, ctx, theme, only = null) {
+  return picture(env, ctx, only ? `community-${only}-${theme}` : `community-${theme}`,
+    communitySvg(await communityNumbers(env.DB), theme, only));
 }

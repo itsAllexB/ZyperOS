@@ -4,14 +4,16 @@
 // small first, but the server checks them all the same).
 import { award } from "./bones.js";
 import { answered } from "./asks.js";
-import { cleanJpeg, cleanPng, cleanWebp, archiveProblem } from "./scrub.js";
+import { cleanJpeg, cleanPng, cleanWebp, archiveProblem, deviceTreeProblem } from "./scrub.js";
 import { html, redirect, done } from "./http.js";
 import { now, requestById, addEvent } from "./db.js";
 import { notify } from "./notify.js";
-import { currentPerson, randomToken } from "./auth/session.js";
+import { currentPerson, randomToken, sha256 } from "./auth/session.js";
+import { withContext } from "./ctx.js";
 import { canSee } from "./requests.js";
 import { page, notFound } from "./pages/layout.js";
 import { px } from "./pages/pixel.js";
+import { tr, en, fw } from "./i18n.js";
 
 const MAX = 5 * 1024 * 1024, PER = 3;
 const LOG_MAX = 10 * 1024 * 1024, LOGS = 10, LOG_SLOT = 100;
@@ -73,12 +75,12 @@ export function readMp4(src) {
 }
 export const scrubMp4 = src => { const r = readMp4(src); return r ? r.bytes : null; };
 export async function checkVideo(f) {
-  if (!f || typeof f === "string" || !f.size) return { error: "Pick a video first." };
-  if (f.size > VIDEO_MAX) return { error: "Videos can be 25 MB at most." };
-  if (!(await isVideo(f))) return { error: "Videos can be MP4 or MOV." };
+  if (!f || typeof f === "string" || !f.size) return { error: tr("Pick a video first.") };
+  if (f.size > VIDEO_MAX) return { error: tr("Videos can be 25 MB at most.") };
+  if (!(await isVideo(f))) return { error: tr("Videos can be MP4 or MOV.") };
   const r = readMp4(new Uint8Array(await f.arrayBuffer()));
-  if (!r) return { error: "That video could not be read. Try another one." };
-  if (!r.tracks.every(k => k === "vide" || k === "soun")) return { error: "This video has a data track the Board cannot check. Add it from the Board's page in a current browser: it makes the video smaller and leaves that track out." };
+  if (!r) return { error: tr("That video could not be read. Try another one.") };
+  if (!r.tracks.every(k => k === "vide" || k === "soun")) return { error: tr("This video has a data track the Board cannot check. Add it from the Board's page in a current browser: it makes the video smaller and leaves that track out.") };
   return { bytes: r.bytes, type: "video/mp4", ext: "mp4" };
 }
 // A video on the page: its first frame until it plays
@@ -86,12 +88,12 @@ export const videoTag = (key, label) => html`<video controls preload="metadata" 
 
 // One picture a person sent: its kind by its first bytes, its metadata gone
 export async function checkPicture(f) {
-  if (!f || typeof f === "string" || !f.size) return { error: "Pick a picture first." };
-  if (f.size > MAX) return { error: "Pictures can be 5 MB at most." };
+  if (!f || typeof f === "string" || !f.size) return { error: tr("Pick a picture first.") };
+  if (f.size > MAX) return { error: tr("Pictures can be 5 MB at most.") };
   const k = kindOf(new Uint8Array(await f.slice(0, 16).arrayBuffer()));
-  if (!k) return { error: "Pictures can be JPEG, PNG or WebP." };
+  if (!k) return { error: tr("Pictures can be JPEG, PNG or WebP.") };
   const bytes = CLEAN[k[1]](new Uint8Array(await f.arrayBuffer()));
-  return bytes ? { bytes, type: k[0], ext: k[1] } : { error: "That picture could not be read. Try another one." };
+  return bytes ? { bytes, type: k[0], ext: k[1] } : { error: tr("That picture could not be read. Try another one.") };
 }
 // A comment's pictures, checked first (checkPicture), kept under the request
 export async function storeCommentPictures(env, p, requestId, commentId, pics) {
@@ -114,19 +116,19 @@ export async function upload(req, env, id) {
   const p = await currentPerson(req, env);
   if (!p) return redirect("/board/signin?return=" + encodeURIComponent(`/board/${id}`));
   const r = await requestById(env.DB, id, p.id);
-  if (!r || r.person_id !== p.id || p.blocked || ["closed", "merged", "hidden", "draft"].includes(r.status)) return page({ title: "Pictures", status: 403, body: html`<h1>Only the person who posted it can add pictures</h1><p><a href="${`/board/${id}`}">Back</a></p>` });
-  const no = msg => page({ title: "Pictures", status: 400, body: html`<h1>${msg}</h1><p><a href="${`/board/${id}`}">Back to the request</a></p>` });
+  if (!r || r.person_id !== p.id || p.blocked || ["closed", "merged", "hidden", "draft"].includes(r.status)) return page({ title: tr("Pictures"), status: 403, body: html`<h1>${tr("Only the person who posted it can add pictures")}</h1><p><a href="${`/board/${id}`}">${tr("Back")}</a></p>` });
+  const no = msg => page({ title: tr("Pictures"), status: 400, body: html`<h1>${msg}</h1><p><a href="${`/board/${id}`}">${tr("Back to the request")}</a></p>` });
   let f;
-  try { f = (await req.formData()).get("file"); } catch { return no("That file did not arrive. Try again."); }
-  if (!f || typeof f === "string") return no("Pick a picture first.");
+  try { f = (await req.formData()).get("file"); } catch { return no(tr("That file did not arrive. Try again.")); }
+  if (!f || typeof f === "string") return no(tr("Pick a picture first."));
   if (f.size && await isVideo(f)) return uploadVideo(env, p, id, f, no);
-  if (f.size > MAX) return no("Pictures can be 5 MB at most.");
+  if (f.size > MAX) return no(tr("Pictures can be 5 MB at most."));
   const k = kindOf(new Uint8Array(await f.slice(0, 16).arrayBuffer()));
-  if (!k) return no("Pictures can be JPEG, PNG or WebP.");
-  if (await dayFull(env, p, f.size)) return page({ title: "Pictures", status: 429, body: html`<h1>That is a day's uploads</h1><p class="sub">You can add more tomorrow.</p><p><a href="${`/board/${id}`}">Back to the request</a></p>` });
+  if (!k) return no(tr("Pictures can be JPEG, PNG or WebP."));
+  if (await dayFull(env, p, f.size)) return page({ title: tr("Pictures"), status: 429, body: html`<h1>${tr("That is a day's uploads")}</h1><p class="sub">${tr("You can add more tomorrow.")}</p><p><a href="${`/board/${id}`}">${tr("Back to the request")}</a></p>` });
   // What the phone hid in it (the place, the phone, the time) goes before it is kept
   const bytes = CLEAN[k[1]](new Uint8Array(await f.arrayBuffer()));
-  if (!bytes) return no("That picture could not be read. Try another one.");
+  if (!bytes) return no(tr("That picture could not be read. Try another one."));
   const key = `r/${id}/${randomToken(12)}.${k[1]}`;
   // Take one of the 3 places in one statement, so uploads at once cannot pass the limit
   let took;
@@ -135,9 +137,9 @@ export async function upload(req, env, id) {
       SELECT ?, ?, ?, ?, ?, (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'picture'), ? WHERE (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'picture') < ?${DAY_SQL}`)
       .bind(key, id, p.id, k[0], bytes.length, id, now(), id, PER, ...dayBinds(p, bytes.length)).run();
   } catch { took = { meta: { changes: 0 } }; }
-  if (!took.meta.changes) return await dayFull(env, p, bytes.length) ? page({ title: "Pictures", status: 429, body: html`<h1>That is a day's uploads</h1><p class="sub">You can add more tomorrow.</p><p><a href="${`/board/${id}`}">Back to the request</a></p>` }) : no("A request can have 3 pictures.");
+  if (!took.meta.changes) return await dayFull(env, p, bytes.length) ? page({ title: tr("Pictures"), status: 429, body: html`<h1>${tr("That is a day's uploads")}</h1><p class="sub">${tr("You can add more tomorrow.")}</p><p><a href="${`/board/${id}`}">${tr("Back to the request")}</a></p>` }) : no(tr("A request can have 3 pictures."));
   try { await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: k[0] } }); }
-  catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no("That picture did not save. Try again."); }
+  catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no(tr("That picture did not save. Try again.")); }
   return done(`/board/${id}`, "picture");
 }
 
@@ -145,7 +147,7 @@ export async function upload(req, env, id) {
 async function uploadVideo(env, p, id, f, no) {
   const v = await checkVideo(f);
   if (v.error) return no(v.error);
-  const full = () => page({ title: "Videos", status: 429, body: html`<h1>That is a day's uploads</h1><p class="sub">You can add more tomorrow.</p><p><a href="${`/board/${id}`}">Back to the request</a></p>` });
+  const full = () => page({ title: tr("Videos"), status: 429, body: html`<h1>${tr("That is a day's uploads")}</h1><p class="sub">${tr("You can add more tomorrow.")}</p><p><a href="${`/board/${id}`}">${tr("Back to the request")}</a></p>` });
   if (await dayFull(env, p, v.bytes.length)) return full();
   const key = `r/${id}/${randomToken(12)}.mp4`;
   let took;
@@ -154,9 +156,9 @@ async function uploadVideo(env, p, id, f, no) {
       SELECT ?, ?, ?, ?, ?, ?, 'video', ? WHERE NOT EXISTS (SELECT 1 FROM media WHERE request_id = ? AND kind = 'video')${DAY_SQL}`)
       .bind(key, id, p.id, v.type, v.bytes.length, VIDEO_SLOT, now(), id, ...dayBinds(p, v.bytes.length)).run();
   } catch { took = { meta: { changes: 0 } }; }
-  if (!took.meta.changes) return await dayFull(env, p, v.bytes.length) ? full() : no("A request can have 1 video.");
+  if (!took.meta.changes) return await dayFull(env, p, v.bytes.length) ? full() : no(tr("A request can have 1 video."));
   try { await env.MEDIA.put(key, v.bytes, { httpMetadata: { contentType: v.type } }); }
-  catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no("That video did not save. Try again."); }
+  catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no(tr("That video did not save. Try again.")); }
   return done(`/board/${id}`, "video");
 }
 
@@ -187,7 +189,7 @@ export async function serve(req, env, key) {
   if (!m) return notFound();
   // A comment's picture goes with its comment: hidden, or its author blocked, it is gone
   if (m.comment_id && !(await env.DB.prepare("SELECT 1 FROM comments c JOIN people pe ON pe.id = c.person_id WHERE c.id = ? AND c.hidden = 0 AND pe.blocked = 0").bind(m.comment_id).first())) return notFound();
-  const p = await currentPerson(req, env);
+  const p = await currentPerson(req, env) || (m.kind === "log" ? await linkPerson(req, env, key) : null);
   const r = await requestById(env.DB, m.request_id);
   if (!canSee(r, p)) return notFound();
   if (m.kind === "log") {
@@ -195,7 +197,7 @@ export async function serve(req, env, key) {
     const at = r && ["merged", "new"].includes(r.status) && r.merged_into ? r.merged_into : m.request_id;
     if (!p || !(p.id === m.person_id || await readsLogs(env, at, p))) {
       const why = await logsWhyNot(env, at, p);
-      return why ? page({ title: "Logs", status: 403, person: p, body: html`<h1>Not yet</h1><p class="sub">${why}</p><p><a href="${`/board/${at}#logs`}">Back to the request</a></p>` }) : notFound();
+      return why ? page({ title: tr("Logs"), status: 403, person: p, body: html`<h1>${tr("Not yet")}</h1><p class="sub">${why}</p><p><a href="${`/board/${at}#logs`}">${tr("Back to the request")}</a></p>` }) : notFound();
     }
     const o = await env.MEDIA.get(key);
     if (!o) return notFound();
@@ -214,6 +216,30 @@ export async function serve(req, env, key) {
   return new Response(o.body, { headers });
 }
 
+// A coding tool's links to an item's logs (log_links in src/mcp/tools.js):
+// each opens one file for the person who asked, with no website sign-in, for
+// LINK_MS. Only the token's hash is kept.
+export const LINK_MS = 10 * 60 * 1000;
+export async function logLinks(env, p, rows) {
+  const until = now() + LINK_MS;
+  await env.DB.prepare("DELETE FROM log_links WHERE expires_at <= ?").bind(now()).run();
+  const out = [];
+  for (const m of rows) {
+    const t = randomToken();
+    await env.DB.prepare("INSERT INTO log_links (token_hash, key, person_id, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256(t), m.key, p.id, until).run();
+    out.push({ name: m.name, size: m.size, added: new Date(m.created_at).toISOString(), url: `${env.ORIGIN}/board/media/${m.key}?t=${t}` });
+  }
+  return { logs: out, expires_at: new Date(until).toISOString() };
+}
+// The person a link was made for, while it lasts and only for its own file;
+// serve() then checks their rights as it does for a signed-in person
+async function linkPerson(req, env, key) {
+  const t = new URL(req.url).searchParams.get("t");
+  if (!t || t.length > 100) return null;
+  const l = await env.DB.prepare("SELECT person_id FROM log_links WHERE token_hash = ? AND key = ? AND expires_at > ?").bind(await sha256(t), key, now()).first();
+  return l ? withContext({ actAs: l.person_id }, () => currentPerson(new Request(env.ORIGIN + "/board"), env)) : null;
+}
+
 // Its own, and those of reports merged into it (they show here, "from #N")
 const WITH_MERGED = "(m.request_id = ?1 OR m.request_id IN (SELECT id FROM requests WHERE merged_into = ?1 AND status = 'merged'))";
 // Logs are private (only the item's log readers): a post waiting to join shows its logs there at once
@@ -224,15 +250,17 @@ export async function mediaBlock(env, r, p) {
   const own = n => rows.filter(x => x.kind === n && x.request_id === r.id).length;
   const mine = p && r.person_id === p.id && (own("picture") < PER || !own("video")) && !["closed", "merged", "hidden"].includes(r.status);
   if (!rows.length && !mine) return "";
-  return html`${pics.length ? html`<div class="pics">${pics.map(x => html`<a href="${"/board/media/" + x.key}"><img src="${"/board/media/" + x.key}" alt="${x.request_id === r.id ? "A picture from the reporter" : `A picture from #${x.request_id}`}" title="${x.request_id === r.id ? "" : `from #${x.request_id}`}" loading="lazy"></a>`)}</div>` : ""}
-${vids.length ? html`<div class="vids">${vids.map(x => videoTag(x.key, x.request_id === r.id ? "A video from the reporter" : `A video from #${x.request_id}`))}</div>` : ""}
-${mine ? html`<form method="post" action="${`/board/${r.id}/media`}" enctype="multipart/form-data" class="row2" data-media><label class="filebtn" for="pic">Add a picture or a video</label><input id="pic" class="sr" type="file" name="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" required><span class="small" data-vstate>Up to 3 pictures and 1 video</span><button type="button" class="btn quiet small" data-vcancel hidden>Cancel</button><button class="btn">Upload</button></form>` : ""}`;
+  return html`${pics.length ? html`<div class="pics">${pics.map(x => html`<a href="${"/board/media/" + x.key}"><img src="${"/board/media/" + x.key}" alt="${x.request_id === r.id ? tr("A picture from the reporter") : tr("A picture from #{id}", { id: x.request_id })}" title="${x.request_id === r.id ? "" : tr("from #{id}", { id: x.request_id })}" loading="lazy"></a>`)}</div>` : ""}
+${vids.length ? html`<div class="vids">${vids.map(x => videoTag(x.key, x.request_id === r.id ? tr("A video from the reporter") : tr("A video from #{id}", { id: x.request_id })))}</div>` : ""}
+${mine ? html`<form method="post" action="${`/board/${r.id}/media`}" enctype="multipart/form-data" class="row2" data-media><label class="filebtn" for="pic">${tr("Add a picture or a video")}</label><input id="pic" class="sr" type="file" name="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" required><span class="small" data-vstate>${tr("Up to 3 pictures and 1 video")}</span><button type="button" class="btn quiet small" data-vcancel hidden>${tr("Cancel")}</button><button class="btn">${tr("Upload")}</button></form>` : ""}`;
 }
 
 // ---- Logs -----------------------------------------------------------------
-// A bug's logs: File Transfer's Download logs file (.tar.gz), a .zip, or a
-// text log such as zyperos-setup.txt. Added any time by the people the bug
-// affects; seen only by them and developers, and always as a download.
+// A bug's logs: File Transfer's Download logs file (.tar.gz), a .zip, a text
+// log such as zyperos-setup.txt, or the board's device tree (.dtb, .dtbo) a
+// developer asked for. Added any time by the people the bug affects; seen only
+// by them and developers, and always as a download.
+const DTB = /\.dtbo?$/i;
 function logKind(b, name) {
   if (b[0] === 0x1f && b[1] === 0x8b) return true;
   if (b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04) return true;
@@ -252,8 +280,8 @@ export async function logsWhyNot(env, requestId, p) {
   if (!p || p.blocked || p.roles.has("maint")) return "";
   const c = await env.DB.prepare("SELECT c.approved FROM claim_people cp JOIN claims c ON c.request_id = cp.request_id WHERE cp.request_id = ? AND cp.person_id = ?").bind(requestId, p.id).first();
   if (!c) return "";
-  if (!c.approved) return "The logs open once a maintainer approves your claim.";
-  if (!logsOpenTo(p)) { const d = githubDays(p); return `Logs open for developers whose GitHub account is ${LOG_DAYS} days old, or once a maintainer lets you in. Yours is ${d} ${d === 1 ? "day" : "days"} old.`; }
+  if (!c.approved) return tr("The logs open once a maintainer approves your claim.");
+  if (!logsOpenTo(p)) { const d = githubDays(p); return tr("Logs open for developers whose GitHub account is {days} days old, or once a maintainer lets you in. Yours is {n} days old.", { days: LOG_DAYS, n: d }); }
   return "";
 }
 export async function readsLogs(env, requestId, p) {
@@ -280,18 +308,20 @@ export async function addLog(req, env, ctx, id) {
   const p = await currentPerson(req, env);
   if (!p) return redirect("/board/signin?return=" + encodeURIComponent(`/board/${id}`));
   const r = await requestById(env.DB, id, p.id);
-  const no = (status, msg) => page({ title: "Logs", status, body: html`<h1>${msg}</h1><p><a href="${`/board/${id}#logs`}">Back to the request</a></p>` });
-  if (!r || ["closed", "merged", "hidden", "draft"].includes(r.status)) return no(403, "This request takes no logs now.");
-  if (!(await affected(env, r, p))) return no(403, "Vote for it or follow it first: then you can add your logs.");
+  const no = (status, msg) => page({ title: tr("Logs"), status, body: html`<h1>${msg}</h1><p><a href="${`/board/${id}#logs`}">${tr("Back to the request")}</a></p>` });
+  if (!r || ["closed", "merged", "hidden", "draft"].includes(r.status)) return no(403, tr("This request takes no logs now."));
+  if (!(await affected(env, r, p))) return no(403, tr("Vote for it or follow it first: then you can add your logs."));
   let f;
-  try { f = (await req.formData()).get("file"); } catch { return no(400, "That file did not arrive. Try again."); }
-  if (!f || typeof f === "string") return no(400, "Pick your log file first.");
-  if (f.size > LOG_MAX) return no(400, "A log file can be 10 MB at most.");
-  if (await dayFull(env, p, f.size)) return no(429, "That is a day's uploads. You can add more tomorrow.");
+  try { f = (await req.formData()).get("file"); } catch { return no(400, tr("That file did not arrive. Try again.")); }
+  if (!f || typeof f === "string") return no(400, tr("Pick your log file first."));
+  if (f.size > LOG_MAX) return no(400, tr("A log file can be 10 MB at most."));
+  if (await dayFull(env, p, f.size)) return no(429, tr("That is a day's uploads. You can add more tomorrow."));
   const bytes = new Uint8Array(await f.arrayBuffer());
   const name = cleanName(f.name);
-  if (!logKind(bytes, name)) return no(400, "Logs can be File Transfer's Download logs file (.tar.gz), a .zip, or a .txt or .log file.");
-  const bad = await archiveProblem(bytes, name);
+  // A name that says device tree must be one; any other is a log by its first bytes
+  const bad = DTB.test(name) ? deviceTreeProblem(bytes)
+    : !logKind(bytes, name) ? tr("Logs can be File Transfer's Download logs file (.tar.gz), a .zip, a .txt or .log file, or a device tree (.dtb, .dtbo).")
+    : await archiveProblem(bytes, name);
   if (bad) return no(400, bad);
   const key = `l/${id}/${randomToken(12)}-${name}`;
   let took;
@@ -300,23 +330,27 @@ export async function addLog(req, env, ctx, id) {
       SELECT ?, ?, ?, 'application/octet-stream', ?, ? + (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log'), 'log', ?, ?
       WHERE (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log') < ?${DAY_SQL}`).bind(key, id, p.id, bytes.length, LOG_SLOT, id, name, now(), id, LOGS, ...dayBinds(p, bytes.length)).run();
   } catch { took = { meta: { changes: 0 } }; }
-  if (!took.meta.changes) return await dayFull(env, p, bytes.length) ? no(429, "That is a day's uploads. You can add more tomorrow.") : no(400, "A request can have 10 log files. Ask a developer if more are needed.");
+  if (!took.meta.changes) return await dayFull(env, p, bytes.length) ? no(429, tr("That is a day's uploads. You can add more tomorrow.")) : no(400, tr("A request can have 10 log files. Ask a developer if more are needed."));
   try { await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: "application/octet-stream" } }); }
-  catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no(400, "That file did not save. Try again."); }
-  await notify(env, ctx, id, `${p.name} added logs to #${id}.`, { to: "claimers", actor: p.id });
+  catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no(400, tr("That file did not save. Try again.")); }
+  await notify(env, ctx, id, en("{name} added logs to #{id}.", { name: p.name, id }), { to: "claimers", actor: p.id });
   await answered(env, ctx, r, p);
   return done(`/board/${id}#logs`, "logs");
 }
 
 // Where each handheld keeps its logs on the card
-const LOG_DIR = { "GKD Pixel 2": "pixel2", "TrimUI Brick": "brick", "TrimUI Smart Pro": "smartpro", "R36S": "r36s" };
-const HOW = hh => html`<details class="how"><summary>How to get your logs</summary><ol>
-<li>On the handheld, open <b>MENU &gt; Wi-Fi File Transfer</b> (or <b>USB File Transfer</b> with the cable in).</li>
-<li>Open the address it shows in a browser on your computer or phone.</li>
-<li>Click <b>Download logs</b> (behind <b>⋯</b> on a phone). You get one <code>.tar.gz</code> file. Names of networks, headsets and accounts are hidden in it.</li>
-<li>Add that file here.</li></ol>
-<p class="small"><b>Screen black, or no Wi-Fi?</b> Turn the handheld off and put its card in a computer. Make a .zip of the folder ${LOG_DIR[hh] ? html`<code>${`.userdata/${LOG_DIR[hh]}/logs`}</code>` : html`<code>logs</code> in the card's <code>.userdata</code> folder`} and add it here.</p>
-<p class="small">If the handheld restarted by itself, write the code from <b>MENU &gt; About ZyperOS &gt; Last Restart</b> in a comment. If the first start stopped, add <code>zyperos-setup.txt</code> from the card's boot drive.</p></details>`;
+// Each handheld's folder on the card (.userdata/<it>/logs), for the item
+// page's steps and ZyperBot's asks
+export const LOG_DIR = { "GKD Pixel 2": "pixel2", "TrimUI Brick": "brick", "TrimUI Smart Pro": "smartpro", "R36S": "r36s" };
+const HOW = hh => html`<details class="how"><summary>${tr("How to get your logs")}</summary><ol>
+<li>${tr("On the handheld, open {path} (or {usb} with the cable in).", { path: html`<b>MENU &gt; ${fw("sysmenu.xfer_wifi")}</b>`, usb: html`<b>${fw("sysmenu.xfer_cable")}</b>` })}</li>
+<li>${tr("Open the address it shows in a browser on your computer or phone.")}</li>
+<li>${tr("Click {dl} (behind {more} on a phone). You get one {file} file. Names of networks, headsets and accounts are hidden in it.", { dl: html`<b>${fw("web.help.download")}</b>`, more: html`<b>⋯</b>`, file: html`<code>.tar.gz</code>` })}</li>
+<li>${tr("Add that file here.")}</li></ol>
+<p class="small"><b>${tr("No Wi-Fi?")}</b> ${tr("{report} saves the logs on the card as {file}, in its top folder. Add that file here.", { report: html`<b>MENU &gt; ${fw("sysmenu.about")} &gt; ${fw("report.row")}</b>`, file: html`<code>zyperos-logs.tar.gz</code>` })}</p>
+<p class="small"><b>${tr("Screen black?")}</b> ${tr("Turn the handheld off and put its card in a computer. Make a .zip of the folder {folder} and add it here.", { folder: LOG_DIR[hh] ? html`<code>${`.userdata/${LOG_DIR[hh]}/logs`}</code>` : tr("{logs} in the card's {userdata} folder", { logs: html`<code>logs</code>`, userdata: html`<code>.userdata</code>` }) })}</p>
+<p class="small">${tr("If the handheld restarted by itself, write the code from {menu} in a comment. If the first start stopped, add {file} from the card's boot drive.", { menu: html`<b>MENU &gt; ${fw("sysmenu.about")} &gt; ${fw("lastboot.row")}</b>`, file: html`<code>zyperos-setup.txt</code>` })}</p>
+<p class="small"><b>${tr("A developer asked for your handheld's device tree?")}</b> ${tr("Add the {file} file from the boot drive of the card it came with, as it is, or in a .zip with your logs.", { file: html`<code>.dtb</code>` })}</p></details>`;
 
 // A maintainer's mark: these logs helped find the cause; their sender earns 10
 export async function logsHelped(req, env, ctx, id) {
@@ -345,13 +379,13 @@ export async function logsBlock(env, r, p) {
   const waiting = p && p.roles.has("maint") && rows.length ? (await env.DB.prepare(`SELECT pe.id, pe.name, pe.github_created_at FROM claim_people cp JOIN people pe ON pe.id = cp.person_id
     WHERE cp.request_id = ? AND pe.logs_ok = 0 AND (pe.github_created_at IS NULL OR pe.github_created_at > ?)`).bind(r.id, now() - LOG_DAYS * DAY).all()).results : [];
   const kb = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`;
-  const count = rows.length === 1 ? "1 log file" : `${rows.length} log files`;
-  return html`<section class="logs" id="logs" aria-label="Logs"><h2 class="sr">Logs</h2>
-${rows.length ? html`<p class="small">${count}. Only whoever added each one, the developers working on it and maintainers can open them.</p>
-<ul class="loglist">${rows.filter(sees).map(x => html`<li><a href="${"/board/media/" + x.key}" download>${x.name}</a> <span class="small">${kb(x.size)} · ${x.who}${x.request_id !== r.id ? ` · from #${x.request_id}` : ""}${readers[x.key] ? ` · Downloaded by ${readers[x.key].join(", ")}` : ""}</span>${p && p.roles.has("maint") && x.person_id !== p.id ? html` <form method="post" action="${`/board/${r.id}/logs/helped`}" class="inline"><input type="hidden" name="key" value="${x.key}"><button class="btn small quiet" title="Its sender earns 10 bones">They helped</button></form>` : ""}</li>`)}</ul>` : html`<p class="small">No logs yet.</p>`}
+  const count = tr("{n} log files", { n: rows.length });
+  return html`<section class="logs" id="logs" aria-label="${tr("Logs")}"><h2 class="sr">${tr("Logs")}</h2>
+${rows.length ? html`<p class="small">${count}. ${tr("Only whoever added each one, the developers working on it and maintainers can open them.")}</p>
+<ul class="loglist">${rows.filter(sees).map(x => html`<li><a href="${"/board/media/" + x.key}" download>${x.name}</a> <span class="small">${kb(x.size)} · ${x.who}${x.request_id !== r.id ? ` · ${tr("from #{id}", { id: x.request_id })}` : ""}${readers[x.key] ? ` · ${tr("Downloaded by {names}", { names: readers[x.key].join(", ") })}` : ""}</span>${p && p.roles.has("maint") && x.person_id !== p.id ? html` <form method="post" action="${`/board/${r.id}/logs/helped`}" class="inline"><input type="hidden" name="key" value="${x.key}"><button class="btn small quiet" title="${tr("Its sender earns 10 bones")}">${tr("They helped")}</button></form>` : ""}</li>`)}</ul>` : html`<p class="small">${tr("No logs yet.")}</p>`}
 ${why ? html`<div class="notice" role="status">${px("warn")}<div>${why}</div></div>` : ""}
-${waiting.map(w => html`<form method="post" action="${`/board/${r.id}/logs/allow`}" class="inline"><input type="hidden" name="person" value="${w.id}"><span class="small">${w.name}'s GitHub account is ${githubDays(w)} days old. </span><button class="btn small">Let ${w.name} read logs</button></form>`)}
-${!p && open && r.kind === "bug" ? html`<details class="addlogs"><summary>Add logs</summary>${HOW(r.handheld)}<a class="btn" href="${"/board/signin?return=" + encodeURIComponent(`/board/${r.id}#logs`)}">Sign in to add your logs</a></details>` : ""}
-${canAdd ? html`<details class="addlogs"><summary>Add logs</summary>${HOW(r.handheld)}<form method="post" action="${`/board/${r.id}/logs`}" enctype="multipart/form-data" class="row2"><label class="filebtn" for="logf">Add a log file</label><input id="logf" class="sr" type="file" name="file" accept=".gz,.tgz,.zip,.txt,.log,application/gzip,application/zip,text/plain" required><button class="btn">Upload</button></form></details>` : ""}
+${waiting.map(w => html`<form method="post" action="${`/board/${r.id}/logs/allow`}" class="inline"><input type="hidden" name="person" value="${w.id}"><span class="small">${tr("{name}'s GitHub account is {n} days old.", { name: w.name, n: githubDays(w) })} </span><button class="btn small">${tr("Let {name} read logs", { name: w.name })}</button></form>`)}
+${!p && open && r.kind === "bug" ? html`<details class="addlogs"><summary>${tr("Add logs")}</summary>${HOW(r.handheld)}<a class="btn" href="${"/board/signin?return=" + encodeURIComponent(`/board/${r.id}#logs`)}">${tr("Sign in to add your logs")}</a></details>` : ""}
+${canAdd ? html`<details class="addlogs"><summary>${tr("Add logs")}</summary>${HOW(r.handheld)}<form method="post" action="${`/board/${r.id}/logs`}" enctype="multipart/form-data" class="row2"><label class="filebtn" for="logf">${tr("Add a log or .dtb file")}</label><input id="logf" class="sr" type="file" name="file" accept=".gz,.tgz,.zip,.txt,.log,.dtb,.dtbo,application/gzip,application/zip,text/plain" required><button class="btn">${tr("Upload")}</button></form></details>` : ""}
 </section>`;
 }

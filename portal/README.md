@@ -2,9 +2,12 @@
 
 Bugs and ideas for ZyperOS, at https://zyperos.com/board. Anyone reads it.
 People sign in with Discord, Google or Apple (no password) to post, vote,
-comment and follow; developers sign in with GitHub to claim work. Email
-sign-in links and email updates are there too, but off until `SEND_EMAIL`
-is "on" (Cloudflare's free plan emails only verified addresses). A new
+comment and follow; developers sign in with GitHub to claim work. Someone
+with no Discord, or whose Discord refuses the message, hears of updates by
+email, through Resend (`RESEND_KEY`).
+Updates wait 10 minutes to be joined and a person gets one email in 6 hours at
+most. Signing in by email goes the same way, at most 40 links a day; with no
+`RESEND_KEY` both need `SEND_EMAIL` "on" (Cloudflare's Email Service). A new
 request shows as New until a maintainer (anyone with write access to this
 repository) accepts it. A PR that says `Fixes zyperos.com/board/12` (or
 `Part of ...`) links to it; the merge and the release that has it move it to
@@ -14,7 +17,7 @@ hears so, by email or as a Discord message from Zyper.
 One Cloudflare Worker (`src/index.js`) draws every page on the server, with
 one D1 database (`migrations/`), pictures in R2, and email through
 Cloudflare's Email Service. Its look is the site's: `public/board/board.css`
-carries the tokens `make design` writes (`tools/designdef.py`), and
+carries the tokens `make design` writes (`design/tools/designdef.py`), and
 `tools/gen-header.mjs` copies the site's header and list of handhelds in.
 
 ## Tests
@@ -40,7 +43,11 @@ npx wrangler dev -c wrangler.dev.toml --var ORIGIN:http://127.0.0.1:8787
    then put each `database_id` in its toml; `npx wrangler r2 bucket create
    board-media-dev` (and `board-media`).
 2. **Email:** in Cloudflare, Email Service on the zyperos.com zone, with the
-   sender `board@zyperos.com` allowed for the `EMAIL` binding.
+   sender `board@zyperos.com` allowed for the `EMAIL` binding. For the
+   updates' emails on Cloudflare's free plan, a Resend account with
+   zyperos.com as a domain: its API key (sending access, that domain only)
+   goes in `RESEND_KEY`. Its free plan sends 100 emails a day; one over that
+   is not sent, and its update stays on the bell.
 3. **Turnstile:** a widget for `zyperos.com` (and the try-out host); its site
    key goes in `TURNSTILE_SITE_KEY`, its secret in `TURNSTILE_SECRET`.
 4. **Discord sign-in:** Zyper's application, OAuth2: add the redirect
@@ -92,6 +99,107 @@ npx wrangler secret put TURNSTILE_SECRET
 npx wrangler secret put IMPORT_TOKEN
 ```
 
+## ZyperBot, the first review of each new post
+
+ZyperBot (`src/zyperbot.js`) reads each New post before it reaches To review,
+and picks one step with Claude (the Anthropic API). It looks for the post's
+goal on the Board first, not its words: it reads the Board's index (the id,
+status and title of every item on the Board and of the ideas closed as not
+planned) beside the 20 items nearest by meaning (with their match, no lower
+limit) and the 10 that share the most words, never ordered by votes. It
+follows the maintainers' standing decisions in `src/zyperbot-decisions.js`, one line each
+with the item that holds it; edit that list when a decision changes. It is
+the Board's own, with its own account, and works for every maintainer alike.
+
+A maintainer's own post is Accepted at once and never in To review. ZyperBot
+reads it once in its first day, only for the same thing already on the Board:
+it merges the post when it is sure (Undo puts it back on the board), and asks
+in the staff channel when it is not. A post for a new handheld game console
+is accepted, one item a model, so people can vote.
+
+From a new post to To review:
+
+1. The post is translated (as before) and waits for ZyperBot. It is not in
+   To review (a line there says how many wait, with a link to show them),
+   the MCP's inbox (`with_zyperbot`), the header's count or #mod-log's notice.
+2. The 15-minute timer sends the waiting posts as one Message Batch (half
+   price) when `ZYPERBOT_BATCH_SIZE` wait or the oldest has waited
+   `ZYPERBOT_BATCH_WAIT` minutes. The rules, the decisions and the index are
+   one cached prefix the batch's posts share. A later tick reads the results.
+3. Then ZyperBot takes its step when it is sure of it: its answer says how
+   sure (high, medium or low), and only a step at `ZYPERBOT_CONFIDENCE`
+   (high) or above runs. Any other is **Needs your call**, with its step
+   and why on the card.
+   - **Accept, merge, or close** (with a comment): ZyperBot takes the step
+     itself, at once, in its own name, and the reporter hears it as from a
+     maintainer. The points an accept or a merge gives are held until its
+     Undo window ends (7 days), then count; a bug's toy comes then too. It closes only as a game's own bug, not enough to go on, or
+     already done; a close comment with a link, an address or an email is a
+     maintainer's call instead. To review lists what ZyperBot did in the last 7
+     days, each with its one line why and an **Undo**: the post goes back to
+     New and to To review (an accept's points taken back, a merge's votes
+     given back, a close's comment hidden).
+   - **Needs your call:** no step; the post reaches To review with
+     ZyperBot's line and the items to look at. A post that may not fit
+     ZyperOS, or that a standing decision says no to, is always this:
+     ZyperBot never closes a post as not planned. Zyper says so in the staff
+     channel (`DISCORD_REVIEW_ID`), once, with ZyperBot's line. That is the
+     one thing the maintainers hear on Discord: replies, logs, claims and
+     posts open for a while stay on the bell, with no message and no email.
+   - **More context needed:** ZyperBot asks the reporter itself, at once, in
+     its own name, with a short note (left out when it carries a link, an
+     address or an email). The post waits on the reporter (To review lists
+     it apart, as does the MCP's `waiting_on_reporter`). Their answer sends
+     it back to ZyperBot once, with what they wrote; no answer in 7 days and
+     it reaches To review, saying so. Nobody else can take the name ZyperBot.
+4. A batch not ended after `ZYPERBOT_BATCH_LIMIT` minutes is cancelled. A
+   post its batch did not answer, or that Claude declined in it (a batch
+   takes no fallback model), is read alone, two a tick, with the fallback.
+
+A post is never held back: with ZyperBot off (no key, the key or the model
+refused, the day's reviews spent) or after `ZYPERBOT_WAIT_MAX` minutes of
+waiting, it reaches To review as before, and ZyperBot still reads it when it
+can. One review a post, and one more after its reporter's answer: an edit
+does not review it again; Review again on To review does (and drops its
+drafts). It sends only the post's title, text and fields, the reporter's own
+comments after its ask, and the Board's index and nearest items: never logs,
+pictures, videos or who posted (only that a maintainer did, when so).
+
+Use a key for the Board alone, in a Claude Console workspace of its own with
+a monthly spend limit, so a key that leaks costs no more than that limit and
+is revoked without touching anything else. The key lives only in the Worker's
+secrets: it is never in this repository, never logged, and never in what
+Claude reads, so no post can make ZyperBot repeat it. What one review may
+cost is held by the post's own limits (title and text length) and by 4,000
+output tokens; what a day may cost, by `ZYPERBOT_DAILY`.
+
+Without the key it is off, and every post reaches To review as before. When
+the API refuses the key or the model, To review says so, and it tries again
+each tick.
+`wrangler.toml` sets:
+
+- `ZYPERBOT_CONFIDENCE`: how sure ZyperBot must be to take a step itself
+  (`high`; `medium` lets more through); below it, the post is a maintainer's.
+- `ZYPERBOT_DAILY`: reviews and failed tries in 24 hours at most (40; `"0"`
+  turns it off); a post stops being tried after 3 calls with no answer.
+- `ZYPERBOT_BATCH_SIZE` (5) and `ZYPERBOT_BATCH_WAIT` (120 minutes): when a
+  batch goes. At about 20 posts a day, about 4 batches, and a post reaches To
+  review about 2 hours 15 minutes after it came in, at most.
+- `ZYPERBOT_BATCH_LIMIT` (180 minutes): a batch not ended by then is
+  cancelled. `ZYPERBOT_WAIT_MAX` (360 minutes): the longest a post waits.
+- `ZYPERBOT_MODEL`: `claude-opus-5-5`, with the API's default fallback model
+  when it declines. `ZYPERBOT_EFFORT`: `low` (or medium, high): on 53 of my
+  own decisions it took the same step as medium on 47, agreed with me on 4
+  more, and cost a third less.
+
+Each review keeps its model, its tokens (input, cache read, cache write,
+output) and its cost (`bot_reviews`). The MCP's `similar` tool is the same
+search, for a review by hand. What the last week cost:
+
+```sh
+npx wrangler d1 execute board --remote --command "SELECT COUNT(*) AS reviews, SUM(cost_micro) / 1e6 AS dollars, AVG(cost_micro) / 1e6 AS per_post FROM bot_reviews WHERE created_at > (unixepoch() - 7 * 86400) * 1000"
+```
+
 ## Deploy
 
 ```sh
@@ -117,11 +225,15 @@ in the launcher's light theme (Beard) and, with `-dark`, its dark one (Salt
   to test (the newest step first) and, while there is room, the latest
   released ones.
 - `/board/readme-community.png` and `/board/readme-community-dark.png`
-  (1280 x 230): card images written (the Downloads badge's
-  `downloads.json`), people on Discord, GitHub stars and contributors.
+  (1280 x 230): card images written, people on Discord, GitHub stars and
+  contributors.
 
-The timer asks `downloads.json`, Discord (`DISCORD_TOKEN`,
-`DISCORD_GUILD_ID`) and GitHub (`GITHUB_TOKEN`) for the numbers once an hour
+The timer asks Discord (`DISCORD_TOKEN`, `DISCORD_GUILD_ID`) and GitHub
+(`GITHUB_TOKEN`) for the numbers once an hour. The cards written are the
+downloads of every release's card images, `ZyperOS-v<version>-<id>.img.xz`
+for each device in `config/devices` (`src/gen/devices.js`'s
+`RELEASE_IMAGES`), a test card's release (`test/...`) left out; a page
+GitHub did not answer leaves the number before. The timer
 and keeps them in the `settings` table (`community`). A picture is drawn
 only from what is kept, so it never waits for them; a number not known yet,
 such as Discord's on the try-out, is a dash. Each PNG is kept in R2
@@ -178,7 +290,8 @@ Then run `/mcp` in Claude Code and choose the server to sign in.
 
 Your Board page lists each connected tool, with Cancel. A block or a deleted
 account cancels every tool of that person. Limits: 60 calls a minute and
-30 changes an hour per tool, plus the website's own daily limits.
+30 changes an hour per tool, plus the website's own daily limits. A
+maintainer has none of these (`unlimited` in `src/limits.js`).
 
 Setup: the `OAUTH_KV` KV namespace (tokens and grants, hashed by the
 library), and a second route for the OAuth discovery documents at the site

@@ -196,13 +196,15 @@ BOARDS = {
     'ssp4': dict(stock='R36S Soy Sauce Panel 4', name='Y3506 Panel 4', tree='y3506', mah=3156, init=151,
                  mode='40000 640,46,2,44 480,16,2,14', card='rk817-sound-amplified', jack_low=True),
     # Y3506_V04_20250529 marked 2548, from its own tree (in a folder of that
-    # name and "Panel 2"): Panel 2's panel, but the 2551's sound (the class D
-    # with the amplifier line, the jack active high on the headset node) and
-    # battery. A unit of it on clone-ssp2 played its speaker from the
-    # headphone output and read its jack the wrong way round (a tester's
-    # logs on 1.1.2-rc.3)
+    # name and "Panel 2"): Panel 2's panel, the 2551's amplifier line and
+    # jack (active high on the headset node) and battery, but its speaker's
+    # amplifier fed from the headphone output (r36s-panel.py's
+    # SPEAKER_FROM_HP): on the class D card its speaker stayed silent and
+    # played once headphones moved the mux to HP (a tester's logs on 1.1.2),
+    # and a unit of it on clone-ssp2 played its speaker from the headphone
+    # output and read its jack the wrong way round (1.1.2-rc.3)
     'ss2548': dict(stock='Y3506_V04_20250529 2548 Panel 2', name='Y3506_V04_20250529 2548', tree='y3506',
-                   mah=3188, init=2, mode='40000 640,120,120,120 480,17,5,13', card='rk817-sound-classd-amp',
+                   mah=3188, init=2, mode='40000 640,120,120,120 480,17,5,13', card='rk817-sound-amplified',
                    jack_low=False),
 }
 VENDOR_FILE = 'rk3326-evb-lp3-v12-linux.dtb'
@@ -923,8 +925,9 @@ def check_sound():
     # jackswitch as the model above has it
     check('"JACK"' in js and re.search(r'if \(fixed && !strcmp\(fixed, "JACK"\)\)\s*fixed = NULL;', js)
           and 'snd_ctl_elem_id_set_name(id, "Internal Speakers Switch");' in js
-          and '? "SPK" : "HP";' in js and 'headphones ? "HP" : speaker' in js,
-          'jackswitch: zyaudio=JACK follows the jack, the speaker on HP with an "Internal Speakers Switch", else SPK')
+          and '? "SPK" : "HP";' in js and 'headphones ? "HP" : speaker' in js
+          and 'set_speaker(ctl, !headphones)' in js,
+          'jackswitch: zyaudio=JACK follows the jack, the speaker on HP with an "Internal Speakers Switch" (off with headphones in), else SPK')
     # The kernel's line on a clone's boot: zy_audio as boot-prelude.cmd
     # leaves it with no zy_audio= in r36s-boot.txt, which boot-slots.cmd
     # passes as zyaudio=

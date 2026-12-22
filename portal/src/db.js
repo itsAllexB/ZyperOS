@@ -7,7 +7,39 @@ export const now = () => Date.now();
 // The tool that made a change, kept beside the history line (src/mcp/act.js)
 const viaTool = () => { const v = context().via; return v ? String(v).slice(0, 40) : null; };
 
-export async function createPerson(db, { name, email = null, discordCreatedAt = null }) {
+// Names only the Board's own accounts carry (ZyperBot, src/zyperbot.js), so
+// nobody passes for it. Read without case, width or accents, with the letters
+// and digits that look like Latin ones read as those; then the Latin letters
+// may not come within 2 edits of a reserved name, where each other letter in
+// a name that mixes Latin with another script counts as one edit (a
+// look-alike the table misses still costs no more than a typo)
+const LOOKS = { 0: "o", 1: "l", 2: "z", 3: "e", 5: "s", 7: "t", 8: "b",
+  "а": "a", "в": "b", "е": "e", "ё": "e", "з": "z", "і": "i", "ј": "j", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p", "с": "c", "ѕ": "s", "т": "t", "у": "y", "х": "x", "ь": "b", "ԛ": "q", "ԝ": "w",
+  "α": "a", "β": "b", "γ": "y", "ε": "e", "ζ": "z", "η": "n", "ι": "i", "κ": "k", "ν": "v", "ο": "o", "ρ": "p", "τ": "t", "υ": "y", "χ": "x",
+  "օ": "o", "ս": "u", "ց": "g", "հ": "h", "ո": "n", "ყ": "y",
+  "ʙ": "b", "ʏ": "y", "ᴘ": "p", "ᴇ": "e", "ʀ": "r", "ᴛ": "t", "ᴏ": "o", "ᴢ": "z", "ɡ": "g", "ı": "i" };
+// Cherokee and Lisu capitals that look like Latin ones, in both cases
+for (const [c, l] of Object.entries({ "Ꭺ": "a", "Ᏼ": "b", "Ꮯ": "c", "Ꭼ": "e", "Ꮐ": "g", "Ꮋ": "h", "Ꭻ": "j", "Ꮶ": "k", "Ꮮ": "l", "Ꮇ": "m", "Ꮻ": "o", "Ꮲ": "p", "Ꭱ": "r", "Ꮪ": "s", "Ꭲ": "t", "Ꮩ": "v", "Ꮃ": "w", "Ꭹ": "y", "Ꮓ": "z",
+  "ꓮ": "a", "ꓐ": "b", "ꓚ": "c", "ꓓ": "d", "ꓰ": "e", "ꓝ": "f", "ꓖ": "g", "ꓧ": "h", "ꓲ": "i", "ꓙ": "j", "ꓗ": "k", "ꓡ": "l", "ꓟ": "m", "ꓠ": "n", "ꓳ": "o", "ꓑ": "p", "ꓣ": "r", "ꓢ": "s", "ꓔ": "t", "ꓴ": "u", "ꓦ": "v", "ꓪ": "w", "ꓫ": "x", "ꓬ": "y", "ꓜ": "z" }))
+  LOOKS[c] = LOOKS[c.toLowerCase()] = l;
+function plain(s) {
+  const letters = [...String(s || "").normalize("NFKD").replace(/\p{M}/gu, "").normalize("NFKC").toLowerCase()].map(c => LOOKS[c] || c).filter(c => /\p{L}/u.test(c));
+  const latin = letters.filter(c => c >= "a" && c <= "z").join("");
+  return { latin, other: latin ? letters.length - latin.length : 0 };
+}
+function edits(a, b) {
+  let row = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+export const reservedName = name => { const { latin, other } = plain(name); return ["zyperbot"].some(r => edits(latin, r) - other <= 2); };
+// own: the Board's own account, the one place a reserved name is given
+export async function createPerson(db, { name, email = null, discordCreatedAt = null, own = false }) {
+  if (!own && reservedName(name)) name = "New member";
   const r = await db.prepare("INSERT INTO people (name, email, created_at, discord_created_at) VALUES (?, ?, ?, ?) RETURNING id")
     .bind(name, email, now(), discordCreatedAt).first();
   await refreshSeasoned(db, r.id);
@@ -27,6 +59,9 @@ export async function identitiesOf(db, personId) {
 
 const REQUEST_FIELDS = ["kind", "title", "body", "status", "area", "handheld", "board", "found_on", "installed", "restart", "person_id",
   "origin_provider", "origin_id", "origin_name", "origin_url", "needs_design"];
+// A maintainer's own post is on the board at once; ZyperBot still looks for
+// the same thing there (zyperbot-queue.js ownToCheck). Any other is New
+export const firstStatus = p => p && p.roles && p.roles.has("maint") && !p.blocked ? "accepted" : "new";
 export async function createRequest(db, fields) {
   const cols = REQUEST_FIELDS.filter(k => fields[k] !== undefined);
   const t = now();
@@ -56,8 +91,9 @@ const TABS = {
   released: "r.status = 'released'",
   new: "r.status = 'new'",
 };
-// Top: what is in progress first, whatever its votes, then the most voted
-const SORTS = { top: "(r.status = 'progress') DESC, votes DESC, r.id DESC", newest: "r.id DESC" };
+// Top: what is in progress first, then what is merged and waits for a build
+// (its status is progress too), whatever their votes, then the most voted
+const SORTS = { top: "(r.status = 'progress' AND NOT merged) DESC, (r.status = 'progress') DESC, votes DESC, r.id DESC", newest: "r.id DESC" };
 // author: the person's Board name, or for an item moved here, the name it had
 // on Discord or GitHub (the tracker is never shown as a source)
 export async function listRequests(db, { tab = "open", sort = "top", q = "", hh = "", kind = "", planned = "", viewerId = 0, limit = 200 } = {}) {

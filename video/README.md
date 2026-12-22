@@ -109,7 +109,7 @@ clip itself stays outside the repository.
   frame of the game's snap in place of its test picture (no MP4 on the host).
 - `src/Poster.tsx`: the README's poster, with a play button (`PosterPlay`), or without one (`Poster`).
 - `device/render-device.py`: the Pixel 2 straight on, from
-  `tools/build-pixel2-model.py`'s scene, with its screen cut out.
+  `design/tools/build-pixel2-model.py`'s scene, with its screen cut out.
 - `public/`: made by the scripts above, and ignored. `LICENSES.md` says where
   each part comes from and under which license.
 

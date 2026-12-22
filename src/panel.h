@@ -792,6 +792,7 @@ bool xfer_cable_first(void);
 bool up_have(void);
 bool random_pick(app *a, bool all, int *shelf, int *game);
 void wifi_screen(app *a);
+bool wifi_join_saved(app *a);
 menu_result ra_signin_screen(app *a);
 void usb_power_ask(app *a, unsigned plug);
 void dev_screen(app *a);

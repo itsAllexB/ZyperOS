@@ -16,9 +16,10 @@ name: Scorecard
   push:
     branches: [main]
 
+# Every run ends (it runs on main only): a newer push waits its turn.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions: {}
 # No cache at all: nothing a cache holds can reach the results

@@ -6,7 +6,8 @@ python3 mk/site_devices.py --out OUT [--devices FILE]
 mk/site.sh runs it on OUT/index.html after copying the site, before it
 versions the page's addresses. Every handheld in the list gets:
 
-- its model, poster, thumbnail and music picture copied to OUT/models, and
+- its model, poster, thumbnail and music picture copied to OUT/models (from
+  design/handhelds/models, where the list's models/<name> are kept), and
   its captures (res/readme/<captures>/, by the first handheld's names, all
   of one size: its screen's) to OUT/img/<captures>/
 - a poster in the hero's fan (site/hero.js turns the middle one in 3D, and
@@ -115,9 +116,9 @@ def copy_assets(out, devices):
     for d in devices:
         for key in ("glb", "poster", "thumb", "music"):
             rel = d["model"][key]
-            src = ROOT / "site" / rel
+            src = ROOT / "design/handhelds" / rel
             if not src.is_file():
-                fail(f"{d['id']}: no site/{rel}")
+                fail(f"{d['id']}: no design/handhelds/{rel}")
             (out / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, out / rel)
         d["shots"], d["dark"] = [], []

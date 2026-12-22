@@ -56,7 +56,7 @@ static int g_sw = SW, g_sh = SH;
 
 /* ---- the scene: a night sky, a score, Zyper on a ledge, a bone, hills ------- */
 
-/* The launcher's colors (tools/designdef.py: the themes' tokens and the ten
+/* The launcher's colors (design/tools/designdef.py: the themes' tokens and the ten
  * accents), and the night of ZyperOS's pixel art; Zyper's are his own
  * (zy_rgb, src/zyper.h) */
 #define INK      0x111310u   /* ink */

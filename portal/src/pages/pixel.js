@@ -1,6 +1,6 @@
 // Pixel glyphs on whole cells, Zyper's way (DESIGN.md 10.1): drawn in the
 // text's own color, crisp at any size that is a whole number of cells. The
-// glyphs are res/pixel/glyphs/, shared with the launcher and the site.
+// glyphs are design/pixel/glyphs/, shared with the launcher and the site.
 import { raw } from "../http.js";
 import { GLYPHS } from "../gen/pixel.js";
 

@@ -5,6 +5,7 @@
 import { indexRequest } from "./meaning.js";
 import { editRow } from "./history.js";
 import { TITLE_MAX, BODY_MAX } from "./requests.js";
+import { lang, locale } from "./i18n.js";
 
 export const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const SYS = `You translate bug reports and comments for a handheld firmware's issue board into English.
@@ -72,7 +73,8 @@ export async function translatePending(env, n = 10) {
   for (const c of cs) await translateComment(env, c.id);
 }
 
-// "Portuguese" for "pt"; the code itself when the name is not known
+// "Portuguese" for "pt", in the page's language ("português" in pt-BR); the
+// code itself when the name is not known
 export function langName(code) {
-  try { return new Intl.DisplayNames(["en"], { type: "language" }).of(code) || code; } catch { return code; }
+  try { return new Intl.DisplayNames([locale(lang())], { type: "language" }).of(code) || code; } catch { return code; }
 }
