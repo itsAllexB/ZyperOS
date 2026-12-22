@@ -13,12 +13,13 @@
  * screen: the page draws a cell at DS_ALBUM_TOP + y - the scroll.
  *
  * The Library has five pictures in a row on a 1024-wide canvas, 174 units
- * each, 6 apart; a wider canvas has as many of about that size as fill it,
- * and a taller one a taller window. The albums are four in a row there, 206
+ * each, 6 apart; zoomed in three, zoomed out seven, then ten. A wider canvas
+ * has as many of about that size as fill it, and a taller one a taller
+ * window. The albums are four in a row there, 206
  * by 154, 24 apart, each with the room of its name under it. */
 #include <stdbool.h>
 
-typedef struct { int x, y, w, h; short row, col; } alb_cell;
+typedef struct { int x, y, w, h, row, col; } alb_cell;
 /* A heading: its top, and the first picture under it */
 typedef struct { int y, item; } alb_headpos;
 typedef struct {
@@ -32,10 +33,18 @@ typedef struct {
 	bool albums;
 } alb_layout;
 
+/* The grid's zooms, the nearest first; each is also how its headings group
+ * the days (src/album.h's alb_group, the same number). And about how wide a
+ * picture is at one. */
+#define ALB_ZOOMS 4
+#define ALB_ZOOM_SHIPS 1
+int alb_zoom_tile(int zoom);
+
 /* The pictures: key[i] is picture i's heading (alb_head.key), a new heading
  * wherever it changes; `flat` for a grid with no headings at all (an
- * album's). False with no memory; `out` is then empty. */
-bool alb_lay_photos(const long *key, int n, bool flat, int canvas_w, int canvas_h, alb_layout *out);
+ * album's); `tile` about how wide each is (alb_zoom_tile). False with no
+ * memory; `out` is then empty. */
+bool alb_lay_photos(const long *key, int n, bool flat, int tile, int canvas_w, int canvas_h, alb_layout *out);
 bool alb_lay_albums(int n, int canvas_w, int canvas_h, alb_layout *out);
 void alb_lay_free(alb_layout *l);
 
@@ -59,5 +68,13 @@ int alb_head_at(const alb_layout *l, int top);
  * sharp); otherwise, and when not even once fits, as large as fits at its
  * own shape. */
 void alb_fit(int w, int h, int room_w, int room_h, bool whole, int *ow, int *oh);
+
+/* The viewer's zoom: `step` times the size alb_fit gives, 1 the whole of it,
+ * so a screenshot's pixels stay whole at every step */
+#define ALB_STEPS 4
+void alb_zoom_fit(int w, int h, int room_w, int room_h, bool whole, int step, int *ow, int *oh);
+/* How far a side of `size` can move either way from its middle in a room,
+ * its edge never coming inside the room's: 0 where it fits */
+int alb_pan_most(int size, int room);
 
 #endif

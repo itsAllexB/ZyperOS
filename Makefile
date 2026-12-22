@@ -579,9 +579,10 @@ check-album: build-native/album-check
 	@./build-native/album-check
 
 build-native/album-check: tools/album-check.c src/album.c src/album.h src/albumgrid.c src/albumgrid.h \
+                          src/albumkeys.c src/albumkeys.h src/inbutton.h \
                           src/shotname.c src/shotname.h src/db.c src/db.h src/atomic.c src/atomic.h FORCE
 	@mkdir -p build-native
-	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/album-check.c src/album.c src/albumgrid.c \
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/album-check.c src/album.c src/albumgrid.c src/albumkeys.c \
 	      src/shotname.c src/atomic.c src/db.c -lsqlite3
 
 # A picture made small for Album, off the frame (src/albumfit.h)

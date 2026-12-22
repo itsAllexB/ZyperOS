@@ -47,6 +47,7 @@ typedef enum {
 	CQ_PORT_DELETE,          /* Delete Game on a PortMaster port */
 	CQ_ROLLBACK,             /* System Update's Roll Back */
 	CQ_COLLECT_DELETE,       /* Delete Collection */
+	CQ_ALBUM_SWAP,           /* a button another of Album's shortcuts has */
 	CQ_ALBUM_FOREVER,        /* Delete Forever, on a picture in Album's Recently Deleted */
 	CQ_MEDIA_VIDEO_DELETE,   /* a game's Video page, Delete */
 	CQ_SGDB_UNLINK,          /* SteamGridDB's Unlink */

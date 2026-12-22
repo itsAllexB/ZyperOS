@@ -113,13 +113,12 @@ static int home_letter_at(const app *a, int dir)
 	return home_letter_jump(keys, n, a->sys_cursor, dir);
 }
 
-/* A on Album's card: its page (src/album_screen.h), then the group read
- * again, since the page can delete its pictures and restore them */
+/* A on Album's card: its page (src/album_screen.h), which counts the group
+ * again as it closes */
 static void album_from_home(app *a)
 {
 	uisound_play(DS_SOUND_ACCEPT);
 	album_screen(a);
-	if (a->running) refresh_shots_shelf(a);
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);
 }

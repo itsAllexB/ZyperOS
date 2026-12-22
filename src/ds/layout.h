@@ -143,6 +143,9 @@
 #define DS_ALBUM_TOP            108
 #define DS_ALBUM_FOOT_ROOM      160
 #define DS_ALBUM_TILE           174
+#define DS_ALBUM_TILE_NEAR      294
+#define DS_ALBUM_TILE_FAR       122
+#define DS_ALBUM_TILE_FARTHEST  84
 #define DS_ALBUM_GAP            6
 #define DS_ALBUM_HEAD_H         50
 #define DS_ALBUM_PART_GAP       12

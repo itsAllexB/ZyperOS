@@ -4,6 +4,7 @@
  * and the grid's cells, moves and scroll (src/albumgrid.h). */
 #include <fcntl.h>
 #include <ftw.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,6 +14,7 @@
 
 #include "../src/album.h"
 #include "../src/albumgrid.h"
+#include "../src/albumkeys.h"
 #include "../src/db.h"
 #include "../src/shotname.h"
 
@@ -43,7 +45,7 @@ static alb_head head(int y, int mo, int d, int h, int mi, int s, long now)
 {
 	alb_head o;
 
-	alb_head_of(shot_secs(y, mo, d, h, mi, s), now, &o);
+	alb_head_of(shot_secs(y, mo, d, h, mi, s), now, ALB_G_RECENT, &o);
 	return o;
 }
 
@@ -82,6 +84,67 @@ static void days(void)
 	ck(a.kind == ALB_H_DAY && a.mon == 12 && a.day == 20, "across a new year, a day of the last 30 keeps its day");
 	a = head(2026, 11, 30, 12, 0, 0, now);
 	ck(a.kind == ALB_H_YEAR && a.year == 2026, "and an older one of last year is under its year");
+}
+
+/* A heading as another zoom of the grid groups the days */
+static alb_head head_in(alb_group g, int y, int mo, int d, long now)
+{
+	alb_head o;
+
+	alb_head_of(shot_secs(y, mo, d, 12, 0, 0), now, g, &o);
+	return o;
+}
+
+/* Zoomed in every day has its heading, zoomed out the months do, then the
+ * years, whatever their age */
+static void groups(void)
+{
+	long now = shot_secs(2026, 12, 22, 22, 0, 0);
+	alb_head a, b;
+
+	a = head_in(ALB_G_DAYS, 2024, 3, 9, now);
+	b = head_in(ALB_G_DAYS, 2024, 3, 8, now);
+	ck(a.kind == ALB_H_DAY && a.day == 9 && a.mon == 3 && a.year == 2024 && a.dated && b.key < a.key,
+	   "nearest: an old day has a heading of its own, with its year");
+	ck(head_in(ALB_G_DAYS, 2026, 12, 22, now).kind == ALB_H_TODAY && head_in(ALB_G_DAYS, 2026, 12, 21, now).kind == ALB_H_YESTERDAY &&
+	   !head_in(ALB_G_DAYS, 2026, 3, 9, now).dated, "and the new ones their words; a day of this year says no year");
+	a = head_in(ALB_G_MONTHS, 2026, 12, 22, now);
+	b = head_in(ALB_G_MONTHS, 2026, 12, 1, now);
+	ck(a.kind == ALB_H_MONTH && a.mon == 12 && !a.dated && b.key == a.key, "farther: this month is one heading, today in it");
+	a = head_in(ALB_G_MONTHS, 2025, 11, 30, now);
+	ck(a.kind == ALB_H_MONTH && a.mon == 11 && a.dated && a.key != head_in(ALB_G_MONTHS, 2025, 10, 31, now).key &&
+	   a.key != head_in(ALB_G_MONTHS, 2026, 11, 30, now).key, "a month of another year is its own, with its year");
+	a = head_in(ALB_G_YEARS, 2026, 12, 22, now);
+	ck(a.kind == ALB_H_YEAR && a.year == 2026 && a.key == head_in(ALB_G_YEARS, 2026, 1, 1, now).key &&
+	   a.key > head_in(ALB_G_YEARS, 2025, 12, 31, now).key, "farthest: a heading a year, this one too");
+	ck(head_in(ALB_G_MONTHS, 2027, 1, 3, now).key == head_in(ALB_G_MONTHS, 2026, 12, 22, now).key &&
+	   head_in(ALB_G_YEARS, 2027, 1, 3, now).year == 2026, "a picture from the future is under now's in each");
+}
+
+/* The buttons Album's shortcuts are on */
+static void shortcuts(void)
+{
+	abk_keys k, d;
+	char s[64];
+
+	abk_default(&d);
+	ck(d.key[ABK_OUT] == IN_L2 && d.key[ABK_IN] == IN_R2 && d.key[ABK_FAV] == IN_Y && d.key[ABK_DELETE] == IN_X &&
+	   d.key[ABK_PREV] == IN_L1 && d.key[ABK_NEXT] == IN_R1, "as they ship: L2 and R2 zoom");
+	abk_text(&d, s, sizeof s);
+	ck(!strcmp(s, "L2 R2 Y X L1 R1") && abk_read(&k, s) && !memcmp(&k, &d, sizeof k), "written and read back");
+	ck(abk_of(&d, IN_X) == ABK_DELETE && abk_of(&d, IN_START) == -1, "what a button does, and one that does nothing");
+	k = d;
+	abk_give(&k, ABK_OUT, IN_START);
+	ck(k.key[ABK_OUT] == IN_START && abk_of(&k, IN_L2) == -1, "a free button is given, and the old one is free");
+	abk_give(&k, ABK_IN, IN_X);
+	ck(k.key[ABK_IN] == IN_X && k.key[ABK_DELETE] == IN_R2, "one another shortcut has: the two trade");
+	ck(!abk_can(IN_ACCEPT) && !abk_can(IN_BACK) && !abk_can(IN_MENU) && !abk_can(IN_SELECT) && !abk_can(IN_UP) && abk_can(IN_START),
+	   "A, B, MENU, SELECT and the d-pad are never one");
+	abk_give(&k, ABK_IN, IN_BACK);
+	ck(k.key[ABK_IN] == IN_X, "nor by being given");
+	ck(!abk_read(&k, "L2 L2 Y X L1 R1") && !memcmp(&k, &d, sizeof k), "one button twice: as they ship");
+	ck(!abk_read(&k, "L2 R2") && !abk_read(&k, "L2 R2 Y X L1 B") && !abk_read(&k, NULL) && !abk_read(&k, "L2 R2 Y X L1 R1 START") &&
+	   !memcmp(&k, &d, sizeof k), "too few, too many, one that cannot be, none: as they ship");
 }
 
 /* ---- a card the check makes ------------------------------------------------ */
@@ -161,7 +224,7 @@ static void scan(void)
 	const alb_item *x;
 	int n, na;
 
-	ck(alb_scan(g_card, SYS, 3, 2, &it) == 0 && it == NULL, "a card with no Screenshots and no Pictures has none");
+	ck(alb_scan(g_card, SYS, 3, 2, NULL, &it) == 0 && it == NULL, "a card with no Screenshots and no Pictures has none");
 
 	put(SM1, 0, 0, 0); put(SM2, 0, 0, 0); put(MF, 0, 0, 0); put(ZY, 0, 0, 0);
 	put("Screenshots/SNES/._Super Metroid 2026-12-22 21.40.05.png", 0, 0, 0);
@@ -172,7 +235,7 @@ static void scan(void)
 	put("Pictures/.thumbs/x.png", 2026, 12, 3);
 	put(BOR, 2026, 11, 30);
 
-	n = alb_scan(g_card, SYS, 3, 2, &it);
+	n = alb_scan(g_card, SYS, 3, 2, NULL, &it);
 	ck(n == 7, "seven pictures: not the Mac's ._ file, the text file, a folder no system has, or a hidden folder");
 	if (n != 7) { free(it); return; }
 	ck(!strcmp(it[0].path, MF) && !strcmp(it[1].path, SM1) && !strcmp(it[2].path, SM2) && !strcmp(it[3].path, ZY),
@@ -207,7 +270,7 @@ static void scan(void)
 
 	/* Two games of one name on two systems are two albums */
 	put("Screenshots/GBA/Super Metroid 2026-12-19 10.00.00.png", 0, 0, 0);
-	n = alb_scan(g_card, SYS, 3, 2, &it);
+	n = alb_scan(g_card, SYS, 3, 2, NULL, &it);
 	na = alb_albums(it, n, NULL, 0, al, 16);
 	ck(n == 8 && na == 8, "a game of the same name on another system has an album of its own");
 	free(it);
@@ -215,6 +278,34 @@ static void scan(void)
 }
 
 #define DEL_SM1 ".album/deleted/" SM1
+
+/* The home's count: names alone, the same number as the scan's. A scan told
+ * to stop. A picture put back in its place. */
+static void counted(void)
+{
+	alb_item *it = NULL, x;
+	atomic_bool stop = true;
+	int n = alb_scan(g_card, SYS, 3, 2, NULL, &it), k = n / 2;
+	bool sorted = true;
+
+	ck(n > 3 && alb_count(g_card, SYS, 3, 2) == n, "the count of the names is the scan's");
+	x = it[k];
+	memmove(&it[k], &it[k + 1], (size_t)(n - k - 1) * sizeof *it);
+	n--;
+	ck(alb_put_in(&it, &n, &x) == k && !strcmp(it[k].path, x.path), "a picture comes back to the place it had");
+	x.when = 0;
+	ck(alb_put_in(&it, &n, &x) == n - 1, "the oldest to the end");
+	x.when = shot_secs(2090, 1, 1, 0, 0, 0);
+	ck(alb_put_in(&it, &n, &x) == 0, "the newest to the front");
+	for (int i = 1; i < n; i++) sorted = sorted && it[i - 1].when >= it[i].when;
+	ck(sorted, "and the stream is in order");
+	free(it);
+	it = NULL;
+	n = 0;
+	ck(alb_put_in(&it, &n, &x) == 0 && n == 1, "one into none");
+	free(it);
+	ck(alb_scan(g_card, SYS, 3, 2, &stop, &it) == -1 && it == NULL, "a scan told to stop gives nothing");
+}
 
 static void favorites_and_deleted(void)
 {
@@ -232,11 +323,11 @@ static void favorites_and_deleted(void)
 	if (!lib) return;
 
 	/* Favorites */
-	n = alb_scan(g_card, SYS, 3, 2, &it);
+	n = alb_scan(g_card, SYS, 3, 2, NULL, &it);
 	sm1 = *item(it, n, SM1);
 	ck(alb_fav_set(lib, &it[item(it, n, SM1) - it], true) && item(it, n, SM1)->fav, "a favorite is marked");
 	free(it);
-	n = alb_scan(g_card, SYS, 3, 2, &it);
+	n = alb_scan(g_card, SYS, 3, 2, NULL, &it);
 	alb_fav_load(lib, it, n);
 	{
 		int favs = 0;
@@ -255,7 +346,7 @@ static void favorites_and_deleted(void)
 	ck(alb_delete(lib, g_card, &sm1, D), "Delete moves a picture");
 	ck(on_card(DEL_SM1) && !on_card(SM1), "to .album/deleted, under its own path");
 	ck(!db_has(lib, "album.fav:" SM1), "and it is no favorite any more");
-	n = alb_scan(g_card, SYS, 3, 2, &it);
+	n = alb_scan(g_card, SYS, 3, 2, NULL, &it);
 	ck(n == 7 && !item(it, n, SM1), "the Library has one fewer");
 	free(it);
 	nd = alb_deleted(g_card, D, &del);
@@ -349,7 +440,7 @@ static void grid(void)
 	int first, last, w, h;
 
 	/* The Library on a 1024 x 768 canvas: five in a row, 174 wide, 6 apart */
-	ck(alb_lay_photos(KEYS, 7, false, 1024, 768, &l) && l.n == 7 && l.cols == 5 && l.nhead == 2 && l.view_h == 500,
+	ck(alb_lay_photos(KEYS, 7, false, 174, 1024, 768, &l) && l.n == 7 && l.cols == 5 && l.nhead == 2 && l.view_h == 500,
 	   "seven pictures under two headings, five in a row");
 	ck(cell_is(&l, 0, 65, 50, 174, 174, 0, 0) && l.cell[1].x == 245 && l.cell[4].x == 785 && l.head[0].y == 0 && l.head[0].item == 0,
 	   "the first row under its heading");
@@ -370,21 +461,41 @@ static void grid(void)
 	alb_lay_free(&l);
 
 	/* An album: no headings */
-	ck(alb_lay_photos(KEYS, 7, true, 1024, 768, &l) && l.nhead == 0 && cell_is(&l, 0, 65, 14, 174, 174, 0, 0) &&
+	ck(alb_lay_photos(KEYS, 7, true, 174, 1024, 768, &l) && l.nhead == 0 && cell_is(&l, 0, 65, 14, 174, 174, 0, 0) &&
 	   cell_is(&l, 5, 65, 194, 174, 174, 1, 0) && alb_head_at(&l, 300) == -1, "a grid with no headings");
 	alb_lay_free(&l);
-	ck(alb_lay_photos(KEYS, 2, false, 1024, 768, &l) && alb_aim(&l, 1, 77) == 0, "a grid shorter than the window never scrolls");
+	ck(alb_lay_photos(KEYS, 2, false, 174, 1024, 768, &l) && alb_aim(&l, 1, 77) == 0, "a grid shorter than the window never scrolls");
 	alb_lay_free(&l);
-	ck(alb_lay_photos(NULL, 0, false, 1024, 768, &l) && l.n == 0 && alb_move(&l, 0, 1, 0) == -1, "nothing to lay out is no error");
+	ck(alb_lay_photos(NULL, 0, false, 174, 1024, 768, &l) && l.n == 0 && alb_move(&l, 0, 1, 0) == -1, "nothing to lay out is no error");
 	alb_lay_free(&l);
 
 	/* A wider canvas (1368 x 768) fills its width with more of them */
-	ck(alb_lay_photos(KEYS, 7, true, 1368, 768, &l) && l.cols == 7 && cell_is(&l, 0, 64, 14, 172, 172, 0, 0) && l.cell[6].x == 64 + 6 * 178,
+	ck(alb_lay_photos(KEYS, 7, true, 174, 1368, 768, &l) && l.cols == 7 && cell_is(&l, 0, 64, 14, 172, 172, 0, 0) && l.cell[6].x == 64 + 6 * 178,
 	   "a wide screen has seven in a row");
 	alb_lay_free(&l);
 	/* A taller one (1024 x 1024) has a taller window */
-	ck(alb_lay_photos(KEYS, 7, false, 1024, 1024, &l) && l.view_h == 756 && alb_aim(&l, 6, 0) == 0, "a square screen has a taller window");
+	ck(alb_lay_photos(KEYS, 7, false, 174, 1024, 1024, &l) && l.view_h == 756 && alb_aim(&l, 6, 0) == 0, "a square screen has a taller window");
 	alb_lay_free(&l);
+
+	/* Its zooms on a 1024 canvas: 3, 5, 7 and 10 in a row, filling it */
+	{
+		static const int COLS[ALB_ZOOMS] = { 3, 5, 7, 10 }, WIDE[ALB_ZOOMS] = { 294, 174, 122, 84 };
+
+		for (int z = 0; z < ALB_ZOOMS; z++) {
+			ck(alb_lay_photos(KEYS, 7, false, alb_zoom_tile(z), 1024, 768, &l) && l.cols == COLS[z] && l.cell[0].w == WIDE[z] &&
+			   l.cell[0].h == WIDE[z] && l.cell[COLS[z] > 6 ? 5 : COLS[z] - 1].x + WIDE[z] <= 1024 - 64, "a zoom's pictures in a row");
+			alb_lay_free(&l);
+		}
+	}
+
+	/* A picture zoomed in the viewer: a whole number of times the size it
+	 * fits at, and how far it moves from its middle */
+	alb_zoom_fit(256, 224, 640, 480, true, 2, &w, &h);
+	ck(w == 1024 && h == 896 && alb_pan_most(w, 640) == 192 && alb_pan_most(h, 480) == 208, "a SNES shot at twice its 2x");
+	alb_zoom_fit(4000, 3000, 640, 480, false, 3, &w, &h);
+	ck(w == 1920 && h == 1440, "a photo at three times the screen");
+	alb_zoom_fit(100, 1000, 640, 480, false, 2, &w, &h);
+	ck(w == 96 && h == 960 && alb_pan_most(w, 640) == 0, "a tall one moves up and down alone");
 
 	/* The albums: four in a row, 206 x 154, 24 apart, a name under each */
 	ck(alb_lay_albums(6, 1024, 768, &l) && l.cols == 4 && l.albums && cell_is(&l, 0, 64, 14, 206, 154, 0, 0) &&
@@ -396,7 +507,7 @@ static void grid(void)
 
 	/* Many: only the cells near the window */
 	k = calloc(500, sizeof *k);
-	ck(alb_lay_photos(k, 500, true, 1024, 768, &big), "500 pictures");
+	ck(alb_lay_photos(k, 500, true, 174, 1024, 768, &big), "500 pictures");
 	alb_window(&big, 5000, &first, &last);
 	ck(first > 0 && last < 499 && last - first <= 45 && big.cell[first].y + 174 >= 5000 - 174 && big.cell[last].y <= 5500 + 174,
 	   "only the cells within a picture of the window");
@@ -431,7 +542,7 @@ static void many(void)
 		put(rel, 0, 0, 0);
 	}
 	clock_gettime(CLOCK_MONOTONIC, &t0);
-	n = alb_scan(g_card, SYS, 3, 2, &it);
+	n = alb_scan(g_card, SYS, 3, 2, NULL, &it);
 	clock_gettime(CLOCK_MONOTONIC, &t1);
 	for (int i = 1; i < n; i++)
 		if (it[i - 1].when < it[i].when) ok = 0;
@@ -449,7 +560,10 @@ int main(void)
 	atexit(card_rm);
 	listed();
 	days();
+	groups();
+	shortcuts();
 	scan();
+	counted();
 	favorites_and_deleted();
 	grid();
 	many();

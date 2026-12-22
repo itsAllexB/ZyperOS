@@ -20,6 +20,7 @@
 #include "savedlib.h"
 #include "shelf_draw.h"   /* no_games */
 #include "shelfdir.h"
+#include "album_read.h"
 #include "album_screen.h"
 #include "shotname.h"
 #include "sort.h"
@@ -854,8 +855,9 @@ void refresh_collections_shelf(app *a)
  * group holds one entry, for the home to have a shelf to stand on, and its
  * count is the pictures' (shelf_album_count), said under its name.
  *
- * Counted once a scan and again after a game that took a shot and after
- * the page closes (refresh_shots_shelf): a folder read, names only. The
+ * Counted once a scan and again after a game that took a shot
+ * (refresh_shots_shelf): a folder read, names only. When the page closes it
+ * says what it knows (shelf_album_counted), and nothing is read. The
  * systems turned off the home too (app.parked), as Favorites. */
 
 /* Whether the card had a picture at the last scan, on the home or not: Home
@@ -873,6 +875,15 @@ int shelf_album_count(void)
 	return g_album_n;
 }
 
+/* What Album's page says the card has, for the next build alone; -1 none */
+static int g_album_known = -1, g_album_known_del;
+
+void shelf_album_counted(int n, int deleted)
+{
+	g_album_known = n;
+	g_album_known_del = deleted;
+}
+
 int shelf_shots_at(const app *a)
 {
 	return group_at(a, HOMESYS_SHOT);
@@ -888,7 +899,13 @@ static void build_shots_shelf(app *a)
 	g_shots_have = false;
 	g_album_n = 0;
 	if (sys_kept(a) <= 0) return;
-	n = album_count(a, &nd);
+	if (g_album_known >= 0) {
+		n = g_album_known;
+		nd = g_album_known_del;
+		g_album_known = -1;
+	} else {
+		n = album_count(a, &nd);
+	}
 	g_shots_have = n > 0 || nd > 0;
 	/* Off the home: whether there is one, for its row there */
 	if (!homesys_shown(HOMESYS_SHOT) || !g_shots_have) return;

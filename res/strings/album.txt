@@ -514,3 +514,237 @@ ja = %s のカバーにしました
 it = Ora è la copertina di %s
 vi = Đã là bìa của %s
 ko = 이제 %s 표지예요
+
+[album.day_year]
+note = A heading over the pictures of one day of another year than this one, with the grid zoomed in: %1$s is the month's name as clock.month_* has it (December, 12 月), %2$d the day of the month, %3$d the year. In the order and with the marks the language writes a date in. tight
+en = %1$s %2$d, %3$d
+zh-Hans = %3$d 年 %1$s %2$d 日
+es = %2$d %1$s %3$d
+pt-BR = %2$d %1$s %3$d
+fr = %2$d %1$s %3$d
+de = %2$d. %1$s %3$d
+ja = %3$d年%1$s%2$d日
+it = %2$d %1$s %3$d
+vi = %2$d %1$s, %3$d
+ko = %3$d년 %1$s %2$d일
+
+[album.month_year]
+note = A heading over the pictures of one month of another year than this one, with the grid zoomed out: %1$s is the month's name as clock.month_* has it (December, 12 月), %2$d the year. In the order the language writes them in. tight
+en = %1$s %2$d
+zh-Hans = %2$d 年 %1$s
+es = %1$s %2$d
+pt-BR = %1$s %2$d
+fr = %1$s %2$d
+de = %1$s %2$d
+ja = %2$d年%1$s
+it = %1$s %2$d
+vi = %1$s, %2$d
+ko = %2$d년 %1$s
+
+[album.reading]
+note = Album's page, in its middle, while it reads a card with thousands of pictures: they come in a moment.
+en = Reading the pictures
+zh-Hans = 正在读取图片
+es = Leyendo las imágenes
+pt-BR = Lendo as imagens
+fr = Lecture des images
+de = Bilder werden gelesen
+ja = 画像を読み込み中
+it = Lettura delle immagini
+vi = Đang đọc ảnh
+ko = 사진을 읽는 중
+
+[album.zoom]
+note = A row of Album's menu: how far the grid of pictures is zoomed, its values album.zoom_days to album.zoom_years. Also the hint by two buttons (L2/R2) at the foot of the page. A noun or a verb, short. tight
+en = Zoom
+zh-Hans = 缩放
+es = Zoom
+pt-BR = Zoom
+fr = Zoom
+de = Zoom
+ja = ズーム
+it = Zoom
+vi = Thu phóng
+ko = 확대/축소
+
+[album.zoom_days]
+note = A value of Album's Zoom: zoomed in, three large pictures in a row and a heading for every day.
+en = Every Day
+zh-Hans = 每一天
+es = Cada día
+pt-BR = Cada dia
+fr = Chaque jour
+de = Jeder Tag
+ja = 毎日
+it = Ogni giorno
+vi = Từng ngày
+ko = 매일
+
+[album.zoom_recent]
+note = A value of Album's Zoom, as it ships: five in a row, a heading for each of the last 30 days, older pictures by month and by year.
+en = Recent Days
+zh-Hans = 最近几天
+es = Días recientes
+pt-BR = Dias recentes
+fr = Jours récents
+de = Letzte Tage
+ja = 最近の日
+it = Giorni recenti
+vi = Ngày gần đây
+ko = 최근 며칠
+
+[album.zoom_months]
+note = A value of Album's Zoom: zoomed out, seven in a row and a heading for each month.
+en = Months
+zh-Hans = 月
+es = Meses
+pt-BR = Meses
+fr = Mois
+de = Monate
+ja = 月
+it = Mesi
+vi = Tháng
+ko = 월
+
+[album.zoom_years]
+note = A value of Album's Zoom: zoomed out all the way, ten in a row and a heading for each year.
+en = Years
+zh-Hans = 年
+es = Años
+pt-BR = Anos
+fr = Années
+de = Jahre
+ja = 年
+it = Anni
+vi = Năm
+ko = 연도
+
+[album.shortcuts]
+note = A row of Album's menu and the heading of its page: which button does what in Album (zoom, favorite, delete). Not the Hotkeys of a game.
+en = Shortcuts
+zh-Hans = 快捷键
+es = Atajos
+pt-BR = Atalhos
+fr = Raccourcis
+de = Tastenkürzel
+ja = ショートカット
+it = Scorciatoie
+vi = Phím tắt
+ko = 단축키
+
+[album.zoom_out]
+note = A row of Album's Shortcuts, its value a button: more and smaller pictures, or the open picture smaller.
+en = Zoom Out
+zh-Hans = 缩小
+es = Alejar
+pt-BR = Diminuir zoom
+fr = Zoom arrière
+de = Verkleinern
+ja = 縮小
+it = Riduci
+vi = Thu nhỏ
+ko = 축소
+
+[album.zoom_in]
+note = A row of Album's Shortcuts, its value a button: fewer and larger pictures, or the open picture larger.
+en = Zoom In
+zh-Hans = 放大
+es = Acercar
+pt-BR = Aumentar zoom
+fr = Zoom avant
+de = Vergrößern
+ja = 拡大
+it = Ingrandisci
+vi = Phóng to
+ko = 확대
+
+[album.key_prev]
+note = A row of Album's Shortcuts, its value a button: on the page the tab before, in the viewer the day before.
+en = Previous Tab or Day
+zh-Hans = 上一个标签或日期
+es = Pestaña o día anterior
+pt-BR = Aba ou dia anterior
+fr = Onglet ou jour précédent
+de = Voriger Tab oder Tag
+ja = 前のタブ・前の日
+it = Scheda o giorno prima
+vi = Thẻ hoặc ngày trước
+ko = 이전 탭 또는 날짜
+
+[album.key_next]
+note = A row of Album's Shortcuts, its value a button: on the page the tab after, in the viewer the day after.
+en = Next Tab or Day
+zh-Hans = 下一个标签或日期
+es = Pestaña o día siguiente
+pt-BR = Próxima aba ou dia
+fr = Onglet ou jour suivant
+de = Nächster Tab oder Tag
+ja = 次のタブ・次の日
+it = Scheda o giorno dopo
+vi = Thẻ hoặc ngày sau
+ko = 다음 탭 또는 날짜
+
+[album.keys_reset]
+note = The last row of Album's Shortcuts: puts all of them back as they ship, at once.
+en = Reset Shortcuts
+zh-Hans = 重置快捷键
+es = Restablecer atajos
+pt-BR = Redefinir atalhos
+fr = Réinitialiser les raccourcis
+de = Kürzel zurücksetzen
+ja = ショートカットを初期化
+it = Ripristina scorciatoie
+vi = Đặt lại phím tắt
+ko = 단축키 초기화
+
+[album.key_wait]
+note = Album's Shortcuts after A on a row: big, while it waits for the button the shortcut goes on.
+en = Press a button
+zh-Hans = 请按一个按键
+es = Pulsa un botón
+pt-BR = Aperte um botão
+fr = Appuie sur un bouton
+de = Drück eine Taste
+ja = ボタンを押してください
+it = Premi un pulsante
+vi = Nhấn một nút
+ko = 버튼을 누르세요
+
+[album.key_which]
+note = Under album.key_wait: the buttons it can be. The names are the buttons' own, never translated. One line.
+en = X, Y, L1, R1, L2, R2 or START.
+zh-Hans = X、Y、L1、R1、L2、R2 或 START。
+es = X, Y, L1, R1, L2, R2 o START.
+pt-BR = X, Y, L1, R1, L2, R2 ou START.
+fr = X, Y, L1, R1, L2, R2 ou START.
+de = X, Y, L1, R1, L2, R2 oder START.
+ja = X、Y、L1、R1、L2、R2、START のどれか。
+it = X, Y, L1, R1, L2, R2 o START.
+vi = X, Y, L1, R1, L2, R2 hoặc START.
+ko = X, Y, L1, R1, L2, R2, START 중 하나.
+
+[album.key_back]
+note = Under album.key_which: B leaves with no change. One line.
+en = B goes back.
+zh-Hans = 按 B 返回。
+es = B vuelve atrás.
+pt-BR = B volta.
+fr = B pour revenir.
+de = B geht zurück.
+ja = B で戻ります。
+it = B torna indietro.
+vi = B để quay lại.
+ko = B로 돌아갑니다.
+
+[album.swap_heading]
+note = The heading of the question when the button pressed for a shortcut is another shortcut's (its text is hotkeys.swap_q). A heading, the action.
+en = Swap Shortcuts
+zh-Hans = 交换快捷键
+es = Intercambiar atajos
+pt-BR = Trocar atalhos
+fr = Échanger les raccourcis
+de = Kürzel tauschen
+ja = ショートカットの入れ替え
+it = Scambia scorciatoie
+vi = Đổi phím tắt
+ko = 단축키 바꾸기

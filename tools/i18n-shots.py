@@ -1544,7 +1544,10 @@ _ALBUM["Pictures/trip/Lighthouse.png"] = scene_png(360, 480, (240, 170, 90), (40
 for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "library-scrolled"),
                     ("album-albums", "albums"), ("album-open", "open"), ("album-deleted", "deleted"),
                     ("album-deleted-empty", "deleted-empty"), ("album-empty", "empty"),
-                    ("album-menu", "menu"), ("album-forever-ask", "forever-ask")):
+                    ("album-menu", "menu"), ("album-forever-ask", "forever-ask"),
+                    ("album-zoom-in", "zoom-0"), ("album-zoom-months", "zoom-2"), ("album-zoom-years", "zoom-3"),
+                    ("album-reading", "reading"), ("album-shortcuts", "shortcuts"),
+                    ("album-shortcut-wait", "shortcut-wait")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
     SHOT_TEXT[_name] = _ALBUM
 # Its viewer (src/album_view.h): a screenshot on the whole screen with its
@@ -1554,7 +1557,7 @@ for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "li
 _ALBUM_BROKEN = dict(_ALBUM)
 _ALBUM_BROKEN["Pictures/Broken.png"] = b"not a picture"
 for _name, _arg in (("album-viewer", "viewer"), ("album-viewer-bars-off", "viewer-bars-off"),
-                    ("album-viewer-photo", "viewer-photo"), ("album-viewer-broken", "viewer-broken"),
+                    ("album-viewer-photo", "viewer-photo"), ("album-viewer-zoom", "viewer-zoom"), ("album-viewer-broken", "viewer-broken"),
                     ("album-sheet", "sheet"), ("album-sheet-deleted", "sheet-deleted")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
     SHOT_TEXT[_name] = _ALBUM_BROKEN if _arg == "viewer-broken" else _ALBUM

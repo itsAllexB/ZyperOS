@@ -156,6 +156,9 @@ void refresh_shots_shelf(app *a);
 /* How many pictures Album had at the last scan: the count under its name on
  * the home */
 int shelf_album_count(void);
+/* How many it has and how many are in Recently Deleted, said by its page as
+ * it closes, so that the refresh_shots_shelf after it reads no folder */
+void shelf_album_counted(int n, int deleted);
 /* Its index, or -1 when the home has none; and whether the card had a
  * picture at the last read, on the home or turned off it (Home Systems' row) */
 int shelf_shots_at(const app *a);

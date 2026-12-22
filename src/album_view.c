@@ -25,9 +25,11 @@
 #include <string.h>
 #include <time.h>
 
-/* A tile's picture stands in until the viewer's own is read: one read at
- * the tiles' side or more was made smaller (src/album_screen.c's TILE_SIDE) */
-#define TILE_SIDE 256
+/* A picture zoomed is read again at this side at most, so a photo shows
+ * more as it grows: 2048 x 1536 is 12 MB, for the one on the screen */
+#define ZOOM_SIDE 2048
+/* How fast a held direction moves a zoomed picture, units a second */
+#define PAN_SPEED 1100
 /* How far a step's picture slides in, and a sheet rises */
 #define SLIDE 110
 #define RISE 90
@@ -46,6 +48,14 @@ typedef struct {
 	unsigned open_at, close_at;
 	int slide;
 	unsigned slide_at;
+	/* The zoom: how many times the size it fits at (1 the whole of it),
+	 * and how far its middle is from the screen's, in units. `z_*` are
+	 * where the move to it began. */
+	int step;
+	float pan_x, pan_y;
+	float z_step, z_x, z_y;
+	unsigned z_at, pan_at;
+	bool bars_were;               /* off before the zoom, which hides them */
 	/* The picture's game, found once a picture (album_game_of) */
 	int game_for, shelf, game;
 	bool has_game;
@@ -54,17 +64,6 @@ typedef struct {
 	char name[192], facts[224];
 	int words_for;
 } viewer;
-
-static long now_secs(void)
-{
-	time_t t = time(NULL);
-	struct tm tm;
-	long s;
-
-	localtime_r(&t, &tm);
-	s = shot_secs(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
-	return s < 0 ? 0 : s;
-}
 
 static float part(unsigned at, unsigned now, unsigned ms)
 {
@@ -81,19 +80,23 @@ static void want(viewer *v)
 	char path[1536];
 	int side = (int)lroundf((float)(ZYPEROS_SCREEN_W > ZYPEROS_SCREEN_H ? ZYPEROS_SCREEN_W : ZYPEROS_SCREEN_H) * ds_focus_k());
 
+	if (v->step > 1) side = side * v->step > ZOOM_SIDE ? ZOOM_SIDE : side * v->step;
+
 	if (st->view_for != v->i) {
 		if (x->t) SDL_DestroyTexture(x->t);
 		memset(x, 0, sizeof *x);
 		st->view_for = v->i;
 	}
-	if (x->t || x->asked || x->failed) return;
+	if (x->asked || x->failed || (x->t && (x->side >= side || !album_tex_cut(x)))) return;
 	album_path(album_at(st, v->i), path, sizeof path);
-	x->asked = true;
+	st->view_side = side;
 	if (!texload_running()) {
+		if (x->t) SDL_DestroyTexture(x->t);
 		x->t = album_load_now(st->a->r, path, side, &x->w, &x->h);
+		x->side = side;
 		x->failed = !x->t;
-	} else if (!texload_want_fit(ALBUM_VIEW_SYS, v->i, path, side)) {
-		x->asked = false;
+	} else if (texload_want_fit(ALBUM_VIEW_SYS, v->i, path, side)) {
+		x->asked = true;
 	}
 }
 
@@ -108,7 +111,7 @@ static const album_tex *picture(viewer *v, SDL_FRect *at)
 	bool whole;
 
 	if (!x) return NULL;
-	whole = album_at(st, v->i)->kind == ALB_SHOT && (x == &st->view || (x->w < TILE_SIDE && x->h < TILE_SIDE));
+	whole = album_at(st, v->i)->kind == ALB_SHOT && (x == &st->view || !album_tex_cut(x));
 	alb_fit(x->w, x->h, pw, ph, whole, &ow, &oh);
 	at->w = (float)ow / k;
 	at->h = (float)oh / k;
@@ -120,6 +123,75 @@ static const album_tex *picture(viewer *v, SDL_FRect *at)
 static float mix(float a, float b, float t)
 {
 	return a + (b - a) * t;
+}
+
+/* ---- the zoom ----------------------------------------------------------- */
+
+/* The middle's way from the screen's, kept where the picture covers the
+ * screen on each side it is larger on */
+static void pan_keep(viewer *v)
+{
+	SDL_FRect at;
+	float mx, my;
+
+	if (!picture(v, &at)) return;
+	mx = (float)alb_pan_most((int)lroundf(at.w * (float)v->step), ZYPEROS_SCREEN_W);
+	my = (float)alb_pan_most((int)lroundf(at.h * (float)v->step), ZYPEROS_SCREEN_H);
+	v->pan_x = v->pan_x > mx ? mx : v->pan_x < -mx ? -mx : v->pan_x;
+	v->pan_y = v->pan_y > my ? my : v->pan_y < -my ? -my : v->pan_y;
+}
+
+static void zoom_step(viewer *v, int to)
+{
+	unsigned now = anim_now();
+	float t = part(v->z_at, now, DS_MS_MOVE);
+
+	v->z_step = mix(v->z_step, (float)v->step, t);
+	v->z_x = mix(v->z_x, v->pan_x, t);
+	v->z_y = mix(v->z_y, v->pan_y, t);
+	v->z_at = now ? now : 1;
+	/* The bars are out of the way of a picture looked at closely, and back
+	 * with the whole of it, if they were there */
+	if (v->step == 1) {
+		v->bars_were = v->bars_off;
+		v->bars_off = true;
+	} else if (to == 1) {
+		v->bars_off = v->bars_were;
+	}
+	v->pan_x = v->pan_x * (float)to / (float)v->step;
+	v->pan_y = v->pan_y * (float)to / (float)v->step;
+	v->step = to;
+	pan_keep(v);
+	fprintf(stderr, "album: picture at %dx\n", to);
+}
+
+/* The whole picture again, at once: another one came */
+static void zoom_rest(viewer *v)
+{
+	if (v->step > 1) v->bars_off = v->bars_were;
+	v->step = 1;
+	v->z_step = 1;
+	v->pan_x = v->pan_y = v->z_x = v->z_y = 0;
+	v->z_at = 0;
+}
+
+/* A held direction moves a zoomed picture under the screen, on both axes at
+ * once; one that cannot move is heard on its press */
+static void pan(viewer *v)
+{
+	const in_state *in = &v->st->a->in;
+	unsigned now = anim_now();
+	float d = (float)(now - v->pan_at > 50 ? 50 : now - v->pan_at) * PAN_SPEED / 1000, x = v->pan_x, y = v->pan_y;
+	int dx = (in->down[IN_LEFT] != 0) - (in->down[IN_RIGHT] != 0), dy = (in->down[IN_UP] != 0) - (in->down[IN_DOWN] != 0);
+
+	v->pan_at = now;
+	if (!dx && !dy) return;
+	v->pan_x += (float)dx * d;
+	v->pan_y += (float)dy * d;
+	pan_keep(v);
+	if (d > 0 && v->pan_x == x && v->pan_y == y &&
+	    (in->pressed[IN_LEFT] || in->pressed[IN_RIGHT] || in->pressed[IN_UP] || in->pressed[IN_DOWN]))
+		uisound_play(DS_SOUND_EDGE);
 }
 
 /* ---- the sheet's rows --------------------------------------------------- */
@@ -181,7 +253,7 @@ static void draw_bars(viewer *v)
 	const alb_item *it = album_at(st, v->i);
 	int W = ZYPEROS_SCREEN_W, H = ZYPEROS_SCREEN_H, band = H - DS_ALBUM_BAND_H, nf = 0, nw, fw, cw, x;
 	SDL_Color plate = ui_col(theme()->surface, 237);
-	char name[192], place[48];
+	char name[192], place[48], zoom[24];
 	key_hint hints[5];
 
 	/* The card: the name, and under it the system and when */
@@ -215,12 +287,15 @@ static void draw_bars(viewer *v)
 		album_tile_draw(st, j, &q);
 	}
 	hints[nf++] = (key_hint){ "B", T(S_GAMES_BACK) };
+	/* Delete is in More too, and in Recently Deleted its words are long:
+	 * there it is said, and here the zoom */
 	if (st->list_del) {
-		hints[nf++] = (key_hint){ "X", T(S_ALBUM_FOREVER) };
-		hints[nf++] = (key_hint){ "Y", T(S_ALBUM_RESTORE) };
+		hints[nf++] = (key_hint){ abk_name(st->keys.key[ABK_DELETE]), T(S_ALBUM_FOREVER) };
+		hints[nf++] = (key_hint){ abk_name(st->keys.key[ABK_FAV]), T(S_ALBUM_RESTORE) };
 	} else {
-		hints[nf++] = (key_hint){ "X", T(S_GAMEMENU_DELETE_YES) };
-		hints[nf++] = (key_hint){ "Y", T(it->fav ? S_ALBUM_UNFAVORITE : S_ALBUM_FAVORITE) };
+		snprintf(zoom, sizeof zoom, "%s/%s", abk_name(st->keys.key[ABK_OUT]), abk_name(st->keys.key[ABK_IN]));
+		hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
+		hints[nf++] = (key_hint){ abk_name(st->keys.key[ABK_FAV]), T(it->fav ? S_ALBUM_UNFAVORITE : S_ALBUM_FAVORITE) };
 	}
 	hints[nf++] = (key_hint){ "MENU", T(S_ALBUM_MORE) };
 	hints[nf++] = (key_hint){ "A", T(S_ALBUM_HIDE_BARS) };
@@ -298,6 +373,15 @@ static void view_draw(viewer *v)
 			dst.w = mix((float)v->from.w, at.w, t);
 			dst.h = mix((float)v->from.h, at.h, t);
 		}
+		if (v->step > 1 || v->z_at) {
+			float z = part(v->z_at, now, DS_MS_MOVE), s = mix(v->z_step, (float)v->step, z);
+
+			dst.x = (float)W / 2 + mix(v->z_x, v->pan_x, z) - dst.w * s / 2;
+			dst.y = (float)H / 2 + mix(v->z_y, v->pan_y, z) - dst.h * s / 2;
+			dst.w *= s;
+			dst.h *= s;
+			if (z >= 1 && v->step == 1) v->z_at = 0;
+		}
 		dst.x += (float)(v->slide * SLIDE) * (1 - st_);
 		larger = dst.w * ds_focus_k() >= (float)src.w;
 		SDL_SetTextureScaleMode(x->t, larger && album_at(st, v->i)->kind == ALB_SHOT ? SDL_ScaleModeNearest : SDL_ScaleModeLinear);
@@ -329,7 +413,8 @@ static long key_of(const album_state *st, int j)
 {
 	alb_head h;
 
-	alb_head_of(album_at(st, j)->when, now_secs(), &h);
+	/* A day each, whatever its age and the grid's zoom */
+	alb_head_of(album_at(st, j)->when, album_now(), ALB_G_DAYS, &h);
 	return h.key;
 }
 
@@ -339,6 +424,7 @@ static void step_to(viewer *v, int to, in_button b)
 	v->slide = to > v->i ? 1 : -1;
 	v->slide_at = anim_now();
 	v->i = to;
+	zoom_rest(v);
 	album_focus(v->st, to);
 }
 
@@ -350,6 +436,7 @@ static bool settle(viewer *v)
 
 	if (!st->nlist || !pictures_in_sight(st)) return false;
 	if (v->i >= st->nlist) v->i = st->nlist - 1;
+	zoom_rest(v);
 	album_focus(st, v->i);
 	v->words_for = v->game_for = -1;
 	v->slide = 1;
@@ -363,6 +450,7 @@ static int act(viewer *v, int row)
 {
 	album_state *st = v->st;
 	app *a = st->a;
+	int n = st->nlist;
 
 	switch (row) {
 	case ROW_PLAY:
@@ -379,6 +467,8 @@ static int act(viewer *v, int row)
 	case ROW_FAV:
 		if (!album_do_fav(st, v->i)) return 1;
 		v->sheet = false;
+		/* The picture stays, but for in Favorites, which it left */
+		if (st->nlist == n) return 1;
 		return settle(v) ? 1 : 0;
 	case ROW_DELETE:
 		if (!album_do_delete(st, v->i)) return 1;
@@ -402,6 +492,7 @@ static int view_keys(viewer *v)
 	album_state *st = v->st;
 	app *a = st->a;
 	in_state *in = &a->in;
+	const abk_keys *k = &st->keys;
 	int n = st->nlist;
 
 	if (v->sheet) {
@@ -424,9 +515,39 @@ static int view_keys(viewer *v)
 		v->bars_off = !v->bars_off;
 		return 1;
 	}
-	/* Any other key brings the card and the band back, and does what it does */
-	for (int b = 0; b < IN_COUNT; b++)
-		if (in->pressed[b] && b != IN_ACCEPT) v->bars_off = false;
+	if (in->pressed[k->key[ABK_IN]]) {
+		if (v->step >= ALB_STEPS || !st->view.t) {
+			uisound_play(DS_SOUND_EDGE);
+		} else {
+			step_sound(a, IN_R1, 0, 1);
+			zoom_step(v, v->step + 1);
+		}
+		return 1;
+	}
+	/* Farther than the whole of it is the page, as B */
+	if (in->pressed[k->key[ABK_OUT]]) {
+		if (v->step == 1) {
+			uisound_play(DS_SOUND_BACK);
+			return 2;
+		}
+		step_sound(a, IN_L1, 0, 1);
+		zoom_step(v, v->step - 1);
+		return 1;
+	}
+	if (v->step > 1) {
+		if (in->pressed[IN_BACK]) {
+			uisound_play(DS_SOUND_BACK);
+			zoom_step(v, 1);
+			return 1;
+		}
+		pan(v);
+		if (in->pressed[IN_LEFT] || in->pressed[IN_RIGHT] || in->pressed[IN_UP] || in->pressed[IN_DOWN] ||
+		    in->down[IN_LEFT] || in->down[IN_RIGHT] || in->down[IN_UP] || in->down[IN_DOWN]) return 1;
+	} else {
+		/* Any other key brings the card and the band back, and does what it does */
+		for (int b = 0; b < IN_COUNT; b++)
+			if (in->pressed[b] && b != IN_ACCEPT) v->bars_off = false;
+	}
 	if (in->pressed[IN_BACK]) {
 		uisound_play(DS_SOUND_BACK);
 		return 2;
@@ -446,12 +567,14 @@ static int view_keys(viewer *v)
 		else step_to(v, to, b);
 		return 1;
 	}
-	if (in->pressed[IN_L1] || in->pressed[IN_R1]) {
+	if (in->pressed[k->key[ABK_PREV]] || in->pressed[k->key[ABK_NEXT]]) {
 		/* The first picture of the day before, or of the day after */
 		long key = key_of(st, v->i);
 		int j = v->i;
 
-		if (in->pressed[IN_R1]) {
+		bool after = in->pressed[k->key[ABK_NEXT]];
+
+		if (after) {
 			while (j < n && key_of(st, j) == key) j++;
 		} else {
 			while (j > 0 && key_of(st, j - 1) == key) j--;
@@ -464,11 +587,11 @@ static int view_keys(viewer *v)
 			}
 		}
 		if (j < 0 || j >= n || j == v->i) uisound_play(DS_SOUND_EDGE);
-		else step_to(v, j, in->pressed[IN_R1] ? IN_R1 : IN_L1);
+		else step_to(v, j, after ? IN_R1 : IN_L1);
 		return 1;
 	}
-	if (in->pressed[IN_Y]) return act(v, st->list_del ? ROW_RESTORE : ROW_FAV);
-	if (in->pressed[IN_X]) return act(v, st->list_del ? ROW_FOREVER : ROW_DELETE);
+	if (in->pressed[k->key[ABK_FAV]]) return act(v, st->list_del ? ROW_RESTORE : ROW_FAV);
+	if (in->pressed[k->key[ABK_DELETE]]) return act(v, st->list_del ? ROW_FOREVER : ROW_DELETE);
 	if (in->pressed[IN_START]) uisound_play(DS_SOUND_DENY);
 	return 1;
 }
@@ -480,6 +603,8 @@ static void view_open(viewer *v, album_state *st, int at, SDL_Rect from)
 	v->i = at;
 	v->from = from;
 	v->words_for = v->game_for = -1;
+	v->step = 1;
+	v->z_step = 1;
 }
 
 int album_view(album_state *st, int at, SDL_Rect from)
@@ -512,6 +637,7 @@ int album_view(album_state *st, int at, SDL_Rect from)
 			out = v.i;
 			v.from = album_cell_on_screen(st, v.i);
 			v.close_at = anim_now();
+			v.z_at = 0;
 			v.bars_off = true;
 		}
 		if (g_menu_closing) break;
@@ -567,6 +693,14 @@ void album_view_shot(album_state *st, const char *name)
 		view_open(&v, st, at, (SDL_Rect){ 0, 0, 0, 0 });
 		album_focus(st, at);
 		v.bars_off = !strcmp(name, "viewer-bars-off");
+		/* Twice in, moved toward its corner */
+		if (!strcmp(name, "viewer-zoom")) {
+			want(&v);
+			zoom_step(&v, 3);
+			v.pan_x = v.pan_y = 9999;
+			pan_keep(&v);
+			v.z_at = 0;
+		}
 		if (!strncmp(name, "sheet", 5)) {
 			v.sheet = true;
 			/* What its rows offer, for the checks that run a shot of it */

@@ -7,7 +7,9 @@
  * (src/albumgrid.h), and their textures. The page is src/album_screen.c's,
  * the viewer src/album_view.c's; nothing else includes this. */
 #include "album.h"
+#include "album_read.h"
 #include "albumgrid.h"
+#include "albumkeys.h"
 #include "app.h"
 
 #include <SDL.h>
@@ -21,11 +23,20 @@ enum { ALBUM_TAB_LIBRARY, ALBUM_TAB_ALBUMS, ALBUM_TABS };
 typedef struct {
 	SDL_Texture *t;
 	int w, h;
+	int side;                     /* the longer side it was read at, at most: smaller, and it is the picture's own size */
 	bool asked, failed;
 } album_tex;
 
+/* Whether it was made smaller as it was read, so a larger read shows more */
+static inline bool album_tex_cut(const album_tex *x)
+{
+	return x->w >= x->side || x->h >= x->side;
+}
+
 typedef struct album_state {
 	app *a;
+	album_reader *rd;             /* the card, while it is read (src/album_read.h); NULL after */
+	unsigned rd_at;
 	alb_item *it;                 /* the card's pictures, the newest first */
 	int n;
 	alb_item *del;                /* Recently Deleted */
@@ -56,6 +67,14 @@ typedef struct album_state {
 	unsigned ring_at;
 	int keep_cur[ALBUM_TABS], keep_top[ALBUM_TABS];   /* each tab's place while another is up */
 	bool oldest;                  /* Sort By: Oldest First */
+	int zoom;                     /* the grid's (src/albumgrid.h's ALB_ZOOMS) */
+	int tile_side;                /* what a cell's picture is read at in this list */
+	/* A zoom's move: the cells grow or shrink about the focused one, from
+	 * `zoom_s` times their size, its middle going from here (the window's
+	 * units) to its place */
+	float zoom_s, zoom_x, zoom_y;
+	unsigned zoom_at;
+	abk_keys keys;                /* the shortcuts */
 	/* The focused picture's words, made when the focus moves */
 	int words_for;
 	char name[192], facts[224];
@@ -64,6 +83,7 @@ typedef struct album_state {
 	 * the place it is of, -1 for none */
 	album_tex view;
 	int view_for;
+	int view_side;                /* what it was last asked at */
 	/* Play Game, picked in the viewer: the page closes and starts it */
 	int play_shelf, play_game;
 	/* Use as Cover wrote one: the shelves' cards are made again at the end */
@@ -79,9 +99,6 @@ static inline alb_item *album_at(const album_state *st, int i)
 /* Shared by the two screens (src/album_screen.c has them) */
 void album_words(album_state *st, const alb_item *it, char *name, size_t nn, char *facts, size_t fn);
 void album_path(const alb_item *it, char *out, size_t n);
-/* The model read again and the list in sight made again, the focus kept on
- * place `cur` or the last one before it */
-void album_reload(album_state *st, int cur);
 /* A picture read now, on this thread, no larger than `max_side`: for a shot,
  * where no worker runs. NULL when it cannot be read. */
 SDL_Texture *album_load_now(SDL_Renderer *r, const char *path, int max_side, int *w, int *h);
@@ -101,8 +118,8 @@ void album_tile_draw(album_state *st, int i, const SDL_Rect *dst);
  * its place among the shelf's games. False when it is not there. */
 bool album_game_of(album_state *st, const alb_item *it, int *shelf, int *game);
 /* What X, Y and the sheet's rows do to the picture at place `at`. Each is
- * heard, says what it did or why it could not, and reads the card again;
- * true when it was done. album_do_forever asks first. */
+ * heard and says what it did or why it could not; the list changes in
+ * memory and the card is not read again. True when it was done. album_do_forever asks first. */
 bool album_do_delete(album_state *st, int at);
 bool album_do_restore(album_state *st, int at);
 bool album_do_forever(album_state *st, int at);

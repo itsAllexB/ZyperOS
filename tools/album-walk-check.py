@@ -18,7 +18,12 @@ Pictures/. The home starts on Album's group. Then:
   - R1 turns to Albums, on Favorites; A on Recently Deleted (the last
     album) opens it on the deleted picture; Y there restores it: the file
     is back, and the album is empty;
-  - B, then B again, and the home is back.
+  - B, then B again, and the home is back;
+  - A again: L2 zooms the Library out to months, then years, where it ends,
+    and R2 back in, the focus on the same picture all along;
+  - A, R2 twice and the d-pad: the picture zoomed and moved, still that one;
+    B is the whole of it, and L2 there is the page again;
+  - MENU, Shortcuts: Zoom Out put on START, which then zooms, and L2 does not.
 
 Delete reads the card no second time: the page reads it once, as it opens.
 
@@ -36,9 +41,11 @@ import argparse
 import importlib.machinery
 import importlib.util
 import os
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -60,11 +67,15 @@ def module(name, path):
     return mod
 
 
-# The smallest PNG there is: one grey pixel. The page reads names and the
-# viewer reads the file; neither needs more.
-PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010800000000'
-                    '3a7e9b550000000a49444154789c6360000000020001e221bc33'
-                    '0000000049454e44ae426082')
+def png(w, h):
+    """A grey picture, as the hotkey writes a file: the viewer zooms only one that reads"""
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 0, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress((b'\0' + b'\x80' * w) * h)) + chunk(b'IEND', b''))
+
+
+PNG = png(256, 224)
 
 SHOTS = ['SNES/Super Metroid (USA) 2026-11-20 09.12.40.png',
          'SNES/Super Metroid (USA) 2026-11-20 09.10.00.png',
@@ -183,7 +194,38 @@ def main():
         check(w.step('a', 'Album Recently Deleted', shot[2]), 'A opens it, on the deleted picture')
         check(w.step('y', 'Album Recently Deleted', ''), 'Y restores it, and the album is empty')
         check((card / shot[2]).is_file() and not gone.exists(), 'its file is back where it was')
+        check(w.text().count('album: read the card') == 1, 'and the card is read no second time for that either')
         check(w.step('b', 'Album Albums'), 'B: the albums')
+        check(w.step('b', 'systems'), 'B: the home')
+        said = lambda what, n: dw.until(lambda: proc.poll() is not None or w.text().count(what) >= n) and w.text().count(what) == n
+        check(w.step('a', 'Album Library', shot[0]) and w.step('right', 'Album Library', shot[1]), 'A: the page again, one to the right')
+        w.press('l2')
+        check(said('album: zoom 2', 1) and w.at('Album Library', shot[1]), 'L2: the months, on the same picture')
+        w.press('l2')
+        check(said('album: zoom 3', 1) and w.at('Album Library', shot[1]), 'L2: the years, on the same picture')
+        w.press('l2')
+        w.press('r2')
+        check(said('album: zoom 2', 2) and w.text().count('album: zoom 3') == 1, 'L2 at the end does nothing, and R2 zooms in')
+        w.press('r2')
+        check(said('album: zoom 1', 1) and w.at('Album Library', shot[1]), 'R2: as it ships')
+        check(w.step('a', 'Album Viewer', shot[1]), 'A: the viewer')
+        w.press('r2')
+        check(said('album: picture at 2x', 1), 'R2: the picture at twice its size')
+        w.press('r2')
+        w.press('right')
+        check(said('album: picture at 3x', 1) and w.at('Album Viewer', shot[1]), 'R2 and Right: three times, moved, the same picture')
+        w.press('b')
+        check(said('album: picture at 1x', 1) and w.at('Album Viewer', shot[1]), 'B: the whole of it')
+        check(w.step('l2', 'Album Library', shot[1]), 'L2 there: the page')
+        check(w.step('menu', 'Album') and w.to('down', 'Shortcuts', 'Album') and w.step('a', 'Shortcuts', 'Zoom Out'), 'MENU: Shortcuts')
+        w.press('a')
+        check(dw.until(lambda: 'Press a button' in w.text()) and True, 'A on Zoom Out waits for a button')
+        w.press('start')
+        check(said('album: shortcuts START R2 Y X L1 R1', 1), 'START is Zoom Out')
+        check(w.step('b', 'Album') and w.step('b', 'Album Library', shot[1]), 'B, B: the page')
+        w.press('l2')
+        w.press('start')
+        check(said('album: zoom 2', 3), 'START zooms out, and L2 does nothing')
         check(w.step('b', 'systems'), 'B: the home')
     finally:
         if proc.poll() is None:

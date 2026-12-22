@@ -31,21 +31,32 @@ bool alb_listed(const char *name)
 	return false;
 }
 
-void alb_head_of(long when, long now, alb_head *out)
+void alb_head_of(long when, long now, alb_group g, alb_head *out)
 {
-	long day = when / 86400, ago = shot_days_before(when, now);
+	long day, ago = shot_days_before(when, now);
 	int ny, h, mi, s;
 
+	if (ago < 0) { when = now; ago = 0; }
+	day = when / 86400;
 	shot_parts(when, &out->year, &out->mon, &out->day, &h, &mi, &s);
 	shot_parts(now, &ny, &h, &mi, &s, &h, &mi);
 	/* 2000-01-01, day 0, was a Saturday */
 	out->wday = (int)((day + 6) % 7);
-	if (ago <= 0) {
+	out->dated = false;
+	if (g == ALB_G_YEARS) {
+		out->kind = ALB_H_YEAR;
+		out->key = 1000000 + out->year;
+	} else if (g == ALB_G_MONTHS) {
+		out->kind = ALB_H_MONTH;
+		out->key = 2000000 + out->year * 12L + out->mon;
+		out->dated = out->year != ny;
+	} else if (ago <= 0) {
 		out->kind = ALB_H_TODAY;
 		out->key = 4000000;
-	} else if (ago < ALB_HEAD_DAYS) {
+	} else if (g == ALB_G_DAYS || ago < ALB_HEAD_DAYS) {
 		out->kind = ago == 1 ? ALB_H_YESTERDAY : ago < 7 ? ALB_H_WEEKDAY : ALB_H_DAY;
 		out->key = 3000000 + day;
+		out->dated = g == ALB_G_DAYS && out->year != ny;
 	} else if (out->year == ny) {
 		out->kind = ALB_H_MONTH;
 		out->key = 2000000 + out->year * 12L + out->mon;
@@ -57,7 +68,14 @@ void alb_head_of(long when, long now, alb_head *out)
 
 /* ---- the scan ------------------------------------------------------------- */
 
-typedef struct { alb_item *it; int n, cap; bool full; } alb_list;
+/* `count`: how many alone, no item kept and no file looked at */
+typedef struct { alb_item *it; int n, cap; bool full, count; const atomic_bool *stop; } alb_list;
+
+/* No more to be read: out of memory, or told to stop */
+static bool list_over(const alb_list *l)
+{
+	return l->full || (l->stop && atomic_load_explicit(l->stop, memory_order_relaxed));
+}
 
 static alb_item *list_add(alb_list *l)
 {
@@ -74,42 +92,50 @@ static alb_item *list_add(alb_list *l)
 }
 
 /* A file's own time as shot_secs keeps one: its wall clock */
-static long file_when(const char *path)
+static long stat_when(const struct stat *st)
 {
-	struct stat st;
 	struct tm tm;
-	time_t t;
+	time_t t = st->st_mtime;
 	long when;
 
-	if (stat(path, &st) != 0) return -1;
-	t = st.st_mtime;
 	localtime_r(&t, &tm);
 	when = shot_secs(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
 	return when < 0 ? 0 : when;
 }
 
+static long file_when(const char *path)
+{
+	struct stat st;
+
+	return stat(path, &st) != 0 ? -1 : stat_when(&st);
+}
+
 /* One folder of shots, `rel` from the card's root */
 static void scan_shots(const char *card, const char *rel, bool openbor, int owner, alb_list *l)
 {
-	char dir[1024], game[256], full[1536];
+	char dir[1024], game[256];
 	struct dirent *e;
+	struct stat st;
 	DIR *d;
 
 	snprintf(dir, sizeof dir, "%s/%s", card, rel);
 	if (!(d = opendir(dir))) return;
-	while (!l->full && (e = readdir(d))) {
+	while (!list_over(l) && (e = readdir(d))) {
 		alb_item *it;
 		long when = 0;
 
 		if (card_hidden_name(e->d_name)) continue;
 		if (openbor) {
 			if (!shot_parse_openbor(e->d_name, game, sizeof game, NULL)) continue;
-			snprintf(full, sizeof full, "%s/%s", dir, e->d_name);
-			if ((when = file_when(full)) < 0) continue;
+			if (!l->count) {
+				if (fstatat(dirfd(d), e->d_name, &st, 0) != 0) continue;
+				when = stat_when(&st);
+			}
 		} else if (!shot_parse(e->d_name, game, sizeof game, &when)) {
 			continue;
 		}
 		if (strlen(rel) + 1 + strlen(e->d_name) >= sizeof it->path) continue;
+		if (l->count) { l->n++; continue; }
 		if (!(it = list_add(l))) break;
 		snprintf(it->path, sizeof it->path, "%s/%s", rel, e->d_name);
 		it->when = when;
@@ -122,21 +148,24 @@ static void scan_shots(const char *card, const char *rel, bool openbor, int owne
 
 static void scan_pictures(const char *card, const char *rel, int depth, alb_list *l)
 {
-	char dir[1024], sub[512], full[1536];
+	char dir[1024], sub[512];
 	struct dirent *e;
 	struct stat st;
 	DIR *d;
 
 	snprintf(dir, sizeof dir, "%s/%s", card, rel);
 	if (!(d = opendir(dir))) return;
-	while (!l->full && (e = readdir(d))) {
+	while (!list_over(l) && (e = readdir(d))) {
 		alb_item *it;
-		long when;
 
 		if (card_hidden_name(e->d_name)) continue;
 		if (strlen(rel) + 1 + strlen(e->d_name) >= sizeof it->path) continue;
-		snprintf(full, sizeof full, "%s/%s", dir, e->d_name);
-		if (stat(full, &st) != 0) continue;
+		/* Counted by its name, where the folder says what kind it is */
+		if (l->count && e->d_type == DT_REG) {
+			l->n += alb_listed(e->d_name);
+			continue;
+		}
+		if (fstatat(dirfd(d), e->d_name, &st, 0) != 0) continue;
 		if (S_ISDIR(st.st_mode)) {
 			if (depth < ALB_PICTURES_DEPTH) {
 				snprintf(sub, sizeof sub, "%s/%s", rel, e->d_name);
@@ -144,10 +173,11 @@ static void scan_pictures(const char *card, const char *rel, int depth, alb_list
 			}
 			continue;
 		}
-		if (!S_ISREG(st.st_mode) || !alb_listed(e->d_name) || (when = file_when(full)) < 0) continue;
+		if (!S_ISREG(st.st_mode) || !alb_listed(e->d_name)) continue;
+		if (l->count) { l->n++; continue; }
 		if (!(it = list_add(l))) break;
 		snprintf(it->path, sizeof it->path, "%s/%s", rel, e->d_name);
-		it->when = when;
+		it->when = stat_when(&st);
 		it->owner = -1;
 		it->kind = ALB_PIC;
 	}
@@ -161,12 +191,11 @@ static int newest_first(const void *x, const void *y)
 	return a->when != b->when ? (a->when > b->when ? -1 : 1) : strcmp(a->path, b->path);
 }
 
-int alb_scan(const char *card, const alb_sys *sys, int nsys, int openbor, alb_item **out)
+/* Every folder Album has pictures in */
+static void scan_all(const char *card, const alb_sys *sys, int nsys, int openbor, alb_list *l)
 {
-	alb_list l = { 0 };
 	char rel[512];
 
-	*out = NULL;
 	for (int si = 0; si < nsys; si++) {
 		int k;
 
@@ -175,18 +204,53 @@ int alb_scan(const char *card, const alb_sys *sys, int nsys, int openbor, alb_it
 			if (sys[k].folder && !strcmp(sys[k].folder, sys[si].folder)) break;
 		if (k == si) {
 			snprintf(rel, sizeof rel, "%s/%s", SHOT_DIR, sys[si].folder);
-			scan_shots(card, rel, false, si, &l);
+			scan_shots(card, rel, false, si, l);
 		}
-		if (si == openbor) scan_shots(card, SHOT_OPENBOR_DIR, true, si, &l);
+		if (si == openbor) scan_shots(card, SHOT_OPENBOR_DIR, true, si, l);
 	}
 	snprintf(rel, sizeof rel, "%s/%s", SHOT_DIR, SHOT_LAUNCHER_DIR);
-	scan_shots(card, rel, false, -1, &l);
-	scan_pictures(card, ALB_PICTURES_DIR, 1, &l);
-	if (l.full) { free(l.it); return -1; }
+	scan_shots(card, rel, false, -1, l);
+	scan_pictures(card, ALB_PICTURES_DIR, 1, l);
+}
+
+int alb_scan(const char *card, const alb_sys *sys, int nsys, int openbor, const atomic_bool *stop, alb_item **out)
+{
+	alb_list l = { .stop = stop };
+
+	*out = NULL;
+	scan_all(card, sys, nsys, openbor, &l);
+	if (list_over(&l)) { free(l.it); return -1; }
 	if (!l.n) { free(l.it); return 0; }
 	qsort(l.it, (size_t)l.n, sizeof *l.it, newest_first);
 	*out = l.it;
 	return l.n;
+}
+
+int alb_count(const char *card, const alb_sys *sys, int nsys, int openbor)
+{
+	alb_list l = { .count = true };
+
+	scan_all(card, sys, nsys, openbor, &l);
+	return l.n;
+}
+
+int alb_put_in(alb_item **it, int *n, const alb_item *x)
+{
+	alb_item *g = realloc(*it, (size_t)(*n + 1) * sizeof *g);
+	int lo = 0, hi = *n;
+
+	if (!g) return -1;
+	*it = g;
+	while (lo < hi) {
+		int mid = (lo + hi) / 2;
+
+		if (newest_first(&g[mid], x) < 0) lo = mid + 1;
+		else hi = mid;
+	}
+	memmove(&g[lo + 1], &g[lo], (size_t)(*n - lo) * sizeof *g);
+	g[lo] = *x;
+	(*n)++;
+	return lo;
 }
 
 /* ---- the albums ----------------------------------------------------------- */

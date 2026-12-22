@@ -20,6 +20,13 @@ static int cols_for(int canvas_w, int aim, int gap, int *w, int *x0)
 	return cols;
 }
 
+int alb_zoom_tile(int zoom)
+{
+	static const int TILE[ALB_ZOOMS] = { DS_ALBUM_TILE_NEAR, DS_ALBUM_TILE, DS_ALBUM_TILE_FAR, DS_ALBUM_TILE_FARTHEST };
+
+	return TILE[zoom < 0 ? 0 : zoom >= ALB_ZOOMS ? ALB_ZOOMS - 1 : zoom];
+}
+
 static bool lay_begin(alb_layout *out, int n, int canvas_h, bool albums)
 {
 	memset(out, 0, sizeof *out);
@@ -35,12 +42,12 @@ static bool lay_begin(alb_layout *out, int n, int canvas_h, bool albums)
 	return true;
 }
 
-bool alb_lay_photos(const long *key, int n, bool flat, int canvas_w, int canvas_h, alb_layout *out)
+bool alb_lay_photos(const long *key, int n, bool flat, int tile, int canvas_w, int canvas_h, alb_layout *out)
 {
 	int w, x0, y = 0, col = 0, row = -1;
 
 	if (!lay_begin(out, n, canvas_h, false)) return false;
-	out->cols = cols_for(canvas_w, DS_ALBUM_TILE, DS_ALBUM_GAP, &w, &x0);
+	out->cols = cols_for(canvas_w, tile, DS_ALBUM_GAP, &w, &x0);
 	if (n <= 0) return true;
 	for (int i = 0; i < n; i++) {
 		if (flat ? i == 0 : (i == 0 || key[i] != key[i - 1])) {
@@ -58,7 +65,7 @@ bool alb_lay_photos(const long *key, int n, bool flat, int canvas_w, int canvas_
 			col = 0;
 			row++;
 		}
-		out->cell[i] = (alb_cell){ x0 + col * (w + DS_ALBUM_GAP), y, w, w, (short)row, (short)col };
+		out->cell[i] = (alb_cell){ x0 + col * (w + DS_ALBUM_GAP), y, w, w, row, col };
 		col++;
 	}
 	out->n = n;
@@ -78,7 +85,7 @@ bool alb_lay_albums(int n, int canvas_w, int canvas_h, alb_layout *out)
 	for (int i = 0; i < n; i++) {
 		int c = i % out->cols, r = i / out->cols;
 
-		out->cell[i] = (alb_cell){ x0 + c * (w + DS_ALBUM_CARD_GAP), DS_ALBUM_FLAT_TOP + r * pitch, w, h, (short)r, (short)c };
+		out->cell[i] = (alb_cell){ x0 + c * (w + DS_ALBUM_CARD_GAP), DS_ALBUM_FLAT_TOP + r * pitch, w, h, r, c };
 	}
 	out->n = n;
 	out->height = DS_ALBUM_FLAT_TOP + ((n + out->cols - 1) / out->cols) * pitch;
@@ -178,4 +185,18 @@ void alb_fit(int w, int h, int room_w, int room_h, bool whole, int *ow, int *oh)
 	}
 	if (*ow < 1) *ow = 1;
 	if (*oh < 1) *oh = 1;
+}
+
+void alb_zoom_fit(int w, int h, int room_w, int room_h, bool whole, int step, int *ow, int *oh)
+{
+	alb_fit(w, h, room_w, room_h, whole, ow, oh);
+	if (step < 1) step = 1;
+	if (step > ALB_STEPS) step = ALB_STEPS;
+	*ow *= step;
+	*oh *= step;
+}
+
+int alb_pan_most(int size, int room)
+{
+	return size > room ? (size - room) / 2 : 0;
 }

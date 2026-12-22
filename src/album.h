@@ -9,6 +9,7 @@
  * holds this (make check-album). */
 #include "db.h"
 
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -32,20 +33,28 @@ typedef struct {
  * copies, and .DS_Store in each folder). */
 bool alb_listed(const char *name);
 
-/* The heading a picture is under on the Library (DESIGN.md 11.68): a day
- * each for the last 30 (Today, Yesterday, the weekday for the five before,
- * then "December 12"), then a month each of this year, then a year each.
+/* The heading a picture is under on the Library (DESIGN.md 11.68), by how
+ * far the grid is zoomed: the farther, the more a heading holds.
+ *   ALB_G_DAYS    a day each, whatever its age: Today, Yesterday, the
+ *                 weekday for the five before, then "December 12", with the
+ *                 year for one of another year
+ *   ALB_G_RECENT  those for the last 30 days, then a month each of this
+ *                 year, then a year each: as it ships
+ *   ALB_G_MONTHS  a month each, with the year for one of another year
+ *   ALB_G_YEARS   a year each
  * By the calendar's days alone, as src/shotname.h keeps a time: never
- * through a time zone. A picture later than now is under Today. */
+ * through a time zone. A picture later than now is under now's. */
+typedef enum { ALB_G_DAYS, ALB_G_RECENT, ALB_G_MONTHS, ALB_G_YEARS } alb_group;
 typedef enum { ALB_H_TODAY, ALB_H_YESTERDAY, ALB_H_WEEKDAY, ALB_H_DAY, ALB_H_MONTH, ALB_H_YEAR } alb_head_kind;
 typedef struct {
 	alb_head_kind kind;
 	int year, mon, day;
 	int wday;          /* 0 Sunday */
+	bool dated;        /* a day or a month of another year than now's: said with its year */
 	long key;          /* the same for two pictures under one heading; a later heading's is larger */
 } alb_head;
 /* `when` and `now` as shot_secs keeps them */
-void alb_head_of(long when, long now, alb_head *out);
+void alb_head_of(long when, long now, alb_group g, alb_head *out);
 /* The days a heading of its own goes back */
 #define ALB_HEAD_DAYS 30
 
@@ -61,9 +70,19 @@ typedef struct { const char *folder; } alb_sys;
  * Pictures/ to a depth of ALB_PICTURES_DEPTH, a folder whose name starts
  * with a dot not entered. Names only, and a stat for those whose name has
  * no time (OpenBOR's, Pictures'): their time is the file's own, as a wall
- * clock. How many; 0 and *out NULL for none; -1 with no memory. */
+ * clock. How many; 0 and *out NULL for none; -1 with no memory.
+ *
+ * It takes as long as the card has pictures (10,000 in Pictures/ are half a
+ * second on the Pixel 2), so the page runs it off the frame: `stop` (NULL
+ * for never) set true from another thread ends it, -1 and nothing. */
 #define ALB_PICTURES_DEPTH 8
-int alb_scan(const char *card, const alb_sys *sys, int nsys, int openbor, alb_item **out);
+int alb_scan(const char *card, const alb_sys *sys, int nsys, int openbor, const atomic_bool *stop, alb_item **out);
+/* How many alb_scan would list: the folders' names alone, no file looked at
+ * and nothing sorted */
+int alb_count(const char *card, const alb_sys *sys, int nsys, int openbor);
+/* A picture into a list alb_scan made, at its place in the order (Restore):
+ * that place, or -1 with no memory and the list as it was */
+int alb_put_in(alb_item **it, int *n, const alb_item *x);
 
 /* The Albums tab: Favorites, Pictures, a game each (the game with the
  * newest picture first; one game on two systems is two), and Recently

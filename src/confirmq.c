@@ -62,6 +62,7 @@ static const cq_def CQ[CQ_COUNT] = {
 	                  CANCEL, S_UPDATEPAGE_ROLLBACK, 0 },
 	[CQ_COLLECT_DELETE] = { "collection-delete", S_COLLECT_DELETE, S_COLLECT_DELETE_ASK, NONE,
 	                        CANCEL, DEL, CQ_LOSES },
+	[CQ_ALBUM_SWAP] = { "album-swap", S_ALBUM_SWAP_HEADING, S_HOTKEYS_SWAP_Q, NONE, CANCEL, S_HOTKEYS_SWAP, 0 },
 	[CQ_ALBUM_FOREVER] = { "album-forever", S_ALBUM_FOREVER, S_ALBUM_FOREVER_ASK, NONE, CANCEL, DEL, CQ_LOSES },
 	[CQ_MEDIA_VIDEO_DELETE] = { "media-video-delete", S_MEDIA_DELETE_HEADING, S_MEDIA_DELETE_ASK, NONE,
 	                            CANCEL, DEL, CQ_LOSES },

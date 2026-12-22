@@ -33,10 +33,6 @@ void album_screen(app *a);
  * shelf's own pass gives it every result it gets, since a menu over the page
  * draws through that pass. */
 bool album_put(texload_got *g);
-/* How many pictures the card has that Album lists, and in *deleted how
- * many Recently Deleted holds: a read of its folders' names, for the home's
- * group (src/shelfbuild.c) */
-int album_count(app *a, int *deleted);
 
 /* --album NAME, for a shot: library, library-scrolled, albums, open,
  * deleted, deleted-empty, empty, or delete-now (X on the first picture); and the viewer's (src/album_view.h):
