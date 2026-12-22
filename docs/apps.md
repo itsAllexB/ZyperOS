@@ -56,8 +56,16 @@ block-drop-32.zyper           one squashfs file
 ### zyper.manifest
 
 Text, one key a line, as System Update's lists are (docs/updates.md): the
-handheld needs no JSON or YAML parser. A key the reader does not know is read
-past.
+handheld needs no JSON or YAML parser. The handheld reads past a key it does
+not know, so an older ZyperOS reads a newer pack; the catalog's robot and
+`zypack-check FILE` refuse one, since a misspelled `asks` would be lost in
+silence. One space after the key, no empty line, 255 bytes a line and 8192 a
+file at most, LF or CRLF.
+
+Every manifest has `id`, `name`, `by`, `kind`, `what`, `line`, `version`,
+`build`, `api`, `runtime`, `license` and `source`, each once; `exec` with
+`runtime native` and never with another. `asks`, `folder`, `memory`,
+`control` and `needs` are there when the app needs them.
 
 ```
 zyper-pack 1
@@ -86,7 +94,7 @@ The pack, its names and its addresses in this file are made up.
 | Key | What it is |
 |---|---|
 | `zyper-pack` | The format, first line. A change an old reader must not read past changes this number. |
-| `id` | Lower case letters, digits and dashes, 3 to 32. Unique in the catalog and never given to another app. Its folder's name on the card. |
+| `id` | Lower case letters, digits and dashes, 3 to 32, the first a letter. Unique in the catalog and never given to another app. Its folder's name on the card. |
 | `name` | As the shelf shows it, 24 characters at most. |
 | `by` | Who made it, as the store shows it. |
 | `kind` | `games`, `apps` or `tools`: its tab in the store. |
@@ -99,10 +107,10 @@ The pack, its names and its addresses in this file are made up.
 | `exec` | The program, inside the pack. Not for a runtime's games. |
 | `license` | An SPDX name of an open license; its text is `LICENSE`. |
 | `source` | The public repository it is built from. |
-| `asks` | One line for each thing it asks for beyond its own folder: the permission, then the maker's reason, which the handheld shows. |
+| `asks` | One line for each thing it asks for beyond its own folder: `rumble`, `lights` or `internet`, then the maker's reason in 60 characters at most, which the handheld shows. A card folder is asked for by `folder`, not here. |
 | `folder` | One folder at the top of the card that is the player's and that the app uses (`Books`). See Card folders. |
-| `memory` | The most memory it means to use, in MB. |
-| `control` | A button and what it does, for the in-game menu's All Controls. |
+| `memory` | The most memory it means to use, in MB, 1 to 4096. With none the robot's start check holds it to 256. |
+| `control` | A button and what it does, for the in-game menu's All Controls. The buttons: `a b x y l1 r1 l2 r2 l3 r3 start select up down left right dpad lstick rstick`. |
 | `needs` | Hardware it cannot work without (`stick`). The store hides it on a handheld that lacks it. |
 
 Its words for the store's page (the longer text, what is new in this
@@ -157,13 +165,22 @@ writes, and open the graphics driver as ports do.
 |---|---|---|
 | Files | Its pack read only, its own folder, its card folder if it names one, the system's libraries read only, and the device nodes for the screen, sound and buttons. No Roms, no Saves, no settings, no accounts, no other app. | A mount namespace of its own, as a port's root is (tools/portroot.c); nothing else is in it. |
 | The system's own files | `/sys` read only: Mesa finds the graphics driver through it, and an app with none gets no picture ("EGL not initialized"). A `/proc` of its own processes alone, with no kernel settings in it. | The read-only flag on that mount; `subset=pid` and `hidepid=4` on `/proc` (Linux 5.8 on; an older kernel gets the whole `/proc`, read only). |
+| Devices | The nodes for the screen, the sound and the pad, opened as ever; none made, renamed or removed. | Each bound read only: a node on a read-only mount still opens for writing. |
 | Rights | Root's user number with every capability dropped, for good. It cannot mount, load a module, set the clock or change another process. | The capability sets, the bounding set and no_new_privs. |
-| System calls | No network unless it has `internet`. No signal to another process, no ptrace, mount, bpf, reboot or module call. | A seccomp filter, set before the app starts. |
+| System calls | No network unless it has `internet`. No signal to another process, by `kill` or by making it a file's owner; no other process's limits, CPUs or priority; no new namespace, by `unshare` or by `clone`; no ptrace, mount, bpf, reboot or module call; nothing typed into a terminal. | A seccomp filter, set before the app starts. |
+| Open files | The three standard ones. | Every other one closed before the box is built. |
 | Memory | It goes first when memory runs out, before the launcher. | Its out-of-memory score. |
 | The system's keys | MENU, the volume keys and POWER are read outside the box, as over a port (tools/portkeys.c); MENU+START held still goes home. | They never enter the box. |
 
-Later, with no change to any app: process and network namespaces, memory
-limits, Landlock.
+An app is one process with threads. A thread starts through `clone` (the
+filter answers `clone3` with "not there", and the C library falls back),
+and a thread's priority or CPUs set by its own id are refused, which SDL
+takes as a no. A child an app forks cannot signal itself, since the filter
+knows one process id. Not held yet: System V and POSIX message queues and
+shared memory are the system's own, which ALSA's mix needs.
+
+Later, with no change to any app: process, IPC and network namespaces,
+memory limits, Landlock.
 
 Tried on a Pixel 2 and an R36S with a first cut of the box (2026-12-22),
 started from the Ports shelf as a port is: a program in it drew with
@@ -201,9 +218,14 @@ leaves it, since what is in it is the player's. The app opens on it and says
 where to put files when it is empty; nothing is asked at the first start. For
 files kept somewhere else, the app has the system's folder picker.
 
-A folder's name is a plain word in Title Case. The system's own folders
-(Roms, Saves, Bios, Music, Audiobooks, Videos, Menu Music, Save States, Apps)
-and every dot folder are never an app's. Two apps may name the same folder.
+A folder's name is plain words in Title Case: letters, digits and single
+spaces, 32 at most. The system's own folders are never an app's, in any case
+of their letters, since the card holds "books" and "Books" to be one folder:
+Roms, Saves, Bios, Music, Audiobooks, Videos, Menu Music, Save States, Apps,
+ZyperOS, Cheats, Collections, Screenshots, Emulators, Licenses, Borders,
+Overlays, Developer, Windows's System Volume Information, the names Windows
+keeps for devices (CON, NUL, COM1 and their like), and every dot folder. Two
+apps may name the same folder.
 
 ## The catalog
 
