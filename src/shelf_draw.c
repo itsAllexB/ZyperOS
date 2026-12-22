@@ -399,9 +399,10 @@ static void draw_systems(app *a)
 
 		/* A shelf of one read "1 games". Favorites hits it first because it
 		 * starts empty and grows one at a time, but any system with a single
-		 * ROM has always said it. Screenshots counts its pictures. */
+		 * ROM has always said it. Album counts its pictures, its group
+		 * holding none of them (shelf_album_count). */
 		if (shots_shelf(a, a->sys_cursor))
-			snprintf(line, sizeof line, TN(S_ALBUM_COUNT, gc), gc);
+			snprintf(line, sizeof line, TN(S_ALBUM_COUNT, shelf_album_count()), shelf_album_count());
 		else if (gc > 0)
 			snprintf(line, sizeof line, TN(S_SHELF_GAMES, gc), gc);
 		else snprintf(line, sizeof line, "%s", T(S_SHELF_NO_GAMES));

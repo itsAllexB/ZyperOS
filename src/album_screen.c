@@ -204,25 +204,43 @@ static void model_free(album_state *st)
 	st->n = st->ndel = st->nal = 0;
 }
 
-static void model_read(album_state *st)
+/* The card's pictures read (alb_scan), each system's folder its own: never
+ * a group's, never MP4's. How many; *out the caller's to free. */
+static int card_scan(app *a, alb_item **out)
 {
-	app *a = st->a;
-	int nsys = sys_kept(a), openbor = -1;
+	int nsys = sys_kept(a), openbor = -1, n;
 	alb_sys *sys = calloc((size_t)(nsys > 0 ? nsys : 1), sizeof *sys);
-	long today = now_secs() / 86400;
 
-	model_free(st);
-	if (!sys) return;
+	*out = NULL;
+	if (!sys) return 0;
 	for (int si = 0; si < nsys; si++) {
 		const system_cfg *sc = &a->sys.systems[si];
 
-		/* Never a group's, never MP4's, as the Screenshots group read them */
 		sys[si].folder = a->view[si].owner || is_mp4(sc) ? "" : sc->folder;
 		if (!a->view[si].owner && !strcmp(sc->tag, "OPENBOR")) openbor = si;
 	}
+	n = alb_scan(P_CARD, sys, nsys, openbor, out);
+	free(sys);
+	return n < 0 ? 0 : n;
+}
+
+int album_count(app *a)
+{
+	alb_item *it;
+	int n = card_scan(a, &it);
+
+	free(it);
+	return n;
+}
+
+static void model_read(album_state *st)
+{
+	app *a = st->a;
+	long today = now_secs() / 86400;
+
+	model_free(st);
 	alb_purge(P_CARD, today, clock_is_set(time(NULL)));
-	st->n = alb_scan(P_CARD, sys, nsys, openbor, &st->it);
-	if (st->n < 0) st->n = 0;
+	st->n = card_scan(a, &st->it);
 	alb_fav_load(db_lib(), st->it, st->n);
 	st->ndel = alb_deleted(P_CARD, today, &st->del);
 	if (st->ndel < 0) st->ndel = 0;
@@ -242,7 +260,6 @@ static void model_read(album_state *st)
 			break;
 		}
 	}
-	free(sys);
 }
 
 /* ---- what is in sight --------------------------------------------------- */

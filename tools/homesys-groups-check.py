@@ -275,10 +275,10 @@ SHOTS = ['SNES/Chrono Trigger (USA) 2026-11-20 09.12.40.png',
 
 
 def shots_on(log):
-    """'scan: Screenshots 3 screenshots' -> 3; no line -> 0 (no shelf)"""
+    """'scan: Album 3 pictures' -> 3; no line -> 0 (no group)"""
     for line in log.splitlines():
         f = line.split()
-        if f[:2] == ['scan:', 'Screenshots'] and len(f) > 2 and f[2].isdigit():
+        if f[:2] == ['scan:', 'Album'] and len(f) > 2 and f[2].isdigit():
             return int(f[2])
     return 0
 
@@ -319,6 +319,14 @@ for n in (4, 3, 2, 1, 0):
 log = run(env, '--shot', str(OUT / 'shots-gone.png'), '--screen', 'systems', '--status', STATUS)
 assert shots_on(log) == 0 and (base / 'Screenshots/SNES/ScreenShot - 0000.png').exists(), \
     'the last picture deleted, Album is still on the home, or another file went:\n' + log[-800:]
+# A card with no screenshot and one file of the player's own in Pictures/:
+# Album is on the home for it, counting it
+base, env = card('pictures-only', 'SFC')
+(base / 'Pictures').mkdir(parents=True, exist_ok=True)
+Image.new('RGB', (320, 240), (60, 120, 200)).save(base / 'Pictures/World Map.png')
+(base / 'Pictures/._World Map.png').write_bytes(b'a Mac left this')
+log = run(env, '--shot', str(OUT / 'album-pictures-only.png'), '--screen', 'systems', '--status', STATUS)
+assert shots_on(log) == 1, 'a card with only a file in Pictures/ has no Album, or it counts the Mac\'s file:\n' + log[-800:]
 base, env = card('shots-off', 'SHOT')
 (base / 'Screenshots' / SHOTS[0]).parent.mkdir(parents=True, exist_ok=True)
 Image.new('RGB', (256, 224), (40, 90, 160)).save(base / 'Screenshots' / SHOTS[0])

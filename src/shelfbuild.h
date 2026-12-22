@@ -153,6 +153,9 @@ void refresh_collections_shelf(app *a);
  * read again after a game that took a shot or a shot deleted, keeping the
  * shelf stood on and the shot it was on */
 void refresh_shots_shelf(app *a);
+/* How many pictures Album had at the last scan: the count under its name on
+ * the home */
+int shelf_album_count(void);
 /* Its index, or -1 when the home has none; and whether the card had a shot
  * at the last read, on the home or turned off it (Home Systems' row) */
 int shelf_shots_at(const app *a);

@@ -26,6 +26,9 @@
 
 /* The home's A on the group */
 void album_screen(app *a);
+/* How many pictures the card has that Album lists: a read of its folders'
+ * names, for the home's group (src/shelfbuild.c) */
+int album_count(app *a);
 
 /* --album NAME, for a shot: library, library-scrolled, albums, open,
  * deleted, deleted-empty, empty, or delete-now (X on the first picture); and the viewer's (src/album_view.h):
