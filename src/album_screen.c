@@ -231,12 +231,14 @@ static int card_scan(app *a, alb_item **out)
 	return n < 0 ? 0 : n;
 }
 
-int album_count(app *a)
+int album_count(app *a, int *deleted)
 {
-	alb_item *it;
-	int n = card_scan(a, &it);
+	alb_item *it, *del = NULL;
+	int n = card_scan(a, &it), nd = alb_deleted(P_CARD, now_secs() / 86400, &del);
 
 	free(it);
+	free(del);
+	*deleted = nd > 0 ? nd : 0;
 	return n;
 }
 

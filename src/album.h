@@ -117,7 +117,11 @@ bool alb_forever(const char *card, const alb_item *it);
 int alb_deleted(const char *card, long today, alb_item **out);
 /* Takes those whose days are over off the card; how many. Nothing while
  * the clock is not known to be right (`clock_ok` false): a handheld that
- * woke in 1970, or in 2000, must not empty it. */
+ * woke in 1970, or in 2000, must not empty it. A picture deleted on such a
+ * day (its line's day before 2026, the first year src/clock.h takes as a
+ * set clock), or under a clock that ran ahead (a day after `today`), has
+ * its 30 days from this day on: its line is dated again, so the day the
+ * clock comes right takes nothing. */
 int alb_purge(const char *card, long today, bool clock_ok);
 
 #endif

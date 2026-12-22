@@ -846,7 +846,8 @@ void refresh_collections_shelf(app *a)
 /* ---- Album's group (src/album.h, DESIGN.md 11.68) --------------------------
  *
  * A group like Collections, after it (first when there are none of the
- * three), once the card has a picture Album lists: the Screenshot hotkey's
+ * three), once the card has a picture Album lists, or one in its Recently
+ * Deleted, which is reached through it: the Screenshot hotkey's
  * (Screenshots/<System>/, src/shotname.h), OpenBOR's own, and the player's
  * in Pictures/. It is a card on the home and no shelf: A on it opens
  * Album's page (src/album_screen.h), which reads the card itself. So the
@@ -882,15 +883,15 @@ int shelf_shots_at(const app *a)
 static void build_shots_shelf(app *a)
 {
 	game_entry *items;
-	int *owner, n, at, fav, rec, col;
+	int *owner, n, nd, at, fav, rec, col;
 
 	g_shots_have = false;
 	g_album_n = 0;
 	if (sys_kept(a) <= 0) return;
-	n = album_count(a);
-	g_shots_have = n > 0;
+	n = album_count(a, &nd);
+	g_shots_have = n > 0 || nd > 0;
 	/* Off the home: whether there is one, for its row there */
-	if (!homesys_shown(HOMESYS_SHOT) || n <= 0) return;
+	if (!homesys_shown(HOMESYS_SHOT) || !g_shots_have) return;
 	if (sys_kept(a) >= CFG_MAX_SYSTEMS) {
 		fprintf(stderr, "scan: no room for Album on the home\n");
 		return;

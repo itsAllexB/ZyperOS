@@ -536,16 +536,23 @@ int alb_purge(const char *card, long today, bool clock_ok)
 	char p[1536];
 	del_line *l;
 	int n, k = 0, gone = 0;
+	const long set = shot_secs(2026, 1, 1, 0, 0, 0) / 86400;
+	bool dated = false;
 
 	if (!clock_ok || (n = del_read(card, &l)) <= 0) return 0;
 	for (int i = 0; i < n; i++) {
+		/* A day no right clock wrote: its 30 days start now */
+		if (l[i].day < set || l[i].day > today) {
+			l[i].day = today;
+			dated = true;
+		}
 		if (today - l[i].day < ALB_KEEP_DAYS) { l[k++] = l[i]; continue; }
 		del_file_path(card, l[i].path, p, sizeof p);
 		if (unlink(p) != 0) { l[k++] = l[i]; continue; }
 		del_tidy(card, l[i].path);
 		gone++;
 	}
-	if (gone) del_write(card, l, k);
+	if (gone || dated) del_write(card, l, k);
 	free(l);
 	return gone;
 }

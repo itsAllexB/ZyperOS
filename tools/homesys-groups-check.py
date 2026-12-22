@@ -308,6 +308,11 @@ assert 'album: 5 pictures, first [Saves/openbor/ScreenShots/Streets Demo - 0000.
     'Album is not newest first, or OpenBOR\'s is not by its file\'s time:\n' + log[-800:]
 args = base / 'root/diatom-args.txt'
 assert not args.exists() or '--rom' not in args.read_text(), 'a shot of Album started a game'
+# A screenshot of the SNES, which is off the home: the home has no shelf to
+# start its game from, so Play Game is dead there; Use as Cover is not
+log = run(env, '--shot', str(OUT / 'album-sheet-off.png'), '--album', 'sheet-off', '--status', STATUS)
+assert 'album: sheet of [Screenshots/SNES/Chrono Trigger (USA) 2026-11-20 09.12.40.png]: play (dead) cover row row' in log, \
+    'Play Game is offered for a game whose system is off the home, or Use as Cover is not:\n' + log[-800:]
 # X deletes at once, and the picture is kept: it moves to .album/deleted
 for n in (4, 3, 2, 1, 0):
     log = run(env, '--shot', str(OUT / f'album-delete-{n}.png'), '--album', 'delete-now', '--status', STATUS)
@@ -315,9 +320,15 @@ for n in (4, 3, 2, 1, 0):
     left = list((base / 'Screenshots').rglob('* 2026-*.png')) + list(obor.glob('* - 0*.png'))
     kept = [p for p in (base / '.album/deleted').rglob('*.png')]
     assert len(left) == n and len(kept) == 5 - n, f'{n} shots should be left and {5 - n} kept, not {len(left)} and {len(kept)}'
+# The last picture deleted: Album stays on the home, with none, for as long
+# as Recently Deleted holds one, so it can be put back
+log = run(env, '--shot', str(OUT / 'shots-deleted.png'), '--screen', 'systems', '--status', STATUS)
+assert 'scan: Album            0 pictures' in log and (base / 'Screenshots/SNES/ScreenShot - 0000.png').exists(), \
+    'the last picture deleted, Album left the home with Recently Deleted full, or another file went:\n' + log[-800:]
+# ...and goes with the last of those
+shutil.rmtree(base / '.album')
 log = run(env, '--shot', str(OUT / 'shots-gone.png'), '--screen', 'systems', '--status', STATUS)
-assert shots_on(log) == 0 and (base / 'Screenshots/SNES/ScreenShot - 0000.png').exists(), \
-    'the last picture deleted, Album is still on the home, or another file went:\n' + log[-800:]
+assert 'scan: Album' not in log, 'no picture and none deleted, Album is still on the home:\n' + log[-800:]
 # A card with no screenshot and one file of the player's own in Pictures/:
 # Album is on the home for it, counting it
 base, env = card('pictures-only', 'SFC')

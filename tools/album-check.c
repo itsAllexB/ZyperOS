@@ -290,6 +290,22 @@ static void favorites_and_deleted(void)
 	sm1.days = 30;
 	ck(alb_forever(g_card, &sm1) && !on_card(DEL_SM1) && alb_deleted(g_card, D, &del) == 0, "Delete Forever takes it off at once");
 
+	/* Deleted while the clock was not set (1970), and the clock set after:
+	 * its 30 days start the day the clock is right */
+	put(SM1, 0, 0, 0);
+	alb_delete(lib, g_card, &sm1, 5);
+	ck(alb_purge(g_card, D, true) == 0 && on_card(DEL_SM1), "one deleted under a clock not set stays the day the clock is right");
+	nd = alb_deleted(g_card, D, &del);
+	ck(nd == 1 && del[0].days == 30, "its 30 days start that day");
+	free(del);
+	ck(alb_purge(g_card, D + 29, true) == 0 && alb_purge(g_card, D + 30, true) == 1 && !on_card(DEL_SM1),
+	   "and are over 30 days after it");
+	/* ...and under a clock that ran ahead */
+	put(SM1, 0, 0, 0);
+	alb_delete(lib, g_card, &sm1, D + 4000);
+	ck(alb_purge(g_card, D, true) == 0 && alb_purge(g_card, D + 30, true) == 1 && !on_card(DEL_SM1),
+	   "one deleted under a clock that ran ahead does not wait for that day");
+
 	/* A list someone changed on a computer */
 	put(SM1, 0, 0, 0);
 	alb_delete(lib, g_card, &sm1, D);

@@ -141,7 +141,9 @@ static void rows_for(viewer *v)
 		return;
 	}
 	if (it->kind == ALB_SHOT && it->owner >= 0) {
-		v->dead[v->nrows] = !v->has_game;
+		/* A game of a system turned off the home has no shelf to start
+		 * from: its screenshots are here, and its cover can be set */
+		v->dead[v->nrows] = !v->has_game || v->shelf >= st->a->sys.count;
 		v->rows[v->nrows++] = ROW_PLAY;
 		v->dead[v->nrows] = !v->has_game;
 		v->rows[v->nrows++] = ROW_COVER;
@@ -364,7 +366,7 @@ static int act(viewer *v, int row)
 
 	switch (row) {
 	case ROW_PLAY:
-		if (!v->has_game) { uisound_play(DS_SOUND_DENY); return 1; }
+		if (!v->has_game || v->shelf >= a->sys.count) { uisound_play(DS_SOUND_DENY); return 1; }
 		uisound_play(DS_SOUND_ACCEPT);
 		st->play_shelf = v->shelf;
 		st->play_game = v->game;
@@ -555,10 +557,26 @@ void album_view_shot(album_state *st, const char *name)
 				if (it->kind != ALB_PIC) continue;
 				if (!strcmp(name, "viewer-broken") == !!strstr(it->path, "Broken")) { at = i; break; }
 			}
+		/* A screenshot of a system turned off the home */
+		if (!strcmp(name, "sheet-off"))
+			for (int i = 0; i < st->nlist; i++) {
+				const alb_item *it = album_at(st, i);
+
+				if (it->kind == ALB_SHOT && it->owner >= st->a->sys.count) { at = i; break; }
+			}
 		view_open(&v, st, at, (SDL_Rect){ 0, 0, 0, 0 });
 		album_focus(st, at);
 		v.bars_off = !strcmp(name, "viewer-bars-off");
-		if (!strncmp(name, "sheet", 5)) v.sheet = true;
+		if (!strncmp(name, "sheet", 5)) {
+			v.sheet = true;
+			/* What its rows offer, for the checks that run a shot of it */
+			rows_for(&v);
+			fprintf(stderr, "album: sheet of [%s]:", album_at(st, at)->path);
+			for (int k = 0; k < v.nrows; k++)
+				fprintf(stderr, " %s%s", v.rows[k] == ROW_PLAY ? "play" : v.rows[k] == ROW_COVER ? "cover" : "row",
+				        v.dead[k] ? " (dead)" : "");
+			fprintf(stderr, "\n");
+		}
 	}
 	view_draw(&v);
 }
