@@ -28,7 +28,9 @@
 void album_screen(app *a);
 
 /* --album NAME, for a shot: library, library-scrolled, albums, open,
- * deleted, deleted-empty or empty; the shot itself */
+ * deleted, deleted-empty or empty; and the viewer's (src/album_view.h):
+ * viewer, viewer-bars-off, viewer-photo, viewer-broken, sheet,
+ * sheet-deleted; the shot itself */
 extern const char *shot_album;
 void album_shot(app *a);
 

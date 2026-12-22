@@ -391,3 +391,126 @@ ja = この画像を今すぐカードから削除しますか？元に戻せま
 it = Togliere questa immagine dalla scheda adesso? Non si può annullare.
 vi = Xóa ảnh này khỏi thẻ ngay bây giờ? Không thể hoàn tác.
 ko = 이 사진을 지금 카드에서 지울까요? 되돌릴 수 없습니다.
+
+[album.play]
+note = A row of a picture's menu in Album's viewer: start the game the screenshot is of. Title Case in English.
+en = Play Game
+zh-Hans = 开始游戏
+es = Jugar
+pt-BR = Jogar
+fr = Jouer
+de = Spielen
+ja = ゲームをプレイ
+it = Gioca
+vi = Chơi
+ko = 게임 시작
+
+[album.fav_add]
+note = A row of a picture's menu in Album's viewer: make the picture a favorite.
+en = Add to Favorites
+zh-Hans = 加入收藏
+es = Añadir a favoritas
+pt-BR = Adicionar às favoritas
+fr = Ajouter aux favoris
+de = Zu Favoriten
+ja = お気に入りに追加
+it = Aggiungi alle preferite
+vi = Thêm vào yêu thích
+ko = 즐겨찾기에 추가
+
+[album.fav_remove]
+note = A row of a picture's menu in Album's viewer: the picture is a favorite, take it off the favorites.
+en = Remove from Favorites
+zh-Hans = 取消收藏
+es = Quitar de favoritas
+pt-BR = Tirar das favoritas
+fr = Retirer des favoris
+de = Aus Favoriten entfernen
+ja = お気に入りから外す
+it = Togli dalle preferite
+vi = Bỏ khỏi yêu thích
+ko = 즐겨찾기에서 빼기
+
+[album.on_card]
+note = In a picture's menu, the line that says where the picture is: on the card in the handheld, and nowhere else.
+en = On this card
+zh-Hans = 在这张存储卡上
+es = En esta tarjeta
+pt-BR = Neste cartão
+fr = Sur cette carte
+de = Auf dieser Karte
+ja = このカードにあります
+it = Su questa scheda
+vi = Trên thẻ này
+ko = 이 카드에 있어요
+
+[album.in_deleted]
+note = In a picture's menu, the line that says where the picture is: in Recently Deleted. %d is the days it has left there.
+en.one = In Recently Deleted, %d day left
+en.other = In Recently Deleted, %d days left
+zh-Hans = 在“最近删除”中，还剩 %d 天
+es.one = En Borradas hace poco, queda %d día
+es.other = En Borradas hace poco, quedan %d días
+pt-BR.one = Em Apagadas há pouco, falta %d dia
+pt-BR.other = Em Apagadas há pouco, faltam %d dias
+fr.one = Dans Supprimées récemment, encore %d jour
+fr.other = Dans Supprimées récemment, encore %d jours
+de.one = In „Zuletzt gelöscht“, noch %d Tag
+de.other = In „Zuletzt gelöscht“, noch %d Tage
+ja = 「最近削除した項目」にあります。あと %d 日
+it.one = In Eliminate di recente, ancora %d giorno
+it.other = In Eliminate di recente, ancora %d giorni
+vi = Trong Đã xóa gần đây, còn %d ngày
+ko = 최근 삭제된 항목에 있어요. %d일 남음
+
+[album.cannot_show]
+note = Album's viewer, in the middle of the screen where the picture would be: its file could not be read as a picture (damaged, or not a picture at all).
+en = This picture cannot be shown
+zh-Hans = 无法显示这张图片
+es = No se puede mostrar esta imagen
+pt-BR = Não dá para mostrar esta imagem
+fr = Impossible d'afficher cette image
+de = Dieses Bild lässt sich nicht anzeigen
+ja = この画像は表示できません
+it = Impossibile mostrare questa immagine
+vi = Không hiển thị được ảnh này
+ko = 이 사진은 표시할 수 없어요
+
+[album.more]
+note = The hint by MENU in Album's viewer: the picture's menu (where it is, Play Game, Use as Cover, favorites, Delete). tight
+en = More
+zh-Hans = 更多
+es = Más
+pt-BR = Mais
+fr = Plus
+de = Mehr
+ja = その他
+it = Altro
+vi = Thêm
+ko = 더 보기
+
+[album.hide_bars]
+note = The hint by A in Album's viewer: hide the name and the strip of pictures so the whole picture shows; A brings them back. tight
+en = Hide Bars
+zh-Hans = 隐藏栏
+es = Ocultar barras
+pt-BR = Ocultar barras
+fr = Masquer les barres
+de = Leisten ausblenden
+ja = バーを隠す
+it = Nascondi barre
+vi = Ẩn thanh
+ko = 막대 숨기기
+
+[album.cover_now]
+note = The pop-up after Use as Cover on a screenshot: it is the game's cover now. %s is the game's name. One line of a pop-up.
+en = Now the cover of %s
+zh-Hans = 已设为 %s 的封面
+es = Ahora es la portada de %s
+pt-BR = Agora é a capa de %s
+fr = C'est maintenant la jaquette de %s
+de = Jetzt das Cover von %s
+ja = %s のカバーにしました
+it = Ora è la copertina di %s
+vi = Đã là bìa của %s
+ko = 이제 %s 표지예요

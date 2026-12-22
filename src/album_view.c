@@ -1,0 +1,556 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Album's viewer. See src/album_view.h. */
+#include "album_view.h"
+
+#include "album_screen.h"
+#include "aout_route.h"
+#include "ds/focus.h"
+#include "ds/layout.h"
+#include "ds/pop.h"
+#include "home.h"
+#include "i18n.h"
+#include "keyhints_draw.h"
+#include "levels.h"
+#include "panel.h"
+#include "shotname.h"
+#include "texload.h"
+#include "theme.h"
+#include "ui.h"
+#include "uisound.h"
+#include "zyperdraw.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+/* A tile's picture stands in until the viewer's own is read: one read at
+ * the tiles' side or more was made smaller (src/album_screen.c's TILE_SIDE) */
+#define TILE_SIDE 256
+/* How far a step's picture slides in, and a sheet rises */
+#define SLIDE 110
+#define RISE 90
+#define ROW_H 60
+
+enum { ROW_PLAY, ROW_COVER, ROW_FAV, ROW_DELETE, ROW_RESTORE, ROW_FOREVER };
+
+typedef struct {
+	album_state *st;
+	int i;                        /* the place on the screen */
+	bool bars_off;
+	bool sheet;
+	int sel;
+	unsigned sheet_at;
+	SDL_Rect from;                /* the tile it grew out of, and goes back into */
+	unsigned open_at, close_at;
+	int slide;
+	unsigned slide_at;
+	/* The picture's game, found once a picture (album_game_of) */
+	int game_for, shelf, game;
+	bool has_game;
+	int rows[6], nrows;
+	bool dead[6];
+	char name[192], facts[224];
+	int words_for;
+} viewer;
+
+static long now_secs(void)
+{
+	time_t t = time(NULL);
+	struct tm tm;
+	long s;
+
+	localtime_r(&t, &tm);
+	s = shot_secs(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
+	return s < 0 ? 0 : s;
+}
+
+static float part(unsigned at, unsigned now, unsigned ms)
+{
+	if (!at || now - at >= ms) return 1;
+	return ds_out((float)(now - at) / (float)ms);
+}
+
+/* ---- the picture -------------------------------------------------------- */
+
+static void want(viewer *v)
+{
+	album_state *st = v->st;
+	album_tex *x = &st->view;
+	char path[1536];
+	int side = (int)lroundf((float)(ZYPEROS_SCREEN_W > ZYPEROS_SCREEN_H ? ZYPEROS_SCREEN_W : ZYPEROS_SCREEN_H) * ds_focus_k());
+
+	if (st->view_for != v->i) {
+		if (x->t) SDL_DestroyTexture(x->t);
+		memset(x, 0, sizeof *x);
+		st->view_for = v->i;
+	}
+	if (x->t || x->asked || x->failed) return;
+	album_path(album_at(st, v->i), path, sizeof path);
+	x->asked = true;
+	if (!texload_running()) {
+		x->t = album_load_now(st->a->r, path, side, &x->w, &x->h);
+		x->failed = !x->t;
+	} else if (!texload_want_fit(ALBUM_VIEW_SYS, v->i, path, side)) {
+		x->asked = false;
+	}
+}
+
+/* The texture to draw now, and where the picture sits at rest, in units:
+ * a screenshot at a whole number of the panel's pixels, the rest fitted */
+static const album_tex *picture(viewer *v, SDL_FRect *at)
+{
+	album_state *st = v->st;
+	const album_tex *x = st->view.t ? &st->view : v->i < st->ntex && st->tex[v->i].t ? &st->tex[v->i] : NULL;
+	float k = ds_focus_k();
+	int pw = (int)lroundf((float)ZYPEROS_SCREEN_W * k), ph = (int)lroundf((float)ZYPEROS_SCREEN_H * k), ow, oh;
+	bool whole;
+
+	if (!x) return NULL;
+	whole = album_at(st, v->i)->kind == ALB_SHOT && (x == &st->view || (x->w < TILE_SIDE && x->h < TILE_SIDE));
+	alb_fit(x->w, x->h, pw, ph, whole, &ow, &oh);
+	at->w = (float)ow / k;
+	at->h = (float)oh / k;
+	at->x = ((float)ZYPEROS_SCREEN_W - at->w) / 2;
+	at->y = ((float)ZYPEROS_SCREEN_H - at->h) / 2;
+	return x;
+}
+
+static float mix(float a, float b, float t)
+{
+	return a + (b - a) * t;
+}
+
+/* ---- the sheet's rows --------------------------------------------------- */
+
+static void rows_for(viewer *v)
+{
+	album_state *st = v->st;
+	const alb_item *it = album_at(st, v->i);
+
+	if (v->game_for != v->i) {
+		v->has_game = it->kind == ALB_SHOT && !st->list_del && album_game_of(st, it, &v->shelf, &v->game);
+		v->game_for = v->i;
+	}
+	v->nrows = 0;
+	memset(v->dead, 0, sizeof v->dead);
+	if (st->list_del) {
+		v->rows[v->nrows++] = ROW_RESTORE;
+		v->rows[v->nrows++] = ROW_FOREVER;
+		return;
+	}
+	if (it->kind == ALB_SHOT && it->owner >= 0) {
+		v->dead[v->nrows] = !v->has_game;
+		v->rows[v->nrows++] = ROW_PLAY;
+		v->dead[v->nrows] = !v->has_game;
+		v->rows[v->nrows++] = ROW_COVER;
+	}
+	v->rows[v->nrows++] = ROW_FAV;
+	v->rows[v->nrows++] = ROW_DELETE;
+}
+
+static const char *row_word(const viewer *v, int row)
+{
+	switch (row) {
+	case ROW_PLAY: return T(S_ALBUM_PLAY);
+	case ROW_COVER: return T(S_MEDIA_USE);
+	case ROW_FAV: return T(album_at(v->st, v->i)->fav ? S_ALBUM_FAV_REMOVE : S_ALBUM_FAV_ADD);
+	case ROW_DELETE: return T(S_GAMEMENU_DELETE_YES);
+	case ROW_RESTORE: return T(S_ALBUM_RESTORE);
+	default: return T(S_ALBUM_FOREVER);
+	}
+}
+
+/* ---- the frame ---------------------------------------------------------- */
+
+static void words(viewer *v)
+{
+	if (v->words_for == v->i) return;
+	album_words(v->st, album_at(v->st, v->i), v->name, sizeof v->name, v->facts, sizeof v->facts);
+	v->words_for = v->i;
+}
+
+static void draw_bars(viewer *v)
+{
+	album_state *st = v->st;
+	SDL_Renderer *r = st->a->r;
+	TTF_Font *title = ui_face_at(32, true), *meta = page_font(PAGE_META);
+	const alb_item *it = album_at(st, v->i);
+	int W = ZYPEROS_SCREEN_W, H = ZYPEROS_SCREEN_H, band = H - DS_ALBUM_BAND_H, nf = 0, nw, fw, cw, x;
+	SDL_Color plate = ui_col(theme()->surface, 237);
+	char name[192], place[48];
+	key_hint hints[5];
+
+	/* The card: the name, and under it the system and when */
+	ui_fit_text(title, v->name, name, sizeof name, W - 340);
+	nw = ui_text_width(title, name) + (it->fav && !st->list_del ? 38 : 0);
+	fw = ui_text_width(meta, v->facts);
+	cw = (nw > fw ? nw : fw) + 44;
+	ui_round_rect(r, &(SDL_Rect){ 24, 24, cw, 96 }, 18, plate);
+	x = 46;
+	if (it->fav && !st->list_del) {
+		draw_heart(r, (float)x + 12, 54, 12, ui_col(theme()->favorite, 255));
+		x += 38;
+	}
+	ui_text(r, title, name, x, ui_cap_y(title, 54), -1, UI_TEXT);
+	ui_text(r, meta, v->facts, 46, ui_cap_y(meta, 94), -1, UI_TEXT_DIM);
+	/* Its place among those in sight */
+	snprintf(place, sizeof place, "%d / %d", v->i + 1, st->nlist);
+	fw = ui_text_width(meta, place);
+	ui_round_rect(r, &(SDL_Rect){ W - 24 - fw - 40, 24, fw + 40, 54 }, 18, plate);
+	ui_text(r, meta, place, W - 44, ui_cap_y(meta, 51), 1, UI_TEXT_DIM);
+
+	/* The band: the strip of pictures either side, the one on screen larger */
+	ui_round_rect(r, &(SDL_Rect){ 0, band, W, DS_ALBUM_BAND_H }, 0, plate);
+	for (int d = -8; d <= 8; d++) {
+		int j = v->i + d, s = d ? DS_ALBUM_STRIP : DS_ALBUM_STRIP_ON, cy = band + 12 + DS_ALBUM_STRIP_ON / 2;
+		int cx = W / 2 + (d ? (d > 0 ? 1 : -1) * (DS_ALBUM_STRIP_ON / 2 + 6 + DS_ALBUM_STRIP / 2 + (abs(d) - 1) * (DS_ALBUM_STRIP + 6)) : 0);
+		SDL_Rect q = { cx - s / 2, cy - s / 2, s, s };
+
+		if (j < 0 || j >= st->nlist || q.x + s < 0 || q.x > W) continue;
+		if (!d) ui_round_rect(r, &(SDL_Rect){ q.x - 4, q.y - 4, s + 8, s + 8 }, 6, ui_col(theme()->accent_ink, 255));
+		album_tile_draw(st, j, &q);
+	}
+	hints[nf++] = (key_hint){ "B", T(S_GAMES_BACK) };
+	if (st->list_del) {
+		hints[nf++] = (key_hint){ "X", T(S_ALBUM_FOREVER) };
+		hints[nf++] = (key_hint){ "Y", T(S_ALBUM_RESTORE) };
+	} else {
+		hints[nf++] = (key_hint){ "X", T(S_GAMEMENU_DELETE_YES) };
+		hints[nf++] = (key_hint){ "Y", T(it->fav ? S_ALBUM_UNFAVORITE : S_ALBUM_FAVORITE) };
+	}
+	hints[nf++] = (key_hint){ "MENU", T(S_ALBUM_MORE) };
+	hints[nf++] = (key_hint){ "A", T(S_ALBUM_HIDE_BARS) };
+	keyhints_draw(r, hints, nf, DS_ALBUM_SIDE, W - DS_ALBUM_SIDE, H - (768 - DS_FOOT_Y), KEYHINTS_SPREAD, true, 255);
+}
+
+static void draw_sheet(viewer *v, unsigned now)
+{
+	album_state *st = v->st;
+	SDL_Renderer *r = st->a->r;
+	TTF_Font *title = ui_face_at(37, true), *meta = page_font(PAGE_META), *rowf = ui_face_at(37, false);
+	const alb_item *it = album_at(st, v->i);
+	int W = ZYPEROS_SCREEN_W, H = ZYPEROS_SCREEN_H, x = DS_ALBUM_SIDE, w = W - 2 * DS_ALBUM_SIDE;
+	int h = 26 + 46 + 38 + 38 + 26 + v->nrows * ROW_H + 18, y = H - h + (int)lroundf((float)RISE * (1 - part(v->sheet_at, now, DS_MS_MOVE)));
+	char name[192], line[320];
+
+	ui_scrim(r, 0);
+	ui_panel(r, &(SDL_Rect){ x, y, w, h + DS_RADIUS_PANEL + RISE }, DS_RADIUS_PANEL);
+	ui_fit_text(title, v->name, name, sizeof name, w - 80);
+	ui_text(r, title, name, x + 40, ui_cap_y(title, y + 26 + 23), -1, UI_TEXT);
+	if (it->kind == ALB_SHOT && st->view.t && st->view_for == v->i)
+		snprintf(line, sizeof line, "%s \xc2\xb7 %d \xc3\x97 %d", v->facts, st->view.w, st->view.h);
+	else
+		snprintf(line, sizeof line, "%s", v->facts);
+	ui_text(r, meta, line, x + 40, ui_cap_y(meta, y + 26 + 46 + 19), -1, UI_TEXT_DIM);
+	if (st->list_del) snprintf(line, sizeof line, TN(S_ALBUM_IN_DELETED, it->days), it->days);
+	else snprintf(line, sizeof line, "%s", T(S_ALBUM_ON_CARD));
+	ui_text(r, meta, line, x + 40, ui_cap_y(meta, y + 26 + 46 + 38 + 19), -1, UI_TEXT_DIM);
+	ui_round_rect(r, &(SDL_Rect){ x + 40, y + 26 + 46 + 38 + 38 + 12, w - 80, 2 }, 0, ui_col(theme()->edge, 255));
+	for (int k = 0; k < v->nrows; k++) {
+		int ry = y + 26 + 46 + 38 + 38 + 26 + k * ROW_H;
+		bool on = k == v->sel;
+
+		if (on) ui_round_rect(r, &(SDL_Rect){ x + 26, ry, w - 52, ROW_H }, DS_RADIUS_ROW, ui_col(theme()->accent, 255));
+		ui_text(r, rowf, row_word(v, v->rows[k]), x + 40, ui_cap_y(rowf, ry + ROW_H / 2), -1,
+		        on ? ui_col(theme()->on_accent, v->dead[k] ? 140 : 255) : v->dead[k] ? UI_TEXT_DIM : UI_TEXT_SOFT);
+	}
+}
+
+static void view_draw(viewer *v)
+{
+	album_state *st = v->st;
+	SDL_Renderer *r = st->a->r;
+	unsigned now = anim_now();
+	int W = ZYPEROS_SCREEN_W, H = ZYPEROS_SCREEN_H;
+	float t = v->close_at ? 1 - part(v->close_at, now, DS_MS_MOVE) : part(v->open_at, now, DS_MS_MOVE);
+	float st_ = part(v->slide_at, now, DS_MS_MOVE);
+	const album_tex *x;
+	SDL_FRect at;
+
+	want(v);
+	words(v);
+	/* The page under it while it grows out of its tile, or goes back */
+	if (t < 1) album_draw_page(st);
+	SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+	SDL_SetRenderDrawColor(r, theme()->ink.r, theme()->ink.g, theme()->ink.b, (Uint8)lroundf(255 * t));
+	SDL_RenderFillRect(r, &(SDL_Rect){ 0, 0, W, H });
+	if (t >= 1) ui_fit_frame();   /* the ink covers what was drawn (the host's fit check) */
+
+	if ((x = picture(v, &at))) {
+		SDL_Rect src = { 0, 0, x->w, x->h };
+		SDL_FRect dst = at;
+		bool larger;
+
+		if (t < 1) {
+			/* From its tile, the middle square of it, to the whole of it */
+			int sq = x->w < x->h ? x->w : x->h;
+
+			src.x = (int)lroundf(mix((float)(x->w - sq) / 2, 0, t));
+			src.y = (int)lroundf(mix((float)(x->h - sq) / 2, 0, t));
+			src.w = (int)lroundf(mix((float)sq, (float)x->w, t));
+			src.h = (int)lroundf(mix((float)sq, (float)x->h, t));
+			dst.x = mix((float)v->from.x, at.x, t);
+			dst.y = mix((float)v->from.y, at.y, t);
+			dst.w = mix((float)v->from.w, at.w, t);
+			dst.h = mix((float)v->from.h, at.h, t);
+		}
+		dst.x += (float)(v->slide * SLIDE) * (1 - st_);
+		larger = dst.w * ds_focus_k() >= (float)src.w;
+		SDL_SetTextureScaleMode(x->t, larger && album_at(st, v->i)->kind == ALB_SHOT ? SDL_ScaleModeNearest : SDL_ScaleModeLinear);
+		SDL_SetTextureAlphaMod(x->t, (Uint8)lroundf(64 + 191 * st_));
+		SDL_RenderCopyF(r, x->t, &src, &dst);
+		SDL_SetTextureAlphaMod(x->t, 255);
+	} else if (st->view.failed && st->view_for == v->i) {
+		TTF_Font *f = ui_font(UI_F_META);
+
+		ui_text(r, f, T(S_ALBUM_CANNOT_SHOW), W / 2, ui_cap_y(f, H / 2), 0, (SDL_Color){ 228, 226, 216, 255 });
+	}
+	if (t >= 1 && (!v->bars_off || v->sheet)) draw_bars(v);
+	if (v->sheet) {
+		rows_for(v);
+		draw_sheet(v, now);
+	}
+	ds_pop_draw(r, plat_now_ms());
+}
+
+static void view_base(app *a, void *ctx)
+{
+	(void)a;
+	view_draw(ctx);
+}
+
+/* ---- the keys ----------------------------------------------------------- */
+
+static long key_of(const album_state *st, int j)
+{
+	alb_head h;
+
+	alb_head_of(album_at(st, j)->when, now_secs(), &h);
+	return h.key;
+}
+
+static void step_to(viewer *v, int to, in_button b)
+{
+	step_sound(v->st->a, b, v->i, to);
+	v->slide = to > v->i ? 1 : -1;
+	v->slide_at = anim_now();
+	v->i = to;
+	album_focus(v->st, to);
+}
+
+/* After something left the list: the place kept, or the last one. False
+ * when nothing is left to show. */
+static bool settle(viewer *v)
+{
+	album_state *st = v->st;
+
+	if (!st->nlist || !pictures_in_sight(st)) return false;
+	if (v->i >= st->nlist) v->i = st->nlist - 1;
+	album_focus(st, v->i);
+	v->words_for = v->game_for = -1;
+	v->slide = 1;
+	v->slide_at = anim_now();
+	return true;
+}
+
+/* A row of the sheet, or its key on the picture. 1: done and still here;
+ * 0: nothing is left to show; ALBUM_VIEW_PLAY: the game starts. */
+static int act(viewer *v, int row)
+{
+	album_state *st = v->st;
+	app *a = st->a;
+
+	switch (row) {
+	case ROW_PLAY:
+		if (!v->has_game) { uisound_play(DS_SOUND_DENY); return 1; }
+		uisound_play(DS_SOUND_ACCEPT);
+		st->play_shelf = v->shelf;
+		st->play_game = v->game;
+		return ALBUM_VIEW_PLAY;
+	case ROW_COVER:
+		if (!v->has_game || !album_do_cover(st, v->i, v->shelf, v->game)) { uisound_play(DS_SOUND_DENY); return 1; }
+		uisound_play(DS_SOUND_ACCEPT);
+		v->sheet = false;
+		return 1;
+	case ROW_FAV:
+		if (!album_do_fav(st, v->i)) return 1;
+		v->sheet = false;
+		return settle(v) ? 1 : 0;
+	case ROW_DELETE:
+		if (!album_do_delete(st, v->i)) return 1;
+		v->sheet = false;
+		return settle(v) ? 1 : 0;
+	case ROW_RESTORE:
+		if (!album_do_restore(st, v->i)) return 1;
+		v->sheet = false;
+		return settle(v) ? 1 : 0;
+	default:
+		if (!album_do_forever(st, v->i) || !a->running) return 1;
+		v->sheet = false;
+		return settle(v) ? 1 : 0;
+	}
+}
+
+/* This pass's keys: 1 to go on, 0 when the list emptied, ALBUM_VIEW_PLAY,
+ * or 2 for B */
+static int view_keys(viewer *v)
+{
+	album_state *st = v->st;
+	app *a = st->a;
+	in_state *in = &a->in;
+	int n = st->nlist;
+
+	if (v->sheet) {
+		rows_for(v);
+		if (in_repeat(in, IN_UP) || in_repeat(in, IN_DOWN)) {
+			int to = (v->sel + (in_repeat(in, IN_UP) ? -1 : 1) + v->nrows) % v->nrows;
+
+			step_sound(a, in->pressed[IN_UP] || in->held[IN_UP] ? IN_UP : IN_DOWN, v->sel, to);
+			v->sel = to;
+		} else if (in->pressed[IN_ACCEPT]) {
+			return act(v, v->rows[v->sel]);
+		} else if (in->pressed[IN_BACK] || in->pressed[IN_MENU]) {
+			uisound_play(DS_SOUND_BACK);
+			v->sheet = false;
+		}
+		return 1;
+	}
+	if (in->pressed[IN_ACCEPT]) {
+		uisound_play(DS_SOUND_ACCEPT);
+		v->bars_off = !v->bars_off;
+		return 1;
+	}
+	/* Any other key brings the card and the band back, and does what it does */
+	for (int b = 0; b < IN_COUNT; b++)
+		if (in->pressed[b] && b != IN_ACCEPT) v->bars_off = false;
+	if (in->pressed[IN_BACK]) {
+		uisound_play(DS_SOUND_BACK);
+		return 2;
+	}
+	if (in->pressed[IN_MENU]) {
+		uisound_play(DS_SOUND_ACCEPT);
+		v->sheet = true;
+		v->sel = 0;
+		v->sheet_at = anim_now();
+		return 1;
+	}
+	if (in_repeat(in, IN_LEFT) || in_repeat(in, IN_RIGHT)) {
+		in_button b = in_repeat(in, IN_LEFT) ? IN_LEFT : IN_RIGHT;
+		int to = v->i + (b == IN_LEFT ? -1 : 1);
+
+		if (to < 0 || to >= n) { if (in->pressed[b]) uisound_play(DS_SOUND_EDGE); }
+		else step_to(v, to, b);
+		return 1;
+	}
+	if (in->pressed[IN_L1] || in->pressed[IN_R1]) {
+		/* The first picture of the day before, or of the day after */
+		long key = key_of(st, v->i);
+		int j = v->i;
+
+		if (in->pressed[IN_R1]) {
+			while (j < n && key_of(st, j) == key) j++;
+		} else {
+			while (j > 0 && key_of(st, j - 1) == key) j--;
+			if (j > 0) {
+				long kp = key_of(st, --j);
+
+				while (j > 0 && key_of(st, j - 1) == kp) j--;
+			} else {
+				j = v->i ? 0 : -1;
+			}
+		}
+		if (j < 0 || j >= n || j == v->i) uisound_play(DS_SOUND_EDGE);
+		else step_to(v, j, in->pressed[IN_R1] ? IN_R1 : IN_L1);
+		return 1;
+	}
+	if (in->pressed[IN_Y]) return act(v, st->list_del ? ROW_RESTORE : ROW_FAV);
+	if (in->pressed[IN_X]) return act(v, st->list_del ? ROW_FOREVER : ROW_DELETE);
+	if (in->pressed[IN_START]) uisound_play(DS_SOUND_DENY);
+	return 1;
+}
+
+static void view_open(viewer *v, album_state *st, int at, SDL_Rect from)
+{
+	memset(v, 0, sizeof *v);
+	v->st = st;
+	v->i = at;
+	v->from = from;
+	v->words_for = v->game_for = -1;
+}
+
+int album_view(album_state *st, int at, SDL_Rect from)
+{
+	app *a = st->a;
+	viewer v;
+	int out = at;
+	void (*was_page)(app *, void *) = g_base_page;
+	void *was_ctx = g_base_ctx;
+
+	view_open(&v, st, at, from);
+	v.open_at = anim_now();
+	g_base_page = view_base;
+	g_base_ctx = &v;
+	while (!want_quit && a->running) {
+		int k;
+
+		plat_input_poll(&a->in);
+		mp4_poll();
+		aout_apply(false);
+		if (a->in.quit_requested) { a->running = false; break; }
+		if (a->in.pressed[IN_POWER] || idle_due(a)) { power_off(a); break; }
+		levels_keys(&a->in, BOOST_HIDE);
+		if (v.close_at) {
+			if (anim_now() - v.close_at >= DS_MS_MOVE) break;
+		} else if ((k = view_keys(&v)) != 1) {
+			if (k == 0) { out = ALBUM_VIEW_EMPTY; break; }
+			if (k == ALBUM_VIEW_PLAY) { out = ALBUM_VIEW_PLAY; break; }
+			/* B: back into its tile, where the page now has it */
+			out = v.i;
+			v.from = album_cell_on_screen(st, v.i);
+			v.close_at = anim_now();
+			v.bars_off = true;
+		}
+		if (g_menu_closing) break;
+
+		album_tick(st);
+		tick_tint(a);
+		tick_theme(a);
+		view_draw(&v);
+		panel_leave_draw(a, 0);
+		plat_draw_osd(a->r);
+		plat_present();
+		ui_frame_rest(16);
+	}
+	g_base_page = was_page;
+	g_base_ctx = was_ctx;
+	if (st->view.t) SDL_DestroyTexture(st->view.t);
+	memset(&st->view, 0, sizeof st->view);
+	st->view_for = -1;
+	return out;
+}
+
+void album_view_shot(album_state *st, const char *name)
+{
+	static viewer v;
+	static bool made;
+
+	if (!made) {
+		int at = 0;
+
+		made = true;
+		/* A file of the player's own, or the one that is no picture */
+		if (!strcmp(name, "viewer-photo") || !strcmp(name, "viewer-broken"))
+			for (int i = 0; i < st->nlist; i++) {
+				const alb_item *it = album_at(st, i);
+
+				if (it->kind != ALB_PIC) continue;
+				if (!strcmp(name, "viewer-broken") == !!strstr(it->path, "Broken")) { at = i; break; }
+			}
+		view_open(&v, st, at, (SDL_Rect){ 0, 0, 0, 0 });
+		album_focus(st, at);
+		v.bars_off = !strcmp(name, "viewer-bars-off");
+		if (!strncmp(name, "sheet", 5)) v.sheet = true;
+	}
+	view_draw(&v);
+}

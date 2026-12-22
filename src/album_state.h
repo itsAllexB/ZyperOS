@@ -57,6 +57,14 @@ typedef struct album_state {
 	int words_for;
 	char name[192], facts[224];
 	unsigned name_at;             /* when it took the focus: a long name's slide starts there */
+	/* The viewer's picture (src/album_view.c), read at the panel's size:
+	 * the place it is of, -1 for none */
+	album_tex view;
+	int view_for;
+	/* Play Game, picked in the viewer: the page closes and starts it */
+	int play_shelf, play_game;
+	/* Use as Cover wrote one: the shelves' cards are made again at the end */
+	bool covers_changed;
 } album_state;
 
 /* The picture at place `i` of what is in sight */
@@ -74,5 +82,28 @@ void album_reload(album_state *st, int cur);
 /* A picture read now, on this thread, no larger than `max_side`: for a shot,
  * where no worker runs. NULL when it cannot be read. */
 SDL_Texture *album_load_now(SDL_Renderer *r, const char *path, int max_side, int *w, int *h);
+
+/* The page's own, for its viewer */
+bool pictures_in_sight(const album_state *st);
+/* The art workers' finished pictures, taken */
+void album_tick(album_state *st);
+/* The page's focus on place `to`, at rest */
+void album_focus(album_state *st, int to);
+/* The page drawn, and where place `i` is on the screen then */
+void album_draw_page(album_state *st);
+SDL_Rect album_cell_on_screen(const album_state *st, int i);
+/* Place `i`'s picture cut to `dst`, or its plate while it is not read */
+void album_tile_draw(album_state *st, int i, const SDL_Rect *dst);
+/* The game a screenshot is of, where it is on the card: its shelf and
+ * its place among the shelf's games. False when it is not there. */
+bool album_game_of(album_state *st, const alb_item *it, int *shelf, int *game);
+/* What X, Y and the sheet's rows do to the picture at place `at`. Each is
+ * heard, says what it did or why it could not, and reads the card again;
+ * true when it was done. album_do_forever asks first. */
+bool album_do_delete(album_state *st, int at);
+bool album_do_restore(album_state *st, int at);
+bool album_do_forever(album_state *st, int at);
+bool album_do_fav(album_state *st, int at);
+bool album_do_cover(album_state *st, int at, int shelf, int game);
 
 #endif

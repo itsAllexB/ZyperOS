@@ -1555,6 +1555,17 @@ for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "li
                     ("album-deleted-empty", "deleted-empty"), ("album-empty", "empty")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
     SHOT_TEXT[_name] = _ALBUM
+# Its viewer (src/album_view.h): a screenshot on the whole screen with its
+# card and its band, with them away, a file of the player's own fitted, a
+# file that is no picture, and the picture's sheet, on the card and in
+# Recently Deleted
+_ALBUM_BROKEN = dict(_ALBUM)
+_ALBUM_BROKEN["Pictures/Broken.png"] = b"not a picture"
+for _name, _arg in (("album-viewer", "viewer"), ("album-viewer-bars-off", "viewer-bars-off"),
+                    ("album-viewer-photo", "viewer-photo"), ("album-viewer-broken", "viewer-broken"),
+                    ("album-sheet", "sheet"), ("album-sheet-deleted", "sheet-deleted")):
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
+    SHOT_TEXT[_name] = _ALBUM_BROKEN if _arg == "viewer-broken" else _ALBUM
 
 
 # A zip whose game Diatom cannot unpack (DESIGN.md 11.63): its message
