@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tarikbc/ZyperOS/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="res/readme/btn-download-dark.png"><img src="res/readme/btn-download-light.png" height="48" alt="Download ZyperOS"></picture></a>&nbsp;
+  <a href="https://zyperos.com/download/"><picture><source media="(prefers-color-scheme: dark)" srcset="res/readme/btn-download-dark.png"><img src="res/readme/btn-download-light.png" height="48" alt="Download ZyperOS"></picture></a>&nbsp;
   <a href="https://zyperos.com/board"><picture><source media="(prefers-color-scheme: dark)" srcset="res/readme/btn-board-dark.png"><img src="res/readme/btn-board-light.png" height="48" alt="Bugs and ideas: the ZyperOS Board"></picture></a>&nbsp;
   <a href="https://discord.gg/Ust8sE22Tm"><picture><source media="(prefers-color-scheme: dark)" srcset="res/readme/btn-discord-dark.png"><img src="res/readme/btn-discord-light.png" height="48" alt="Join the ZyperOS Discord"></picture></a>
 </p>
@@ -22,14 +22,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tarikbc/ZyperOS/stargazers"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://zyperos.com/board/readme-community-dark.png">
-    <img src="https://zyperos.com/board/readme-community.png" width="100%" alt="ZyperOS's community now: card images written, people on the Discord, GitHub stars and contributors">
-  </picture></a>
+  <a href="https://zyperos.com/download/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zyperos.com/board/readme-community-cards-dark.png"><img src="https://zyperos.com/board/readme-community-cards.png" width="24%" alt="Card images written from every release"></picture></a>
+  <a href="https://discord.gg/Ust8sE22Tm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zyperos.com/board/readme-community-discord-dark.png"><img src="https://zyperos.com/board/readme-community-discord.png" width="24%" alt="People on the ZyperOS Discord"></picture></a>
+  <a href="https://github.com/tarikbc/ZyperOS"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zyperos.com/board/readme-community-stars-dark.png"><img src="https://zyperos.com/board/readme-community-stars.png" width="24%" alt="GitHub stars"></picture></a>
+  <a href="https://github.com/tarikbc/ZyperOS/graphs/contributors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zyperos.com/board/readme-community-contributors-dark.png"><img src="https://zyperos.com/board/readme-community-contributors.png" width="24%" alt="Contributors"></picture></a>
 </p>
 <p align="center"><sub>Counted each hour: the card images written from every release, the people on <a href="https://discord.gg/Ust8sE22Tm">the Discord</a>, and the stars and contributors here. Like ZyperOS? A star at the top of this page helps other people find it.</sub></p>
 
-## <img src="res/readme/board-step-released.png" height="20" alt="">&nbsp;New in 1.1.2
+## <img src="design/export/web/things/step-released.png" height="20" alt="">&nbsp;New in 1.1.2
 
 Everything is in [the 1.1.2 release notes](https://github.com/tarikbc/ZyperOS/releases/tag/v1.1.2), and the Board lists [each bug and idea that 1.1.2 closed](https://zyperos.com/board/v/1.1.2).
 
@@ -59,19 +59,19 @@ ZyperOS runs from a microSD card, with the same menus on each handheld, drawn fo
 
 <table>
 <tr>
-<td align="center" width="33%"><a href="https://zyperos.com/handhelds/gkd-pixel-2/"><img src="site/models/pixel2-thumb.png" height="140" alt="A green GKD Pixel 2 showing the ZyperOS home"><br><b>GKD Pixel 2</b></a><br><sub>Where ZyperOS began · Wi-Fi with a USB adapter</sub></td>
-<td align="center" width="33%"><a href="https://zyperos.com/handhelds/trimui-brick/"><img src="site/models/brick-thumb.png" height="140" alt="A TrimUI Brick showing the ZyperOS home"><br><b>TrimUI Brick</b></a><br><sub>Wi-Fi built in · leaves its own storage alone</sub></td>
-<td align="center" width="33%"><a href="https://zyperos.com/handhelds/trimui-brick-pro/"><img src="site/models/brickpro-thumb.png" height="140" alt="A TrimUI Brick Pro showing the ZyperOS home"><br><b>TrimUI Brick Pro</b></a><br><sub>Two sticks · runs the Brick's card</sub></td>
+<td align="center" width="33%"><a href="https://zyperos.com/handhelds/gkd-pixel-2/"><img src="design/handhelds/models/pixel2-thumb.png" height="140" alt="A green GKD Pixel 2 showing the ZyperOS home"><br><b>GKD Pixel 2</b></a><br><sub>Where ZyperOS began · Wi-Fi with a USB adapter</sub></td>
+<td align="center" width="33%"><a href="https://zyperos.com/handhelds/trimui-brick/"><img src="design/handhelds/models/brick-thumb.png" height="140" alt="A TrimUI Brick showing the ZyperOS home"><br><b>TrimUI Brick</b></a><br><sub>Wi-Fi built in · leaves its own storage alone</sub></td>
+<td align="center" width="33%"><a href="https://zyperos.com/handhelds/trimui-brick-pro/"><img src="design/handhelds/models/brickpro-thumb.png" height="140" alt="A TrimUI Brick Pro showing the ZyperOS home"><br><b>TrimUI Brick Pro</b></a><br><sub>Two sticks · runs the Brick's card</sub></td>
 </tr>
 <tr>
-<td align="center"><a href="https://zyperos.com/handhelds/trimui-smart-pro/"><img src="site/models/smartpro-thumb.png" height="140" alt="A TrimUI Smart Pro showing the ZyperOS home"><br><b>TrimUI Smart Pro</b></a><br><sub>Its 16:9 screen, both sticks</sub></td>
-<td align="center"><a href="https://zyperos.com/handhelds/trimui-smart-pro-s/"><img src="site/models/smartpros-thumb.png" height="140" alt="A TrimUI Smart Pro S showing the ZyperOS home"><br><b>TrimUI Smart Pro S</b></a><br><sub>Allwinner A523 · Bluetooth and rumble</sub></td>
-<td align="center"><a href="https://zyperos.com/handhelds/r36s/"><img src="site/models/r36s-thumb.png" height="140" alt="A white R36S showing the ZyperOS home"><br><b>R36S and its family</b></a><br><sub>R36S Plus, R36XX, R36H, R46H and the clone boards</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/trimui-smart-pro/"><img src="design/handhelds/models/smartpro-thumb.png" height="140" alt="A TrimUI Smart Pro showing the ZyperOS home"><br><b>TrimUI Smart Pro</b></a><br><sub>Its 16:9 screen, both sticks</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/trimui-smart-pro-s/"><img src="design/handhelds/models/smartpros-thumb.png" height="140" alt="A TrimUI Smart Pro S showing the ZyperOS home"><br><b>TrimUI Smart Pro S</b></a><br><sub>Allwinner A523 · Bluetooth and rumble</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/r36s/"><img src="design/handhelds/models/r36s-thumb.png" height="140" alt="A white R36S showing the ZyperOS home"><br><b>R36S and its family</b></a><br><sub>R36S Plus, R36XX, R36H, R46H and the clone boards</sub></td>
 </tr>
 <tr>
-<td align="center"><a href="https://zyperos.com/handhelds/batlexp-g350/"><img src="site/models/g350-thumb.png" height="140" alt="A BatleXP G350 showing the ZyperOS home"><br><b>BatleXP G350</b></a><br><sub>Two sticks and rumble</sub></td>
-<td align="center"><a href="https://zyperos.com/handhelds/powkiddy-rgb20s/"><img src="site/models/rgb20s-thumb.png" height="140" alt="A Powkiddy RGB20S showing the ZyperOS home"><br><b>Powkiddy RGB20S</b></a><br><sub>Runs the R36S's card · rumble</sub></td>
-<td align="center"><a href="https://zyperos.com/handhelds/anbernic-rg35xx-sp/"><img src="site/models/rg35xxsp-thumb.png" height="140" alt="An Anbernic RG35XX SP, open, showing the ZyperOS home"><br><b>Anbernic RG35XX SP</b></a><br><sub>A clamshell · Wi-Fi built in</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/batlexp-g350/"><img src="design/handhelds/models/g350-thumb.png" height="140" alt="A BatleXP G350 showing the ZyperOS home"><br><b>BatleXP G350</b></a><br><sub>Two sticks and rumble</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/powkiddy-rgb20s/"><img src="design/handhelds/models/rgb20s-thumb.png" height="140" alt="A Powkiddy RGB20S showing the ZyperOS home"><br><b>Powkiddy RGB20S</b></a><br><sub>Runs the R36S's card · rumble</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/anbernic-rg35xx-sp/"><img src="design/handhelds/models/rg35xxsp-thumb.png" height="140" alt="An Anbernic RG35XX SP, open, showing the ZyperOS home"><br><b>Anbernic RG35XX SP</b></a><br><sub>A clamshell · Wi-Fi built in</sub></td>
 </tr>
 </table>
 
@@ -85,7 +85,7 @@ ZyperOS runs from a microSD card, with the same menus on each handheld, drawn fo
 
 No computer? [ZyperOS Installer for Android](android/README.md), by [Jason3x](https://github.com/Jason3x), writes the card from a phone with a USB card reader. Then add games over Wi-Fi, the USB cable or the card itself ([the guide](docs/guide.md#installing)).
 
-## <img src="res/readme/board-step-board.png" height="20" alt="">&nbsp;Bugs, ideas and what's next
+## <img src="design/export/web/things/step-board.png" height="20" alt="">&nbsp;Bugs, ideas and what's next
 
 Bugs and ideas live on [the ZyperOS Board](https://zyperos.com/board), not in GitHub issues. Post one, vote for the ones you want, and follow each to your handheld.
 
@@ -95,11 +95,11 @@ Bugs and ideas live on [the ZyperOS Board](https://zyperos.com/board), not in Gi
 
 <table>
 <tr>
-<td align="center" valign="bottom" width="20%"><img src="res/readme/board-step-new.png" alt=""></td>
-<td align="center" valign="bottom" width="20%"><img src="res/readme/board-step-board.png" alt=""></td>
-<td align="center" valign="bottom" width="20%"><img src="res/readme/board-step-progress.png" alt=""></td>
-<td align="center" valign="bottom" width="20%"><img src="res/readme/board-step-test.png" alt=""></td>
-<td align="center" valign="bottom" width="20%"><img src="res/readme/board-step-released.png" alt=""></td>
+<td align="center" valign="bottom" width="20%"><img src="design/export/web/things/step-new.png" alt=""></td>
+<td align="center" valign="bottom" width="20%"><img src="design/export/web/things/step-board.png" alt=""></td>
+<td align="center" valign="bottom" width="20%"><img src="design/export/web/things/step-progress.png" alt=""></td>
+<td align="center" valign="bottom" width="20%"><img src="design/export/web/things/step-test.png" alt=""></td>
+<td align="center" valign="bottom" width="20%"><img src="design/export/web/things/step-released.png" alt=""></td>
 </tr>
 <tr>
 <td align="center" valign="top"><b>New</b><br><sub>I read it, and accept it or say why not</sub></td>
@@ -251,11 +251,13 @@ open "simulator/build/ZyperOS Simulator.app"
 
 ## <img src="res/web/zyper.svg" height="20" alt="">&nbsp;The name
 
-<img align="right" src="res/zyper.png" width="200" alt="Zyper, a grey miniature schnauzer, sitting on the grass with his tongue out">
+<img align="right" src="design/brand/zyper-photo.png" width="160" alt="Zyper, a grey miniature schnauzer, sitting on the grass with his tongue out">
 
 ZyperOS is named after **Zyper**, my dog, who passed away. He was quick, light on his feet and full of energy, and that is what this system tries to be.
 
 The name is also two words in one: **zippy** and **hyper**. Games start the moment you press A, the menus never make you wait, and the whole system is small enough to come up in about two seconds.
+
+<br clear="right">
 
 ## <img src="site/pixel/icons/folder.png" height="20" alt="">&nbsp;Credits
 
@@ -265,12 +267,15 @@ ZyperOS stands on other people's work:
 |---|---|
 | **Eric Reinsmidt** | [TortOS](https://github.com/ericreinsmidt/TortOS), [TortOS Installer](https://github.com/ericreinsmidt/TortOS-Installer), [plastron](https://github.com/ericreinsmidt/plastron) and [Diatom](https://github.com/ericreinsmidt/diatom), where ZyperOS's launcher, installer, Linux and emulator started. His code in ZyperOS keeps his copyright and notices. |
 | **[ROCKNIX](https://github.com/ROCKNIX/distribution)** | The RK3326 kernel patches, the Pixel 2's, the R36S's and the BatleXP G350's device trees, the U-Boot setup and the DDR clock driver |
+| **[ArkOS](https://github.com/christianhaitian/arkos)** by christianhaitian | The Powkiddy RGB20S's screen driver, from [ArkOS's kernel](https://github.com/christianhaitian/linux) |
 | **Allwinner**, through **Creality**'s [Sonic Pad SDK](https://github.com/CrealityTech/sonic_pad_os) | The A133's Linux and its drivers, which the TrimUI Brick and the Smart Pro run on |
 | **[Knulli](https://github.com/knulli-cfw/knulli-linux)** | The copies of TrimUI's GPU libraries and Wi-Fi firmware that ZyperOS Installer puts on their cards |
 | **[PocketForge](https://github.com/pocketforge-os/gpu-km-tsp)** | The A133 port of the GPU's DDK 1.19 kernel driver |
 | **[PortMaster](https://portmaster.games)** | The ports and the runtimes they run on |
 | **[plorpOS](https://github.com/thwonp/plorpOS)** by Thwonp | The DSperate libretro wrapper and the FAKE-08 patches |
+| **[Deadstation Portable](https://github.com/tyrannotorus/emulator-deadstation-portable)** by tyrannotorus | Four of its ARM64 speedups in the PSP core: the JIT's block layout, more of the VFPU compiled, the VFPU's dot product in NEON and two vertices a loop in the vertex decoder |
 | **congusbongus** (Napping on a Cloud), **Zane Little Music** (Apple Cider, Hush Hamlet), **HydroGene** (Truth), **Spring Spring** (Scheatt), **TAD** (Ice Cave), **John Oestmann** (Starfall Island), **nene** (Leap), **LordZintick** (The Arplands) and **Joth** (Bossa Nova) | The free 8-bit tracks a fresh card plays as its menu music, all given away under CC0 on [OpenGameArt](https://opengameart.org) |
+| **Sean B. Moore** (Glyphans, guitars by Stephen Rebl) | A menu music track from the ZyperOS community, under CC BY 4.0 on [OpenGameArt](https://opengameart.org/content/glyphans) |
 | **The libretro core authors**, ScummVM's, YabaSanshiro's and FreeJ2ME-Plus's among them | The emulators that do the real work, each under its own license |
 | **[OpenBOR](https://github.com/DCurrent/openbor)**, by Senile Team and the OpenBOR Team | The OpenBOR shelf |
 | **Eclipse Temurin** (OpenJDK) and **DejaVu Sans** | The Java runtime and the font J2ME games run with |

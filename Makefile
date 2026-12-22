@@ -578,7 +578,7 @@ build-native/collect-check: tools/collect-check.c src/collect.c src/collect.h sr
 
 # The FPS readout (src/hud.h): its text, its pill left of the level bar at
 # both scales, its colors, and Diatom's copies the same. The glyphs against
-# tools/genhudglyphs.py are check-genhudglyphs, beside check-genfirststart and
+# design/tools/genhudglyphs.py are check-genhudglyphs, beside check-genfirststart and
 # out of the suite as it is: another Pillow or FreeType draws other pixels
 check-hud: build-native/hud-check
 	@./build-native/hud-check
@@ -880,15 +880,15 @@ build-native/bootslow-check: tools/bootslow-check.c plastron/buildroot/package/s
 	      -o $@ tools/bootslow-check.c -lz
 
 # The slow start's lines, there for every language and handheld and as wide
-# as tools/genbootslow.py draws them, every line within 896 units. Byte for
+# as design/tools/genbootslow.py draws them, every line within 896 units. Byte for
 # byte is check-genbootslow-drift, out of the suite as check-genfirststart
 # is: another Pillow or FreeType draws other pixels (CI's did, 2026-11-25)
 check-genbootslow:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genbootslow: needs Pillow; set PYIMG" >&2; exit 1; }; \
-	"$$py" -B tools/genbootslow.py --check
+	"$$py" -B design/tools/genbootslow.py --check
 
 # The generators whose files are drawn text, each run with the Pillow its
-# files are drawn with, PYIMG (DRAWN_WITH in each, tools/drawnwith.py):
+# files are drawn with, PYIMG (DRAWN_WITH in each, design/tools/drawnwith.py):
 # another refuses to write them, and says which it needs
 .PHONY: genbootslow genfirststart genloading genclosed genhudglyphs
 genbootslow genfirststart genloading genclosed genhudglyphs:
@@ -898,7 +898,7 @@ genbootslow genfirststart genloading genclosed genhudglyphs:
 .PHONY: check-genbootslow-drift
 check-genbootslow-drift:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genbootslow-drift: needs Pillow; set PYIMG" >&2; exit 1; }; \
-	"$$py" -B tools/genbootslow.py --drift
+	"$$py" -B design/tools/genbootslow.py --drift
 
 # The last start's restart (src/lastboot.h): crashlog's summary in letters
 # and in words, the code "K1W · 0.6 s", said once, the card's copy, the About
@@ -1118,15 +1118,6 @@ check-pminstall: build-native/pminstall-check
 build-native/pminstall-check: tools/pminstall-check.c src/pminstall.c src/pminstall.h src/sysupdate.c src/sysupdate.h src/library.h $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g -o $@ tools/pminstall-check.c src/pminstall.c src/sysupdate.c $(I18N_SRC)
-
-# PortMaster's cover in each theme and its page's icon (res/portmaster/*.png)
-# are ZyperOS's art's (res/system-art/original/utility), byte for byte
-.PHONY: check-pmart
-check-pmart:
-	@for f in icon cover-light cover-dark; do \
-		cmp -s res/portmaster/$$f.png res/system-art/original/utility/portmaster-$$f.png || \
-		{ echo "check-pmart: res/portmaster/$$f.png is not res/system-art/original/utility/portmaster-$$f.png" >&2; exit 1; }; \
-	done
 
 # The PortMaster installer itself (res/portmaster/pm-install.py), on this
 # computer against a made-up release served from a folder: an install, a
@@ -2324,10 +2315,10 @@ check-portkeys-flow:
 # The design tokens: DESIGN.md's tables, src/design.h, the mock kit's
 # tokens.js and Over The Hare's colors in res/web/app.css (and the play page's
 # in res/web/play/play.css) are all written by
-# tools/designdef.py, and every color meets the contrast DESIGN.md owes it.
+# design/tools/designdef.py, and every color meets the contrast DESIGN.md owes it.
 # `make design` writes them; this only compares.
 check-design:
-	@python3 tools/designdef.py --check
+	@python3 design/tools/designdef.py --check
 
 # The ZyperOS Board (portal/), its Worker's tests in workerd. It needs Node 22
 # or newer and portal/node_modules (cd portal && npm install); without them it
@@ -2519,15 +2510,17 @@ pixel-gate:
 pixel-gate-warm:
 	@'$(PYIMG)' tools/pixel-gate.py --base '$(BASE)' --warm $(GATE)
 
-# The Chinese UI's cut of Noto Sans SC (tools/cjkfont.py), from the two OTFs
+# The Chinese UI's cut of Noto Sans SC (design/tools/cjkfont.py), from the two OTFs
 # in CJK_SRC; needs fontTools. Only when check-strings says a character is
 # missing from it.
 cjk-font:
 	@[ -n "$(CJK_SRC)" ] || { echo "cjk-font: CJK_SRC=DIR, the folder of NotoSansSC-Regular.otf and -Bold.otf" >&2; exit 1; }
-	python3 tools/cjkfont.py $(CJK_SRC)
+	python3 design/tools/cjkfont.py $(CJK_SRC)
 
 design:
-	python3 tools/designdef.py
+	python3 design/tools/designdef.py
+	@py='$(PYART)'; [ -n "$$py" ] || { echo "design: Pillow 9.1+ is required for design/export; set PYART" >&2; exit 1; }; \
+	"$$py" -B design/tools/export.py
 
 # Diatom's copies of the launcher's files (diatom/tools/check-copies.py's
 # COPIES: plastron builds Diatom from diatom/ alone) written from their
@@ -2587,14 +2580,14 @@ build-native/bgm-check: tools/bgm-check.c src/bgm.c src/bgm.h src/bgm_menu.c \
 check-bgm-tracks:
 	@python3 -B tools/bgm-tracks.py --check
 
-# The sounds themselves: every WAV in res/sounds/ is what tools/gensounds.py
-# synthesizes from the tones in tools/designdef.py, and there is no other.
+# The sounds themselves: every WAV in design/sounds/ is what design/tools/gensounds.py
+# synthesizes from the tones in design/tools/designdef.py, and there is no other.
 # Standard library only, so it needs nothing check-design does not.
 check-sounds:
-	@python3 -B tools/gensounds.py --check
+	@python3 -B design/tools/gensounds.py --check
 
 sounds:
-	python3 -B tools/gensounds.py
+	python3 -B design/tools/gensounds.py
 
 # A screenshot felt and heard as it is taken (DESIGN.md 9 and 11.61): over
 # your PICO-8, portkeys's shutter player on alsa-lib into stand-ins that write
@@ -2624,8 +2617,8 @@ PY_PIL91 = $(foreach p,$(PY_CANDIDATES),\
               $(shell $(p) -c 'import sys, PIL; sys.exit(tuple(map(int, PIL.__version__.split(".")[:2])) < (9, 1))' 2>/dev/null && echo $(p)))
 PYART ?= $(firstword $(PY_PIL91))
 
-# The system art (res/system-art/original, ZyperOS's own) compiled for the
-# launcher: res/system-icons and src/systemart_data.h (tools/systemart.py).
+# The system art (design/systems/original, ZyperOS's own) compiled for the
+# launcher: design/systems/system-icons and src/systemart_data.h (design/tools/systemart.py).
 # The check holds the compiler, its output against the art, and the art
 # against its own records (tools/systemart-original-check.py, its hashes,
 # poses and timing; tools/systemart-symbol-pixels-check.py, PICO-8's and
@@ -2635,12 +2628,18 @@ PYART ?= $(firstword $(PY_PIL91))
 system-art:
 	@py='$(PYART)'; [ -n "$$py" ] || { echo "Pillow 9.1+ is required; set PYART" >&2; exit 1; }; \
 	"$$py" -c 'import PIL; assert tuple(map(int, PIL.__version__.split(".")[:2])) >= (9,1), "Pillow 9.1+ is required"' && \
-	"$$py" -B tools/systemart.py
+	"$$py" -B design/tools/systemart.py
+
+# design/export/ (the web's pictures at 1x, 2x and 3x, the Android app's lockup
+# at each density) against what design/tools/export.py draws now
+check-design-export:
+	@py='$(PYART)'; [ -n "$$py" ] || { echo "check-design-export: Pillow 9.1+ is required; set PYART" >&2; exit 1; }; \
+	"$$py" -B design/tools/export.py --check
 
 check-systemart:
 	@py='$(PYART)'; [ -n "$$py" ] || { echo "Pillow 9.1+ is required; set PYART" >&2; exit 1; }; \
 	"$$py" -c 'import PIL; assert tuple(map(int, PIL.__version__.split(".")[:2])) >= (9,1), "Pillow 9.1+ is required"' && \
-	"$$py" -B tools/systemart-check.py && "$$py" -B tools/systemart.py --check && \
+	"$$py" -B tools/systemart-check.py && "$$py" -B design/tools/systemart.py --check && \
 	"$$py" -B tools/systemart-original-check.py && "$$py" -B tools/systemart-symbol-pixels-check.py
 
 # What MENU > Controls says: every button on exactly one page, and rows short
@@ -3571,39 +3570,39 @@ check-corepins:
 # interface sounds (`make sounds`, above) and the design tokens (`make design`,
 # which writes DESIGN.md's tables, src/design.h, the mock kit's tokens.js and
 # the token block in res/web/app.css). Two have generators of their own, run as
-# they say: tools/gensingles.py writes res/singles.png, and tools/genzyper.py
-# the stills of Zyper and the ZyperOS lettering (res/readme/, res/web/ and
-# src/zypermark.h). PortMaster's covers and icon (res/portmaster/) are copies
-# of the system art's (res/system-art/original/utility), which check-pmart holds.
+# they say: design/tools/gensingles.py writes design/illustrations/singles.png, and design/tools/genzyper.py
+# the stills of Zyper and the ZyperOS lettering (design/brand/, res/web/ and
+# src/zypermark.h). mk/payload.sh takes PortMaster's covers and icon from the
+# system art (design/systems/original/utility), under the card's names.
 boot:
-	python3 tools/genboot.py
+	python3 design/tools/genboot.py
 
-# Two of those generators' art against what they draw now: tools/genloading.py's
-# loading loop and loading.txt in res/loading/, and tools/genfirststart.py's
-# first start's line and bar in res/boot/first-start/. Drawn again into a temp
-# folder and compared, a PNG by its pixels (tools/gendrift.py). Both draw the
+# Two of those generators' art against what they draw now: design/tools/genloading.py's
+# loading loop and loading.txt in design/illustrations/loading/, and design/tools/genfirststart.py's
+# first start's line and bar in design/illustrations/boot/first-start/. Drawn again into a temp
+# folder and compared, a PNG by its pixels (design/tools/gendrift.py). Both draw the
 # same bytes run after run; the first start's line is text, and these pictures
 # are what a Pillow with Raqm draws, the one PYIMG picks first. Not in CHECKS.
 .PHONY: check-genloading check-genfirststart check-genhudglyphs check-genclosed
 # The FPS readout's glyphs (src/hudglyphs.h and Diatom's copy) as
-# tools/genhudglyphs.py draws them, with the Pillow they were drawn with
+# design/tools/genhudglyphs.py draws them, with the Pillow they were drawn with
 check-genhudglyphs:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genhudglyphs: needs Pillow; set PYIMG" >&2; exit 1; }; \
-	"$$py" -B tools/genhudglyphs.py --check
+	"$$py" -B design/tools/genhudglyphs.py --check
 
 check-genloading:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genloading: needs Pillow; set PYIMG" >&2; exit 1; }; \
-	"$$py" -B tools/genloading.py --check
+	"$$py" -B design/tools/genloading.py --check
 
 check-genfirststart:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genfirststart: needs Pillow; set PYIMG" >&2; exit 1; }; \
-	"$$py" -B tools/genfirststart.py --check
+	"$$py" -B design/tools/genfirststart.py --check
 
 # The TrimUI Brick's screen for a card without its closed files, plastron's
-# splash's closed-missing*.bin, as tools/genclosed.py draws it
+# splash's closed-missing*.bin, as design/tools/genclosed.py draws it
 check-genclosed:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genclosed: needs Pillow; set PYIMG" >&2; exit 1; }; \
-	"$$py" -B tools/genclosed.py --check
+	"$$py" -B design/tools/genclosed.py --check
 
 # Fourteen config files became two databases, so properties that used to be
 # obvious from looking at a text file now need asserting - chiefly that a
@@ -3681,12 +3680,12 @@ build-native/stickhero-check: tools/stickhero-check.c src/stickhero.c src/stickh
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
 	      -o $@ tools/stickhero-check.c src/stickhero.c src/zyperhead.c src/zyperbody.c -lm
 
-# Zyper's pixel head in C (src/zyperhead.c) against tools/zyperdef.py, the
+# Zyper's pixel head in C (src/zyperhead.c) against design/tools/zyperdef.py, the
 # definition: the definition's frames in, each made in C and compared cell
 # for cell; then the rig's poses on the cells, the grid's sizes, and a frame
 # made twice. No SDL.
 check-zyperhead: build-native/zyperhead-check
-	@python3 tools/zyperdef.py cells | ./build-native/zyperhead-check
+	@python3 design/tools/zyperdef.py cells | ./build-native/zyperhead-check
 
 build-native/zyperhead-check: tools/zyperhead-check.c src/zyperhead.c src/zyper.h src/zypermark.h \
                               src/zyperrig.h FORCE
@@ -4195,9 +4194,9 @@ build-native/mp4art-check: tools/mp4art-check.c src/mp4art.c src/mp4art.h \
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/mp4art-check.c src/mp4art.c src/urlenc.c src/rajson.c $(I18N_SRC)
 
-# src/zypermark.h is Zyper's shapes, generated from tools/zyperdef.py
+# src/zypermark.h is Zyper's shapes, generated from design/tools/zyperdef.py
 # because C cannot import it; this proves it is current, and that the ground
-# he is drawn on is Salt & Pepper's in tools/designdef.py. Part of `make
+# he is drawn on is Salt & Pepper's in design/tools/designdef.py. Part of `make
 # check`, for the same reason payload.sh refuses a card whose systems.cfg names
 # cores vendor/ does not have: the failure is silent otherwise, and it ships.
 checkmark:
@@ -4587,7 +4586,7 @@ check-layout-shots: native
 check-cardart-shots: native
 	@'$(PYIMG)' tools/cardart-shot-check.py
 
-# The tutorial's Theme and Home Screen previews, res/tour/home-LAYOUT-THEME.png
+# The tutorial's Theme and Home Screen previews, design/illustrations/tour/home-LAYOUT-THEME.png
 # (DESIGN.md 11.10, "The choices"): the launcher's own home screen of a card
 # holding the little shelf's five systems. tour-previews makes them again;
 # check-tour-previews fails when the home screen has changed and they were

@@ -323,6 +323,12 @@ start_resident() {
 # below).
 PORT_REQUEST=/tmp/zyperos_port
 PORTMASTER=$ROMS_PATH/Ports/PortMaster
+# The port's own root (ZyperOS's tools/portroot.c, in the image): its / the
+# image's under a tmpfs, so a game that asks / for room before it saves is
+# told the tmpfs's and not the read-only squashfs's 0, the other mounts as
+# they are, in a mount namespace of the port's alone (src/portroot.h). An
+# image from before it has none, and its ports start on the image's root.
+PORT_ROOT=/usr/lib/zyperos/portroot
 # POWER over a port: the launcher, which reads the power key and the battery,
 # is stopped, so portkeys reads them there and sends USR1 here for a press or
 # a battery run flat (tools/portkeys.c). The port is asked to end with TERM,
@@ -398,7 +404,9 @@ port_end() {
 # not be let go of at the power-off and was checked at the next boot. Every
 # mount under the card's folder and every loop device a file on the card
 # backs, newest first; nothing of ZyperOS's own is mounted there. A mount
-# point's spaces are \040 in /proc/mounts, which printf %b turns back.
+# point's spaces are \040 in /proc/mounts, which printf %b turns back. A port
+# under PORT_ROOT mounts in a namespace of its own, whose mounts go with its
+# last process; the loop devices below are looked for all the same.
 port_unmount() {
 	local dev mnt rest left= m b l
 	while read -r dev mnt rest; do
@@ -559,7 +567,8 @@ run_port() {
 	# It steps ZyperOS's own levels, saved in its database, and shows the bar
 	# over the port, in the theme the Appearance setting there makes; the
 	# library database holds the time zone Auto's hour is read in
-	local keys= still= turn= m sout= slater= disp=$4
+	local keys= still= turn= m sout= slater= disp=$4 root=
+	[ -x "$PORT_ROOT" ] && root=$PORT_ROOT
 	# No start again asked for yet (port_quit): a file left from before is
 	# none
 	rm -f "$PORT_RESTART_FILE"
@@ -683,7 +692,7 @@ run_port() {
 		  if [ -n "$eqcfg" ]; then
 			export ALSA_CONFIG_PATH=${ALSA_CONFIG_PATH:-/usr/share/alsa/alsa.conf}:$eqcfg
 		  fi &&
-		  ZYPEROS_DISPLAY=$disp SDL_RENDER_DRIVER=opengles2 exec setsid /bin/bash "$1" ${2:+"$2"} ) >> "$LOG" 2>&1 &
+		  ZYPEROS_DISPLAY=$disp SDL_RENDER_DRIVER=opengles2 exec setsid $root /bin/bash "$1" ${2:+"$2"} ) >> "$LOG" 2>&1 &
 		PORT_PID=$!
 		# A USR1 (POWER) or USR2 (Quit) ends the wait early, with 128 and
 		# the signal, and its trap ends the port: waited for again, as the

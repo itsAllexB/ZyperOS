@@ -827,6 +827,7 @@ than any one console:
 | **RetroAchievements** | under ScreenScraper: the account achievements and their downloads use. `Sign in`, `Linked as <your name>`, or `Sign in again` after a sign-in that did not work or a download it refused. **A** opens its page. **Account** signs in the same way; on a linked one it asks once, then signs out: what you earned stays on your account, and unlocks still waiting are kept for your next sign-in. **Progress Pop-ups** is `On` (as it ships) or `Off`: whether a pop-up over the game says each step of an achievement that counts (`74 / 100`). Off, unlocks still show, and the count is still in the game's achievements list |
 | **Test This Build** | on a test build (a release candidate or a test card) alone, About's first row, its value the build's name: a QR code that opens this build's tests on your phone, and three steps. Test, answer each test on the phone, then come back and press **A** I'm Done: with Wi-Fi the logs go to the Board, and the code is drawn again to send your report with them. The handheld keeps where you are for each version. Its first start asks once, with **Start Testing** to open it |
 | **About ZyperOS** | six pages: version, address, charge and uptime; storage, estimated battery health and the screen panel where a handheld has more than one; the name; the thanks; the Discord and the tip |
+| **Report a Bug** | under About ZyperOS: a QR code that opens the Board's bug form on your phone, with your handheld, version, board and Last Restart filled in. With Wi-Fi the logs go with it. With Wi-Fi off it asks to turn it on, and **X** turns it on later. With no way online the logs are saved on the card as `zyperos-logs.tar.gz`, in its top folder: add that file to your report, or plug in a computer and press **X** for **USB File Transfer**, whose page sends them and opens the form on the computer, with them. **Y** shows what goes with the report |
 | **Suggest an Idea** | under About ZyperOS and Report a Bug: a QR code that opens the Board's form on an idea, with your handheld and version filled in; nothing is sent from the handheld |
 | **Developer Tools** | About's last row, there only while Developer Mode is on: pages for looking inside the handheld, in English - see **Developer Tools** below |
 
@@ -960,8 +961,9 @@ libretro needs no account: covers by file name, and for zipped games by
 checksum.
 
 **Video Snaps** are a few seconds of a game's own screen, from ScreenScraper.
-After three seconds on a game, its cover turns wide into its snap, which loops;
-it goes back to the cover when the focus moves or a menu opens. Its page:
+After a second on a game, while a bar under its cover fills, the cover turns
+wide into its snap, which loops; it goes back to the cover when the focus
+moves or a menu opens. Its page:
 
 | Row | What it is |
 |---|---|
@@ -1252,10 +1254,12 @@ the cursor on **Cancel**; the game stays. MENU on the shelf has
 **Sort By** (`Recently Added` to start with, `Name` or `System`) and **View**,
 as on any shelf. MENU > Home Systems can hide the group.
 
-The shots stay on the card in `Screenshots/<system>/`, where File Transfer
-shows them too. A shot of a game you renamed or deleted stays. OpenBOR's own
-screenshots, which it takes with SELECT into `Saves/openbor/ScreenShots`, are
-on the shelf too, under OpenBOR.
+The shots stay on the card in `Screenshots/<system>/`. File Transfer does
+not list that folder: to copy them to a computer, use
+[Flash Drive](#plugging-into-a-computer) (the whole ZYPEROS drive) or put
+the card in a card reader. A shot of a game you renamed or deleted stays.
+OpenBOR's own screenshots, which it takes with SELECT into
+`Saves/openbor/ScreenShots`, are on the shelf too, under OpenBOR.
 
 Display is per-system, because a Game Boy and a Genesis do not want the
 same answer. Set here it applies from the next launch; the same row in the
@@ -1643,7 +1647,7 @@ In a game, the in-game menu's **Display** tab has a **Screen Colors** row too: A
 
 ### Battery care
 
-A battery too low to start says so and charges first; a charger plugged in while the Pixel 2 or the TrimUI Brick is off shows the charge and the time to full (hold POWER to start; on a Brick, on a card written with ZyperOS Installer from 1.1.1 on, as the start that shows it lives in the card's boot loader, which System Update does not change); **Getting hot** warns before the handheld slows down to cool, over a game or a port; over a port or your PICO-8, which keep no save state, **Battery almost empty** comes at 5% to say to save in the game before the battery runs out; and **MENU > Charge Limit** stops charging at 80, 85 or 90% to keep the battery young, and holds it within 2 points of the limit on the cable (78 to 80% at 80%), on the Pixel 2 and the Brick. Need it all for a trip? **Y** on the charging screen charges to 100% this time; the limit is back when the cable comes out.
+A battery too low to start says so and charges first; a charger plugged in while the Pixel 2, the TrimUI Brick, Brick Pro or Smart Pro, the Powkiddy RGB20S or the BatleXP G350 is off shows the charge and the time to full (hold POWER to start; on a Brick, on a card written with ZyperOS Installer from 1.1.1 on, as the start that shows it lives in the card's boot loader, which System Update does not change); **Getting hot** warns before the handheld slows down to cool, over a game or a port; over a port or your PICO-8, which keep no save state, **Battery almost empty** comes at 5% to say to save in the game before the battery runs out; and **MENU > System > Charge Limit** stops charging at 80, 85 or 90% to keep the battery young, and holds it within 2 points of the limit on the cable (78 to 80% at 80%), on the Pixel 2 and the TrimUI Brick, Brick Pro and Smart Pro. Need it all for a trip? **Y** on the charging screen charges to 100% this time; the limit is back when the cable comes out.
 
 ### Clocks per system
 
@@ -1883,7 +1887,7 @@ that is open. It does not start while a Wi-Fi adapter is in (`not with
 Wi-Fi`), which on the Pixel 2 cannot happen with the cable in its one port.
 On the Brick, whose Wi-Fi is built in, it does not start while Wi-Fi is on:
 turn Wi-Fi off first. Copying files with `scp` needs its `-O` flag, since the
-handheld has no SFTP server: `scp -O game.zip root@zyperos.local:/roms/SNES/`.
+handheld has no SFTP server: `scp -O game.zip root@zyperos.local:/mnt/SDCARD/Roms/SNES/`.
 
 A release image starts no SSH at boot and has no keys in it; this screen is
 the only way in. A development image already has SSH on every interface with
@@ -2183,7 +2187,7 @@ Cable](#link-cable).
 
 ### A friend's phone
 
-On the Pixel 2, the Brick, the Smart Pro and the R36S, a friend can play an
+On every handheld but the Anbernic RG35XX SP, a friend can play an
 NES game with you as player 2, on their phone or on a computer, with nothing
 to install. The handheld's own buttons stay player 1, and the sound stays on
 the handheld.

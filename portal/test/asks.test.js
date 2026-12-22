@@ -100,6 +100,17 @@ describe("asking the reporter", () => {
     expect((await one("SELECT COUNT(*) AS n FROM updates")).n).toBe(1);
     expect(await one("SELECT asked FROM requests WHERE id = ?", id)).toEqual({ asked: "logs" });
   });
+  it("a maintainer asks again the same day, and the newest ask shows", async () => {
+    const id = await request({ status: "accepted", kind: "bug", person_id: await person("sami") });
+    const [m] = await signedIn("tarik", { github: "tarikbc", maint: true });
+    await call(`/board/${id}/ask`, { method: "POST", cookie: m, form: { need: "logs" } });
+    const page = await text(call(`/board/${id}`, { cookie: m }));
+    expect(page).toContain("Ask the reporter");
+    expect(page).not.toContain("One ask a day.");
+    await call(`/board/${id}/ask`, { method: "POST", cookie: m, form: { need: "card" } });
+    expect((await one("SELECT COUNT(*) AS n FROM updates")).n).toBe(2);
+    expect(await one("SELECT asked FROM requests WHERE id = ?", id)).toEqual({ asked: "card" });
+  });
   it("the reporter's comment answers it: the asker hears, the wait ends", async () => {
     const [c, reporter] = await signedIn("sami");
     const id = await request({ status: "accepted", kind: "bug", person_id: reporter });

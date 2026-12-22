@@ -9,7 +9,7 @@
  * 1024x768, and only the band of rows that changed from the frame before is
  * stored, zlib-compressed, so a frame is unpacked into the last one and only
  * that band copied to the screen. On the Brick that is ZyperOS's boot
- * animation (its tools/genboot.py), Zyper over the wordmark, played once
+ * animation (its design/tools/genboot.py), Zyper over the wordmark, played once
  * and cut wherever ZyperOS is ready; a loop in it, which the Pixel 2 plays
  * until ZyperOS is ready, is played once through here and held.
  *
@@ -61,7 +61,7 @@
  * A line under the animation, when the start has one to say: which panel
  * the kernel found (init.d/brick puts it in /tmp/splash-say), looked for
  * every 100 ms and drawn over every frame from then on, in the letters of
- * ZyperOS's tools/genclosed.py (glyphs.bin), so a tester sees it with no
+ * ZyperOS's design/tools/genclosed.py (glyphs.bin), so a tester sees it with no
  * computer.
  *
  * In the theme the player chose (ZyperOS's DESIGN.md 11.21), as the Pixel 2's
@@ -78,7 +78,7 @@
  * closed files (the PowerVR driver and the XR829 firmware, the player's own
  * copy, which the ZyperOS Installer puts in the boot partition's closed/), so
  * init.d/brick stops the animation and starts this instead. It shows
- * ZyperOS's picture saying so (its tools/genclosed.py), in the language the
+ * ZyperOS's picture saying so (its design/tools/genclosed.py), in the language the
  * boot screen has (zylang, as the Pixel 2's splash reads it; English
  * without), and when POWER is pressed it powers the Brick off.
  */

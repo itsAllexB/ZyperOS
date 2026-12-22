@@ -659,7 +659,79 @@ async function start() {
 	drawArt();
 	drawSgdb();
 	drawRoom();
+	drawReport();
 }
+
+/* ---- Report a Bug -----------------------------------------------------------
+ *
+ * With no way out (no radio, Wi-Fi off, the phone's data declined), the
+ * handheld's Report a Bug saves its logs on the card (src/reportsend.h). This
+ * computer has the internet it lacks: the page posts them to the Board, as
+ * the handheld would have, and opens the form the handheld's code opens, its
+ * ticket in the link, so the report has them. The handheld removes its copy
+ * once the Board has them. The new tab is opened on the press, before the
+ * send, as a browser opens a tab only for a press. */
+let report = null;        /* /api/report: { on, link, board, bytes, when } */
+
+async function drawReport() {
+	try {
+		report = await (await api('GET', '/api/report')).json();
+	} catch (err) {
+		if (err.message === 'unauthorized') throw err;
+		report = null;
+	}
+	const on = !!(report && report.on);
+	$('report').hidden = !on;
+	if (!on) return;
+	const when = new Date(report.when * 1000).toLocaleString(LANG, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+	$('reportmsg').textContent = t('report.text', when, human(report.bytes));
+	$('reportbar').hidden = true;
+	$('reportacts').hidden = false;
+	$('reportopen').hidden = true;
+}
+
+$('reportgo').addEventListener('click', async () => {
+	if (!report || !report.on) return;
+	const tab = window.open('about:blank', '_blank');
+	if (tab) tab.opener = null;
+	const say = (words) => { $('reportmsg').textContent = words; };
+	$('reportacts').hidden = true;
+	$('reportbar').hidden = false;
+	$('reportfill').style.width = '15%';
+	say(t('report.sending'));
+	let ticket = '';
+	try {
+		const pack = await (await api('GET', '/api/report/pack')).blob();
+		$('reportfill').style.width = '45%';
+		const r = await fetch(report.board.replace(/\/$/, '') + '/tickets', {
+			method: 'POST', body: pack, headers: { 'Content-Type': 'application/gzip' }, mode: 'cors' });
+		const body = (await r.text()).trim();
+		if (r.status === 201 && /^[a-z2-9]{10}$/.test(body)) ticket = body;
+		else {
+			if (tab) tab.close();
+			say(r.status === 429 ? t('report.limit') : t('report.refused'));
+			$('reportbar').hidden = true;
+			$('reportacts').hidden = false;
+			return;
+		}
+	} catch (err) {
+		if (err.message === 'unauthorized') { if (tab) tab.close(); throw err; }
+		if (tab) tab.close();
+		say(t('report.offline'));
+		$('reportbar').hidden = true;
+		$('reportacts').hidden = false;
+		return;
+	}
+	$('reportfill').style.width = '100%';
+	const form = (report.link || report.board.replace(/\/$/, '') + '/r') + (/\?/.test(report.link || '') ? '&' : '?') + 't=' + ticket;
+	if (tab) tab.location.href = form;
+	$('reportlink').href = form;
+	$('reportopen').hidden = false;
+	$('reportbar').hidden = true;
+	say(t('report.sent'));
+	try { await api('POST', '/api/report/sent'); } catch (err) { if (err.message === 'unauthorized') throw err; }
+	report = null;
+});
 
 const thumb = (path) => '/api/file?thumb=1&p=' + enc(path);
 const img = (cls, src) => {

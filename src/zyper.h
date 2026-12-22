@@ -7,7 +7,7 @@
  * rig gives him and at any size (src/zyperhead.c), and his whole body from
  * the side, Try It's hero (src/zyperbody.c). Both make cells of a few colors
  * and nothing else: plain C with no SDL, so the tools hold them to their
- * rules and to tools/zyperdef.py, the definition, cell for cell.
+ * rules and to design/tools/zyperdef.py, the definition, cell for cell.
  * src/zyperdraw.c draws the cells. */
 
 #include <stdbool.h>
@@ -28,9 +28,9 @@ extern const uint32_t zy_rgb[ZY_COLORS];
 /* ---- his head -----------------------------------------------------------------
  *
  * The R36S video's method, which I picked for every place he is (the pixel
- * Zyper lab, 2026-12-05): tools/zyperdef.py's shapes put on a grid of square
+ * Zyper lab, 2026-12-05): design/tools/zyperdef.py's shapes put on a grid of square
  * cells, n across the video's frame, his resting extent and 6 units round it
- * (ZS_VW, 248.9 units). The rest is told at tools/zyperdef.py's cells(),
+ * (ZS_VW, 248.9 units). The rest is told at design/tools/zyperdef.py's cells(),
  * which this is, in C.
  *
  * A pose as the cells show it. The rig's poses move by small steps (a tilt

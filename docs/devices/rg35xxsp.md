@@ -137,7 +137,7 @@ time (it runs only where the card has already failed to boot).
 | Its core options | done, unmeasured | `src/device/rg35xxsp_coreopts.c` |
 | Its handheld, for the tutorial, the Controls tab and Developer Tools | done, from Anbernic's pictures (every number an estimate, below, "Measurements") | `src/device/rg35xxsp_model.c`, `src/device/rg35xxsp_measures.h`, `src/tourdevice.c` (`SLAB_RG35XXSP`) |
 | Desk mode and the Simulator | done | `tools/desk run --device rg35xxsp`, `ZyperSimulator --device rg35xxsp` |
-| Its 3D model, for zyperos.com and the videos | done, from Anbernic's pictures, as a hand holds it: the lid open at 135 degrees, the SP leant back 50 | `tools/build-rg35xxsp-model.py`, `site/models/rg35xxsp.glb` |
+| Its 3D model, for zyperos.com and the videos | done, from Anbernic's pictures, as a hand holds it: the lid open at 135 degrees, the SP leant back 50 | `tools/build-rg35xxsp-model.py`, `design/handhelds/models/rg35xxsp.glb` |
 | Its kernel (7.2.0) and its two device trees | built; not started under ZyperOS on a unit | `plastron/buildroot/board/rg35xxsp/` |
 | Its boot loader (TF-A and U-Boot) | built and committed; the unit's boot chain was timed under ROCKNIX only | `board/rg35xxsp/bootloader/`, `make -C plastron rg35xxsp-bootloader` |
 | The launcher's device file and Diatom's port | built and checked on the host; not run on a unit | `src/device/rg35xxsp.c`, `diatom/port/rg35xxsp.c` (the Pixel 2's, with the SP's keys, GPU node and codec) |

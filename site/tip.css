@@ -17,7 +17,14 @@
 .tip-intro h1 { margin: 0; font-size: clamp(48px, 5.1vw, 72px); line-height: 1.06; letter-spacing: -.065em; }
 .tip-lead { font-size: 18px; color: var(--text-soft); line-height: 1.7; max-width: 39ch; margin: 26px 0 0; }
 .tip-scene { grid-area: scene; height: 290px; position: relative; min-width: 0; }
-.tip-device { position: absolute; left: 32%; top: -5%; width: 240px; height: 288px; object-fit: contain; transform: rotate(-10deg); filter: drop-shadow(4px 10px 8px rgb(0 0 0 / .14)); }
+/* A few of the handhelds ZyperOS runs on, their posters in a little pile */
+.handheld-group { position: relative; aspect-ratio: 10 / 9; }
+.handheld-group img { position: absolute; height: auto; filter: drop-shadow(4px 10px 8px rgb(0 0 0 / .16)); }
+.hg-smartpro { width: 62%; left: 19%; top: 0; transform: rotate(-4deg); }
+.hg-brick { width: 36%; left: 0; top: 24%; transform: rotate(-9deg); }
+.hg-r36s { width: 37%; left: 63%; top: 20%; transform: rotate(8deg); }
+.hg-pixel2 { width: 40%; left: 30%; top: 40%; transform: rotate(3deg); }
+.tip-devices { position: absolute; left: 24%; top: -6%; width: 300px; }
 .tip-art-strip { position: absolute; left: -8px; bottom: 25px; display: flex; align-items: center; gap: 6px; transform: rotate(-7deg); }
 .tip-art-strip img { width: 98px; height: 98px; image-rendering: pixelated; }
 .tip-art-strip img:nth-child(2) { transform: translateY(28px); }
@@ -110,7 +117,7 @@ button.tip-checkout { width: 100%; border: 0; font-family: var(--font); cursor: 
   .tip-sticker { right: -4px; padding-right: 10px; }
   .tip-sticker > span { font-size: 10px; }
   .tip-art-strip img { width: 80px; height: 80px; }
-  .tip-device { width: 210px; height: 252px; }
+  .tip-devices { width: 270px; }
   .tip-story-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 36px; }
   .tip-story-zyper { display: none; }
 }
@@ -128,7 +135,7 @@ button.tip-checkout { width: 100%; border: 0; font-family: var(--font); cursor: 
   .tip-card h2 { font-size: 27px; }
   .tip-currency label > span { padding: 0 4px; }
   .tip-scene { height: 260px; width: min(100%, 440px); justify-self: center; }
-  .tip-device { width: 212px; height: 255px; left: 24%; top: -5px; }
+  .tip-devices { width: 250px; left: 22%; top: -5px; }
   .tip-art-strip { left: 0; bottom: 18px; gap: 0; }
   .tip-art-strip img { width: 77px; height: 77px; }
   .tip-sticker { right: 0; bottom: 25px; padding: 8px; }

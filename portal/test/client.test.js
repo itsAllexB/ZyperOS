@@ -96,7 +96,7 @@ describe("Still broken after a release keeps the limits", () => {
     const b = await call(`/board/${id}/broken`, { method: "POST", cookie: c });
     expect(b.headers.get("location")).toBe(a.headers.get("location"));
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM requests").first()).n).toBe(2);
-    for (let i = 0; i < 4; i++) await request({ person_id: p });
+    for (let i = 0; i < 7; i++) await request({ person_id: p });
     const other = await request({ title: "Other", status: "released", person_id: p });
     await env.DB.prepare("UPDATE requests SET released_in = '1.1.2' WHERE id = ?").bind(other).run();
     expect((await call(`/board/${other}/broken`, { method: "POST", cookie: c })).status).toBe(429);

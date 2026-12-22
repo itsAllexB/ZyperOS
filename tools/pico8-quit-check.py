@@ -23,7 +23,10 @@ Quit sends (USR2) once the program runs:
   - the same for POWER (USR1), and the handheld powers off;
   - a script that runs its program as a child and goes on after it (a
     PortMaster port's): its program's TERM at once as before, and the script
-    left to go on after it (its line after the game is in the log).
+    left to go on after it (its line after the game is in the log);
+  - each through the image's own root for ports (PORT_ROOT, a stand-in for
+    tools/portroot.c that execs its command as it does), which keeps the
+    script's pid and group, so all of the above holds through it.
 port_end reads /proc, which only Linux has: elsewhere this says it skipped,
 and --docker runs it in tools/p8fx-gl.Dockerfile's Ubuntu 24.04.
 """
@@ -100,13 +103,15 @@ def run(tmp, script, signal_name):
 
     def edit(src):
         text = src.read_text()
-        for pat in ('/mnt/SDCARD', '/tmp/', 'exec setsid /bin/bash', 'port_end()'):
+        for pat in ('/mnt/SDCARD', '/tmp/', 'exec setsid $root /bin/bash', 'port_end()',
+                    'PORT_ROOT=/usr/lib/zyperos/portroot'):
             if src.name == 'launch.sh' and pat not in text:
                 check(False, f'launch.sh has {pat!r}')
         # /tmp/ first: the scratch folder is itself under /tmp on Linux, and
         # the card's path put in first would be moved again
         return (text.replace('/tmp/', f'{d}/tmp/').replace('/mnt/SDCARD', str(card))
-                .replace('/usr/share/zyperos/card', str(d / 'seed')).replace('/dev/kmsg', str(d / 'kmsg')))
+                .replace('/usr/share/zyperos/card', str(d / 'seed')).replace('/dev/kmsg', str(d / 'kmsg'))
+                .replace('/usr/lib/zyperos/portroot', str(d / 'portroot')))
 
     shutil.rmtree(d, ignore_errors=True)
     for p in (zy, bin_, d / 'tmp', card / '.userdata/pixel2', card / 'Roms/PICO-8'):
@@ -124,6 +129,9 @@ def run(tmp, script, signal_name):
     put(bin_ / 'setsid', '#!/usr/bin/env python3\nimport os, sys\nos.setsid()\n'
                          'os.execvp(sys.argv[1], sys.argv[1:])\n')
     put(zy / 'diatom', '#!/bin/sh\nexit 0\n')
+    # The image's root for ports (tools/portroot.c): its command exec'd, as
+    # the same process
+    put(d / 'portroot', f'#!/bin/sh\necho "portroot $*" >> "{calls}"\nexec "$@"\n')
     request = tab.join((f'{zy}/pico8/PICO-8.sh', f'{card}/Roms/PICO-8/celeste.p8', 'PICO8', 'aspect', 'mp4'))
     put(zy / 'zyperos.elf', f'''#!/bin/sh
 case $1 in
@@ -188,6 +196,8 @@ def main():
                   f'({"none" if term is None or sent is None else "%.2f s" % (term - sent)})')
             check('port: ended, 0' in log and 'killing it' not in log,
                   'it ends by its own TERM (status 0), never killed')
+            check(any(l.startswith('portroot /bin/bash ') for l in lines),
+                  'its script started through the image\'s root for ports (PORT_ROOT)')
             if sig == 'USR2':
                 check('launcher 2' in lines and 'poweroff' in lines[lines.index('launcher 2'):],
                       'the shelf comes back after it')

@@ -4,16 +4,17 @@
 // database (migrations/). GitHub's webhook moves a request's status when its
 // PR merges and when a release has it. Setup, secrets and deploy: README.md.
 import { findSimilar, indexMissing } from "./meaning.js";
-import { over } from "./limits.js";
+import { over, unlimited } from "./limits.js";
 import { withBoardHeader, sameOrigin, redirect, cookies } from "./http.js";
 import { withContext } from "./ctx.js";
 import { getSetting, pagesChanged } from "./db.js";
 import * as asks from "./asks.js";
 import * as takedown from "./takedown.js";
 import { shortReport } from "./pages/new.js";
-import { postTicket } from "./tickets.js";
+import { postTicket, ticketsPreflight } from "./tickets.js";
 import { askLink, openLink, confirmLink, useCode, namePage, saveName, signinPage, emailOn } from "./auth/email.js";
-import { endSession, currentPerson } from "./auth/session.js";
+import { endSession, currentPerson, safeReturn } from "./auth/session.js";
+import { pickLang, langCookie, CODES, LANG_COOKIE, tr } from "./i18n.js";
 import { start as oauthStart, callback as oauthCallback } from "./auth/oauth.js";
 import { mePage, setNotify, saveName as saveMyName } from "./pages/me.js";
 import { boardPage } from "./pages/board.js";
@@ -24,7 +25,7 @@ import { postComment, toggleHelpful } from "./comments.js";
 import * as maint from "./maint.js";
 import * as claims from "./claims.js";
 import { webhook } from "./github.js";
-import { updatesPage } from "./notify.js";
+import { updatesPage, mailUpdates } from "./notify.js";
 import * as media from "./media.js";
 import { importDrafts, draftsPage, saveDraft } from "./imports.js";
 import { setPlan, versionPage } from "./plans.js";
@@ -48,6 +49,8 @@ import * as readme from "./readme.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { discordPost } from "./discordpost.js";
 import { translateRequest, translatePending } from "./translate.js";
+import * as zyperbot from "./zyperbot.js";
+import { reviewStates } from "./zyperbot-queue.js";
 
 const ROUTES = [
   ["POST", /^\/board\/hooks\/github$/, (req, env, ctx) => webhook(req, env, ctx)],
@@ -55,17 +58,23 @@ const ROUTES = [
   ["GET", /^\/board\/new$/, (req, env, ctx, m, url) => newPage(req, env, url)],
   // The short link a handheld's QR code carries (fewer, larger squares on a small screen)
   ["POST", /^\/board\/tickets$/, (req, env) => postTicket(req, env)],
+  ["OPTIONS", /^\/board\/tickets$/, () => ticketsPreflight()],
   ["GET", /^\/board\/r$/, (req, env, ctx, m, url) => shortReport(url)],
   ["POST", /^\/board\/new$/, (req, env, ctx, m, url) => sendNew(req, env, url, ctx)],
   // New requests show only to signed-in people, here as on the board
-  ["GET", /^\/board\/api\/similar$/, async (req, env, ctx, m, url) => await over(env.DB, `sim:${req.headers.get("cf-connecting-ip") || "?"}`, 20, 60000)
-    ? json({ error: "Too many searches. Try again in a minute." }, 429) : json(await findSimilar(env, (url.searchParams.get("q") || "").slice(0, 400),
+  ["GET", /^\/board\/api\/similar$/, async (req, env, ctx, m, url) => await over(env.DB, `sim:${req.headers.get("cf-connecting-ip") || "?"}`, 20, 60000) && !unlimited(await currentPerson(req, env))
+    ? json({ error: tr("Too many searches. Try again in a minute.") }, 429) : json(await findSimilar(env, (url.searchParams.get("q") || "").slice(0, 400),
     url.searchParams.get("handheld") || "", { includeNew: !!(await currentPerson(req, env)) }))],
   ["GET", /^\/board\/(\d+)$/, (req, env, ctx, m, url) => requestPage(req, env, Number(m[0]), {}, url)],
   ["GET", /^\/board\/(\d+)\/card\.png$/, (req, env, ctx, m) => cardImage(req, env, ctx, Number(m[0]))],
   // The README's live pictures, light and dark (src/readme.js)
   ["GET", /^\/board\/readme(-dark)?\.png$/, (req, env, ctx, m) => readme.boardNowImage(env, ctx, m[0] ? "dark" : "light")],
   ["GET", /^\/board\/readme-community(-dark)?\.png$/, (req, env, ctx, m) => readme.communityImage(env, ctx, m[0] ? "dark" : "light")],
+  // ... and each of its tiles alone, so each card in the README has its own link
+  ["GET", /^\/board\/readme-community-(cards|discord|stars|contributors)(-dark)?\.png$/,
+    (req, env, ctx, m) => readme.communityImage(env, ctx, m[1] ? "dark" : "light", m[0])],
+  // The same numbers as data, for the site's home page
+  ["GET", /^\/board\/community\.json$/, (req, env) => readme.communityJson(env)],
   ["POST", /^\/board\/(\d+)\/vote$/, (req, env, ctx, m) => toggleVote(req, env, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/comment$/, (req, env, ctx, m) => postComment(req, env, Number(m[0]), ctx)],
   ["POST", /^\/board\/admin\/import$/, (req, env) => importDrafts(req, env)],
@@ -86,6 +95,9 @@ const ROUTES = [
   ["GET", /^\/board\/inbox\/(\d+)\/merge\/(\d+)$/, (req, env, ctx, m, url) => maint.mergeConfirm(req, env, Number(m[0]), Number(m[1]), url)],
   ["POST", /^\/board\/inbox\/(\d+)\/merge\/(\d+)$/, (req, env, ctx, m) => maint.merge(req, env, ctx, Number(m[0]), Number(m[1]))],
   ["POST", /^\/board\/inbox\/(\d+)\/block$/, (req, env, ctx, m) => maint.block(req, env, ctx, Number(m[0]))],
+  // ZyperBot's Review again (src/zyperbot.js)
+  ["POST", /^\/board\/inbox\/(\d+)\/zyperbot$/, (req, env, ctx, m) => zyperbot.againRoute(req, env, Number(m[0]))],
+  ["POST", /^\/board\/inbox\/(\d+)\/zyperbot\/undo$/, (req, env, ctx, m) => zyperbot.undoRoute(req, env, ctx, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/needs-design$/, (req, env, ctx, m) => maint.toggleDesign(req, env, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/area$/, (req, env, ctx, m) => maint.setArea(req, env, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/plan$/, (req, env, ctx, m) => setPlan(req, env, Number(m[0]))],
@@ -99,6 +111,7 @@ const ROUTES = [
   ["POST", /^\/board\/discord\/welcome$/, (req, env) => discord.welcomeRoute(req, env)],
   ["GET", /^\/board\/inbox\/sessions$/, (req, env) => drafts.draftsPage(req, env)],
   ["GET", /^\/board\/inbox\/sessions\/(\d+)\/approve$/, (req, env, ctx, m) => drafts.approvePage(req, env, Number(m[0]))],
+  ["POST", /^\/board\/inbox\/sessions$/, (req, env, ctx) => drafts.draftsAnswer(req, env, ctx)],
   ["POST", /^\/board\/inbox\/sessions\/(\d+)$/, (req, env, ctx, m) => drafts.draftAnswer(req, env, ctx, Number(m[0]))],
   ["GET", /^\/board\/oauth\/authorize$/, (req, env, ctx, m, url) => consent.consentPage(req, env, url)],
   ["POST", /^\/board\/oauth\/authorize$/, (req, env) => consent.consentAnswer(req, env)],
@@ -162,8 +175,21 @@ const ROUTES = [
   ["GET", /^\/board\/me$/, (req, env) => mePage(req, env)],
   ["POST", /^\/board\/me\/notify$/, (req, env) => setNotify(req, env)],
   ["POST", /^\/board\/me\/name$/, (req, env) => saveMyName(req, env)],
+  ["POST", /^\/board\/lang$/, (req, env) => setLang(req, env)],
   ["POST", /^\/board\/signout$/, async (req, env) => redirect("/board", { "set-cookie": await endSession(req, env) })],
 ];
+
+// The language switch (the footer's): the cookie for this browser, and the
+// signed-in person's own, for Zyper's messages and emails to them. A POST,
+// so only the Board's own pages can change it (sameOrigin)
+async function setLang(req, env) {
+  const f = await req.formData().catch(() => null);
+  const code = f && String(f.get("l") || ""), back = safeReturn(String((f && f.get("return")) || "/board"));
+  if (!CODES.includes(code)) return redirect(back);
+  const p = await currentPerson(req, env);
+  if (p) await env.DB.prepare("UPDATE people SET lang = ? WHERE id = ?").bind(code, p.id).run();
+  return redirect(back, { "set-cookie": langCookie(code) });
+}
 
 // The Board's own files, and the video library in /board/vendor
 const ASSET = /^\/board\/(?:vendor\/)?[\w.-]+\.(css|js|mjs|svg|png|webp|txt)$/;
@@ -177,13 +203,28 @@ const ASSET = /^\/board\/(?:vendor\/)?[\w.-]+\.(css|js|mjs|svg|png|webp|txt)$/;
 // visitors at once, in the list and on its page, not a minute later.
 const CACHED = /^\/board(\/(\d+|pack))?$/;
 const cacheSeconds = env => Math.min(Number(env.PAGE_CACHE_SECONDS) || 0, 300);
-async function cacheKey(req, env, url) {
+async function cacheKey(req, env, url, lang) {
   if (!(cacheSeconds(env) > 0) || req.method !== "GET" || !CACHED.test(url.pathname)) return null;
   const c = cookies(req);
   if (c.zb_s || c.zb_ok) return null;
   const v = (await getSetting(env.DB, "page_v").catch(() => null)) || "0";
-  const k = new URL(url); k.searchParams.set("__pv", v);
+  // One copy for each language
+  const k = new URL(url); k.searchParams.set("__pv", v); k.searchParams.set("__l", lang);
   return new Request(k.toString(), { method: "GET" });
+}
+
+// A form board.js sent in the background (To review, the drafts page): the
+// step's word (done()'s zb_ok) and where it would go, as JSON, so several
+// can run at once and none reads another's cookie. Any other answer stays.
+function asyncAnswer(res) {
+  if (res.status !== 303) return res;
+  const h = new Headers({ "x-board": "1", "cache-control": "no-store" });
+  let code = null;
+  for (const c of res.headers.getSetCookie ? res.headers.getSetCookie() : []) {
+    const m = c.match(/^zb_ok=([\w-]+)/);
+    if (m) code = m[1]; else h.append("set-cookie", c);
+  }
+  return Response.json({ ok: code, to: res.headers.get("location") }, { headers: h });
 }
 
 const board = {
@@ -193,10 +234,12 @@ const board = {
       const r = await env.ASSETS.fetch(req);
       if (r.status !== 404) return withBoardHeader(r);
     }
+    // The page's language: the switch's cookie, else the browser's
+    let lang = pickLang(req);
     // GitHub's webhook and the import carry their own proof (a signature, a token)
-    if (!/^\/board\/(hooks\/github|admin\/import|admin\/founding|admin\/past|tickets)$/.test(url.pathname) && !sameOrigin(req, env)) return page({ title: "Not from the Board", status: 403, person: null, body: html`<h1>That did not come from the Board</h1><p class="sub">Go back to the Board's page and try again from there.</p><p><a href="/board">Back to the Board</a></p>` });
+    if (!/^\/board\/(hooks\/github|admin\/import|admin\/founding|admin\/past|tickets)$/.test(url.pathname) && !sameOrigin(req, env)) return withContext({ lang }, () => page({ title: tr("Not from the Board"), status: 403, person: null, body: html`<h1>${tr("That did not come from the Board")}</h1><p class="sub">${tr("Go back to the Board's page and try again from there.")}</p><p><a href="/board">${tr("Back to the Board")}</a></p>` }));
     // A signed-out visitor's page, kept for a moment (PAGE_CACHE_SECONDS)
-    const key = await cacheKey(req, env, url);
+    const key = await cacheKey(req, env, url, lang);
     if (key) {
       const hit = await caches.default.match(key);
       if (hit) { const r = new Response(hit.body, hit); r.headers.set("cache-control", "no-cache"); r.headers.set("x-board-cache", "hit"); return r; }
@@ -204,11 +247,25 @@ const board = {
     let person = null, waiting = 0;
     try {
       person = await currentPerson(req, env);
-      if (person && person.roles.has("mod")) waiting = (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE status = 'new' OR (close_ask IS NOT NULL AND status IN ('new', 'accepted', 'progress'))").first()).n;
+      // New posts ready for review (ZyperBot's first: src/zyperbot-queue.js), and asks to close
+      if (person && person.roles.has("mod")) {
+        const states = await reviewStates(env);
+        waiting = [...states.values()].filter(s => s.state === "review").length
+          + (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE close_ask IS NOT NULL AND status IN ('accepted', 'progress')").first()).n;
+      }
       // and a maintainer's own session drafts
       if (person && person.roles.has("maint")) waiting += (await env.DB.prepare("SELECT COUNT(*) AS n FROM mcp_drafts WHERE person_id = ? AND status = 'waiting'").bind(person.id).first()).n;
+      // A signed-in person reads the Board in their own language on every
+      // browser: the switch's pick here changes it, and one with none yet
+      // keeps the language this browser asked for
+      if (person) {
+        const picked = cookies(req)[LANG_COOKIE];
+        if (CODES.includes(picked) || !CODES.includes(person.lang)) {
+          if (person.lang !== lang) await env.DB.prepare("UPDATE people SET lang = ? WHERE id = ?").bind(lang, person.id).run();
+        } else lang = person.lang;
+      }
     } catch {}
-    const res = await withContext({ person, waiting, path: url.pathname + url.search, req }, () => {
+    const res = await withContext({ person, waiting, lang, path: url.pathname + url.search, req }, () => {
       for (const [method, re, handler] of ROUTES) {
         const m = req.method === method && url.pathname.match(re);
         if (m) return handler(req, env, ctx, m.slice(1), url);
@@ -219,24 +276,28 @@ const board = {
     // person's, or GitHub's and an import's with their proof checked (a bad
     // one is a 401). A signed-out visitor's post, or one sent to sign in
     // first, changes nothing and moves nothing.
-    if (req.method !== "GET" && req.method !== "HEAD" && res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "")
+    // A language picked changes no page for anyone else.
+    if (req.method !== "GET" && req.method !== "HEAD" && res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "") && url.pathname !== "/board/lang"
       && (person || /^\/board\/(hooks\/github|admin\/(import|founding|past))$/.test(url.pathname))) await pagesChanged(env);
     if (key && res.status === 200 && !res.headers.has("set-cookie") && /^text\/html/.test(res.headers.get("content-type") || "")) {
       const copy = new Response(res.clone().body, res);
       copy.headers.set("cache-control", `max-age=${cacheSeconds(env)}`);
       ctx.waitUntil(caches.default.put(key, copy));
     }
-    return res;
+    return req.headers.get("x-zb-async") === "1" ? asyncAnswer(res) : res;
   },
 
   // Daily: claims that ran out, and the 3-day warnings
   // One timer, every 15 minutes (the account's plan limits how many): each
-  // tick tells #mod-log what has waited for review an hour with no
-  // moderator, and asks for the README's numbers when they are an hour
-  // old; the 09:00 UTC tick also runs the daily jobs
+  // tick lets ZyperBot read what is new, tells #mod-log what it could not
+  // decide, and asks for the README's numbers when they are an hour old; the 09:00 UTC tick also runs the daily jobs
   async scheduled(event, env, ctx) {
-    await discord.tellPending(env).catch(e => console.error("review notice", e.message));
     await translatePending(env).catch(e => console.error("translate", e.message));
+    // ZyperBot reads what is in English now (src/zyperbot.js)
+    await zyperbot.reviewPending(env, ctx).catch(e => console.error("zyperbot", e.message));
+    // What it could not decide, in the staff channel
+    await discord.tellPending(env).catch(e => console.error("review notice", e.message));
+    await mailUpdates(env).catch(e => console.error("updates by email", e.message));
     const at = new Date(event.scheduledTime || Date.now());
     await readme.refreshCommunity(env, at.getTime()).catch(e => console.error("community numbers", e.message));
     if (at.getUTCHours() !== 9 || at.getUTCMinutes() >= 15) return;
@@ -244,6 +305,8 @@ const board = {
     await backfillSeasoned(env.DB);
     await refreshJoined(env);
     await confirmHeld(env, ctx);
+    // ZyperBot's steps past their Undo window keep their points (src/zyperbot.js)
+    await zyperbot.releaseSteps(env, ctx);
     await discord.deliverShouts(env);
     // The MCP's old counters, sessions and finished drafts
     const t = Date.now();
@@ -252,6 +315,8 @@ const board = {
       env.DB.prepare("DELETE FROM mcp_sessions WHERE last_at < ?").bind(t - 30 * 86400000),
       env.DB.prepare("DELETE FROM mcp_elicits WHERE created_at < ?").bind(t - 86400000),
       env.DB.prepare("DELETE FROM mcp_drafts WHERE status != 'waiting' AND created_at < ?").bind(t - 90 * 86400000),
+      // ZyperBot's failed tries count for a day (src/zyperbot.js); a post's stay while it is New
+      env.DB.prepare("DELETE FROM bot_tries WHERE created_at < ? AND request_id NOT IN (SELECT id FROM requests WHERE status = 'new')").bind(t - 86400000),
     ]);
     await indexMissing(env);
     await env.DB.prepare("DELETE FROM hits WHERE until < ?").bind(Date.now()).run();

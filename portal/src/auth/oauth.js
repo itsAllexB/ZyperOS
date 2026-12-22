@@ -8,6 +8,7 @@ import { html, redirect, cookies, setCookie } from "../http.js";
 import { now, identity, addIdentity, createPerson } from "../db.js";
 import { randomToken, startSession, currentPerson, safeReturn } from "./session.js";
 import { page } from "../pages/layout.js";
+import { tr } from "../i18n.js";
 import { refreshSeasoned, keepJoined } from "../trust.js";
 import { syncRole, refreshMod } from "../discord.js";
 import { giveFounding, givePast } from "../founding.js";
@@ -158,7 +159,7 @@ export async function linkOrigins(db, personId, provider, ids) {
   }
 }
 
-const failed = () => page({ title: "Sign in", status: 400, body: gate(html`${zyper("tilt")}<h1>That did not work</h1>`, html`<a class="btn pri full" href="/board/signin">Try again</a>`) });
+const failed = () => page({ title: tr("Sign in"), status: 400, body: gate(html`${zyper("tilt")}<h1>${tr("That did not work")}</h1>`, html`<a class="btn pri full" href="/board/signin">${tr("Try again")}</a>`) });
 
 export async function callback(req, env, provider, url) {
   const [state, prov, link, ret] = (cookies(req).zb_o || "").split("|");
