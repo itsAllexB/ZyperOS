@@ -1,0 +1,393 @@
+# Album (src/album.h, DESIGN.md 11.68): the card's pictures on a page of
+# their own, the Library by day and the Albums, the viewer, and Recently
+# Deleted. The group's name on the home is album.name. Favorites' name is
+# library.favorites; Pictures is the card's folder and is never translated.
+
+[album.name]
+note = The name of the place for the card's pictures: the home's group (where Screenshots was), and its page. As a phone's photo album. tight: a Grid cell's name on the home.
+en = Album
+zh-Hans = 相册
+es = Álbum
+pt-BR = Álbum
+fr = Album
+de = Album
+ja = アルバム
+it = Album
+vi = Album
+ko = 앨범
+
+[album.library]
+note = Album's first tab: every picture of the card in one stream, by day. As the Library tab of a phone's photo app. tight: a tab's name.
+en = Library
+zh-Hans = 图库
+es = Fototeca
+pt-BR = Fototeca
+fr = Photothèque
+de = Mediathek
+ja = ライブラリ
+it = Libreria
+vi = Thư viện
+ko = 보관함
+
+[album.albums]
+note = Album's second tab: the pictures sorted into albums (Favorites, Pictures, one a game, Recently Deleted). tight: a tab's name.
+en = Albums
+zh-Hans = 相簿
+es = Álbumes
+pt-BR = Álbuns
+fr = Albums
+de = Alben
+ja = アルバム一覧
+it = Raccolte
+vi = Bộ ảnh
+ko = 앨범 목록
+
+[album.deleted]
+note = The album of the pictures Delete took away, kept 30 days before they go for good. As a phone's Recently Deleted. tight: under an album's picture, and a page's heading.
+en = Recently Deleted
+zh-Hans = 最近删除
+es = Borradas hace poco
+pt-BR = Apagadas há pouco
+fr = Supprimées récemment
+de = Zuletzt gelöscht
+ja = 最近削除した項目
+it = Eliminate di recente
+vi = Đã xóa gần đây
+ko = 최근 삭제된 항목
+
+[album.today]
+note = A heading over the pictures taken today, in the Library. A capital first. tight
+en = Today
+zh-Hans = 今天
+es = Hoy
+pt-BR = Hoje
+fr = Aujourd'hui
+de = Heute
+ja = 今日
+it = Oggi
+vi = Hôm nay
+ko = 오늘
+
+[album.yesterday]
+note = A heading over the pictures taken yesterday, in the Library. A capital first. tight
+en = Yesterday
+zh-Hans = 昨天
+es = Ayer
+pt-BR = Ontem
+fr = Hier
+de = Gestern
+ja = 昨日
+it = Ieri
+vi = Hôm qua
+ko = 어제
+
+[album.wday_sun]
+note = A heading over the pictures of a day of the last week, in the Library: that weekday's name. A capital first. tight
+en = Sunday
+zh-Hans = 星期日
+es = Domingo
+pt-BR = Domingo
+fr = Dimanche
+de = Sonntag
+ja = 日曜日
+it = Domenica
+vi = Chủ nhật
+ko = 일요일
+
+[album.wday_mon]
+note = A weekday's name as a heading in the Library. A capital first. tight
+en = Monday
+zh-Hans = 星期一
+es = Lunes
+pt-BR = Segunda-feira
+fr = Lundi
+de = Montag
+ja = 月曜日
+it = Lunedì
+vi = Thứ hai
+ko = 월요일
+
+[album.wday_tue]
+note = A weekday's name as a heading in the Library. A capital first. tight
+en = Tuesday
+zh-Hans = 星期二
+es = Martes
+pt-BR = Terça-feira
+fr = Mardi
+de = Dienstag
+ja = 火曜日
+it = Martedì
+vi = Thứ ba
+ko = 화요일
+
+[album.wday_wed]
+note = A weekday's name as a heading in the Library. A capital first. tight
+en = Wednesday
+zh-Hans = 星期三
+es = Miércoles
+pt-BR = Quarta-feira
+fr = Mercredi
+de = Mittwoch
+ja = 水曜日
+it = Mercoledì
+vi = Thứ tư
+ko = 수요일
+
+[album.wday_thu]
+note = A weekday's name as a heading in the Library. A capital first. tight
+en = Thursday
+zh-Hans = 星期四
+es = Jueves
+pt-BR = Quinta-feira
+fr = Jeudi
+de = Donnerstag
+ja = 木曜日
+it = Giovedì
+vi = Thứ năm
+ko = 목요일
+
+[album.wday_fri]
+note = A weekday's name as a heading in the Library. A capital first. tight
+en = Friday
+zh-Hans = 星期五
+es = Viernes
+pt-BR = Sexta-feira
+fr = Vendredi
+de = Freitag
+ja = 金曜日
+it = Venerdì
+vi = Thứ sáu
+ko = 금요일
+
+[album.wday_sat]
+note = A weekday's name as a heading in the Library. A capital first. tight
+en = Saturday
+zh-Hans = 星期六
+es = Sábado
+pt-BR = Sábado
+fr = Samedi
+de = Samstag
+ja = 土曜日
+it = Sabato
+vi = Thứ bảy
+ko = 토요일
+
+[album.day]
+note = A heading over the pictures of one day, older than a week and within the last 30 days: %1$s is the month's name as clock.month_* has it (December, 12 月), %2$d the day of the month. In the order and with the marks the language writes a date in. tight
+en = %1$s %2$d
+zh-Hans = %1$s %2$d 日
+es = %2$d %1$s
+pt-BR = %2$d %1$s
+fr = %2$d %1$s
+de = %2$d. %1$s
+ja = %1$s%2$d日
+it = %2$d %1$s
+vi = %2$d %1$s
+ko = %1$s %2$d일
+
+[album.count]
+note = How many pictures: under the Album group's name on the home, and beside an album's name on the line under the grid.
+en.one = %d picture
+en.other = %d pictures
+zh-Hans = %d 张图片
+es.one = %d imagen
+es.other = %d imágenes
+pt-BR.one = %d imagem
+pt-BR.other = %d imagens
+fr.one = %d image
+fr.other = %d images
+de.one = %d Bild
+de.other = %d Bilder
+ja = %d 枚の画像
+it.one = %d immagine
+it.other = %d immagini
+vi = %d ảnh
+ko = 사진 %d장
+
+[album.goes_in]
+note = In Recently Deleted, on the line under the grid: how many days the focused picture has left before it is taken off the card for good.
+en.one = Goes in %d day
+en.other = Goes in %d days
+zh-Hans = %d 天后移除
+es.one = Se va en %d día
+es.other = Se va en %d días
+pt-BR.one = Some em %d dia
+pt-BR.other = Some em %d dias
+fr.one = Disparaît dans %d jour
+fr.other = Disparaît dans %d jours
+de.one = Weg in %d Tag
+de.other = Weg in %d Tagen
+ja = あと %d 日で消えます
+it.one = Sparisce tra %d giorno
+it.other = Sparisce tra %d giorni
+vi = Mất sau %d ngày
+ko = %d일 뒤 사라져요
+
+[album.days_left]
+note = On a picture in Recently Deleted, in a small pill at its corner: the days it has left. As short as the language can say it. tight
+en = %d d
+zh-Hans = %d 天
+es = %d d
+pt-BR = %d d
+fr = %d j
+de = %d T
+ja = %d日
+it = %d g
+vi = %d ng
+ko = %d일
+
+[album.empty]
+note = An album with no picture in it (Favorites before the first favorite, Pictures before the first file): the one line in the middle of its page.
+en = No pictures here yet
+zh-Hans = 这里还没有图片
+es = Aún no hay imágenes aquí
+pt-BR = Ainda não há imagens aqui
+fr = Pas encore d'images ici
+de = Hier sind noch keine Bilder
+ja = ここにはまだ画像がありません
+it = Qui non ci sono ancora immagini
+vi = Ở đây chưa có ảnh nào
+ko = 아직 사진이 없어요
+
+[album.deleted_empty]
+note = Recently Deleted with nothing in it: the one line in the middle of its page. Says a deleted picture is kept 30 days.
+en = Nothing here. A deleted picture stays 30 days.
+zh-Hans = 这里是空的。删除的图片会保留 30 天。
+es = Aquí no hay nada. Una imagen borrada se queda 30 días.
+pt-BR = Nada aqui. Uma imagem apagada fica 30 dias.
+fr = Rien ici. Une image supprimée reste 30 jours.
+de = Hier ist nichts. Ein gelöschtes Bild bleibt 30 Tage.
+ja = ここには何もありません。削除した画像は30日間残ります。
+it = Qui non c'è niente. Un'immagine eliminata resta 30 giorni.
+vi = Chưa có gì. Ảnh đã xóa được giữ 30 ngày.
+ko = 비어 있어요. 삭제한 사진은 30일 동안 남아요.
+
+[album.moved]
+note = The pop-up after X on a picture: it is not gone, it is in Recently Deleted. tight: one line of a pop-up.
+en = Moved to Recently Deleted
+zh-Hans = 已移到“最近删除”
+es = Movida a Borradas hace poco
+pt-BR = Movida para Apagadas há pouco
+fr = Déplacée dans Supprimées récemment
+de = Nach „Zuletzt gelöscht“ verschoben
+ja = 「最近削除した項目」に移しました
+it = Spostata in Eliminate di recente
+vi = Đã chuyển vào Đã xóa gần đây
+ko = 최근 삭제된 항목으로 옮겼어요
+
+[album.restored]
+note = The pop-up after Restore on a picture in Recently Deleted: it is back in the Library. tight: one line of a pop-up.
+en = Back in the Library
+zh-Hans = 已放回图库
+es = De vuelta en la Fototeca
+pt-BR = De volta à Fototeca
+fr = De retour dans la Photothèque
+de = Wieder in der Mediathek
+ja = ライブラリに戻しました
+it = Di nuovo nella Libreria
+vi = Đã trở lại Thư viện
+ko = 보관함으로 돌아왔어요
+
+[album.not_moved]
+note = The message when Delete, Restore or Delete Forever could not move or remove the picture's file (the card is full, read-only, or failing). Says to check the card and try again.
+en = The picture was not moved. Check the card and try again.
+zh-Hans = 图片没有移动。请检查存储卡后重试。
+es = La imagen no se movió. Revisa la tarjeta e inténtalo de nuevo.
+pt-BR = A imagem não foi movida. Verifique o cartão e tente de novo.
+fr = L'image n'a pas été déplacée. Vérifiez la carte et réessayez.
+de = Das Bild wurde nicht verschoben. Prüfe die Karte und versuch es noch einmal.
+ja = 画像を移動できませんでした。カードを確認して、もう一度お試しください。
+it = L'immagine non è stata spostata. Controlla la scheda e riprova.
+vi = Ảnh chưa được chuyển. Hãy kiểm tra thẻ rồi thử lại.
+ko = 사진을 옮기지 못했어요. 카드를 확인하고 다시 해 보세요.
+
+[album.favorite]
+note = The hint by Y on a picture that is no favorite: make it one. A verb. tight
+en = Favorite
+zh-Hans = 收藏
+es = Favorita
+pt-BR = Favoritar
+fr = Favori
+de = Favorit
+ja = お気に入り
+it = Preferita
+vi = Yêu thích
+ko = 즐겨찾기
+
+[album.unfavorite]
+note = The hint by Y on a picture that is a favorite: take it off the favorites. A verb. tight
+en = Unfavorite
+zh-Hans = 取消收藏
+es = Quitar favorita
+pt-BR = Desfavoritar
+fr = Retirer
+de = Kein Favorit
+ja = お気に入り解除
+it = Togli preferita
+vi = Bỏ thích
+ko = 즐겨찾기 해제
+
+[album.restore]
+note = The hint by Y on a picture in Recently Deleted, and its row in the picture's menu: put it back where it was. A verb. tight
+en = Restore
+zh-Hans = 恢复
+es = Recuperar
+pt-BR = Recuperar
+fr = Récupérer
+de = Zurückholen
+ja = 元に戻す
+it = Recupera
+vi = Khôi phục
+ko = 복구
+
+[album.newest]
+note = A choice of Album's Sort By: the newest picture first, as it ships.
+en = Newest First
+zh-Hans = 最新在前
+es = Primero las nuevas
+pt-BR = Mais novas primeiro
+fr = Les plus récentes d'abord
+de = Neueste zuerst
+ja = 新しい順
+it = Prima le più recenti
+vi = Mới nhất trước
+ko = 최신순
+
+[album.oldest]
+note = A choice of Album's Sort By: the oldest picture first.
+en = Oldest First
+zh-Hans = 最早在前
+es = Primero las antiguas
+pt-BR = Mais antigas primeiro
+fr = Les plus anciennes d'abord
+de = Älteste zuerst
+ja = 古い順
+it = Prima le più vecchie
+vi = Cũ nhất trước
+ko = 오래된순
+
+[album.forever]
+note = In Recently Deleted: the hint by X on a picture, its row in the picture's menu, and the heading of the question it asks: take the picture off the card now, with no way back. tight
+en = Delete Forever
+zh-Hans = 永久删除
+es = Borrar para siempre
+pt-BR = Apagar para sempre
+fr = Supprimer pour de bon
+de = Endgültig löschen
+ja = 完全に削除
+it = Elimina per sempre
+vi = Xóa vĩnh viễn
+ko = 완전히 삭제
+
+[album.forever_ask]
+note = The question Delete Forever asks, wrapped into lines over its two answers (Delete, Cancel). Says it cannot be undone.
+en = Take this picture off the card now? This cannot be undone.
+zh-Hans = 现在就从存储卡删除这张图片吗？此操作无法撤销。
+es = ¿Quitar esta imagen de la tarjeta ahora? No se puede deshacer.
+pt-BR = Tirar esta imagem do cartão agora? Não é possível desfazer.
+fr = Retirer cette image de la carte maintenant ? Impossible d'annuler.
+de = Dieses Bild jetzt von der Karte entfernen? Das lässt sich nicht rückgängig machen.
+ja = この画像を今すぐカードから削除しますか？元に戻せません。
+it = Togliere questa immagine dalla scheda adesso? Non si può annullare.
+vi = Xóa ảnh này khỏi thẻ ngay bây giờ? Không thể hoàn tác.
+ko = 이 사진을 지금 카드에서 지울까요? 되돌릴 수 없습니다.

@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#ifndef ZYPEROS_ALBUM_SCREEN_H
+#define ZYPEROS_ALBUM_SCREEN_H
+
+/* Album's page (DESIGN.md 11.68): the card's pictures on a page of their
+ * own, where the home's Screenshots shelf was. Two tabs on L1 and R1: the
+ * Library, every picture in one stream under a heading a day, and the
+ * Albums (Favorites, Pictures, one a game, Recently Deleted). src/album.h is
+ * what it shows, src/albumgrid.h where, src/album_view.c the picture on the
+ * whole screen.
+ *
+ * My picks in the Album lab (2026-12-22), each in one place:
+ * 1. Its own page, not a shelf's four Views.
+ * 2. Five pictures in a row (DS_ALBUM_TILE, src/albumgrid.h).
+ * 3. A picture cut to a square from its middle; the viewer shows all of it.
+ * 4. X deletes at once, and the picture stays 30 days in Recently Deleted
+ *    (ALB_KEEP_DAYS, src/album.h). */
+#include "app.h"
+
+#include <stdbool.h>
+
+/* The art workers' private places for Album's pictures (src/texload.h): a
+ * tile's, idx the cell; and the viewer's */
+#define ALBUM_TILE_SYS (-210)
+#define ALBUM_VIEW_SYS (-211)
+
+/* The home's A on the group */
+void album_screen(app *a);
+
+/* --album NAME, for a shot: library, library-scrolled, albums, open,
+ * deleted, deleted-empty or empty; the shot itself */
+extern const char *shot_album;
+void album_shot(app *a);
+
+#endif

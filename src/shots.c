@@ -69,6 +69,7 @@
 #include "scraper_screen.h"
 #include "shelf_draw.h"
 #include "storage_screen.h"
+#include "album_screen.h"
 #include "stickcal_screen.h"
 #include "sysmenu_screen.h"
 #include "devmode_screen.h"
@@ -1956,6 +1957,10 @@ static void shot_compose_once(app *a)
 	}
 	if (shot_storage) {
 		storage_shot(a);
+		return;
+	}
+	if (shot_album) {
+		album_shot(a);
 		return;
 	}
 	if (shot_update >= 0) {

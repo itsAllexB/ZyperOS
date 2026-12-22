@@ -1523,6 +1523,40 @@ SHOT_TEXT["homesys-page-shots"] = _SHOTS
 SHOT_SETTINGS["homesys-page-shots"] = {"home.hidden": "SHOT"}
 
 
+# Album (src/album_screen.h, DESIGN.md 11.68): the card's pictures on a page
+# of their own. The Screenshots above, and more of them taken today, the day
+# before and in the days before that, so the Library has its headings (their
+# days are counted back from the day the shots are made), and two files of
+# the player's own in Pictures/. The Library at its top and scrolled to its
+# end, the Albums, a game's album, Recently Deleted with a picture and with
+# none, and an album with none.
+import datetime as _dt
+_ALBUM = dict(_SHOTS)
+for (_folder, _game, _ago, _clock, _wh, _sky, _ground, _hue) in (
+        ("SNES", "Super Metroid (USA)", 0, "21.40.05", (256, 224), (40, 30, 90), (110, 70, 50), (220, 80, 60)),
+        ("SNES", "Super Metroid (USA)", 0, "21.38.11", (256, 224), (30, 30, 80), (100, 60, 50), (80, 220, 90)),
+        ("Game Boy Advance", "The Legend of Zelda - The Minish Cap (USA)", 0, "20.05.48", (240, 160),
+         (64, 140, 220), (72, 150, 60), (230, 200, 60)),
+        ("PlayStation", "Metal Gear Solid (USA)", 0, "19.51.02", (320, 240), (60, 80, 90), (70, 80, 70), (200, 200, 210)),
+        ("SNES", "Super Metroid (USA)", 1, "22.10.40", (256, 224), (90, 40, 30), (60, 50, 110), (80, 220, 90)),
+        ("PlayStation", "Metal Gear Solid (USA)", 1, "18.02.19", (320, 240), (40, 60, 80), (60, 70, 60), (220, 120, 60)),
+        ("Game Boy Advance", "The Legend of Zelda - The Minish Cap (USA)", 1, "17.44.30", (240, 160),
+         (220, 140, 64), (150, 72, 60), (60, 200, 230)),
+        ("SNES", "Super Metroid (USA)", 3, "12.00.00", (256, 224), (20, 60, 90), (50, 70, 110), (220, 220, 90)),
+        ("PlayStation", "Metal Gear Solid (USA)", 3, "11.30.00", (320, 240), (80, 60, 90), (70, 60, 70), (120, 200, 210)),
+        ("Game Boy Advance", "The Legend of Zelda - The Minish Cap (USA)", 12, "09.15.00", (240, 160),
+         (100, 180, 120), (60, 110, 60), (240, 120, 60))):
+    _day = (_dt.date.today() - _dt.timedelta(days=_ago)).isoformat()
+    _ALBUM["Screenshots/%s/%s %s %s.png" % (_folder, _game, _day, _clock)] = scene_png(*_wh, _sky, _ground, _hue)
+_ALBUM["Pictures/World Map.png"] = scene_png(480, 360, (70, 120, 200), (200, 180, 120), (60, 160, 90))
+_ALBUM["Pictures/trip/Lighthouse.png"] = scene_png(360, 480, (240, 170, 90), (40, 60, 110), (250, 240, 200))
+for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "library-scrolled"),
+                    ("album-albums", "albums"), ("album-open", "open"), ("album-deleted", "deleted"),
+                    ("album-deleted-empty", "deleted-empty"), ("album-empty", "empty")):
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
+    SHOT_TEXT[_name] = _ALBUM
+
+
 # A zip whose game Diatom cannot unpack (DESIGN.md 11.63): its message
 EXTRA.setdefault("launch-zip-method", ("demo", "SFC", ["--screen", "games", "--zip-said"]))
 # Two cores on the Game Boy shelves (DESIGN.md 11.62): the GB shelf's menu

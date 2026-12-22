@@ -39,6 +39,7 @@
 #include "gamedel_screen.h"
 #include "gamern_screen.h"
 #include "storage_screen.h"
+#include "album_screen.h"
 #include "media_screen.h"
 #include "menu_panel.h"
 #include "confirmq.h"
@@ -7828,6 +7829,10 @@ int main(int argc, char *argv[])
 			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9') shot_media_tile = atoi(argv[++i]);
 		}
 		else if (!strcmp(argv[i], "--media-art") && i + 1 < argc) shot_media_art = argv[++i];
+		else if (!strcmp(argv[i], "--album")) {
+			shot_album = "library";
+			if (i + 1 < argc && argv[i + 1][0] != '-') shot_album = argv[++i];
+		}
 		else if (!strcmp(argv[i], "--storage")) {
 			shot_storage = "main";
 			if (i + 1 < argc && argv[i + 1][0] != '-') shot_storage = argv[++i];

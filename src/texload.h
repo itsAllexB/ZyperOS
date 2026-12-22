@@ -94,6 +94,11 @@ bool texload_want_art(int sys, int idx, const char *first, const char *second,
  * card `card` describes, made on a worker (src/screencard.h); it comes back
  * as art of no theme, NULL when the picture cannot be read. False with no
  * workers. */
+/* A picture read whole and made no larger than `max_side` on its longer
+ * side (src/albumfit.h), delivered as any other with no theme: Album's
+ * tiles and its viewer's picture (DESIGN.md 11.68). One that cannot be read
+ * is delivered with no surface. */
+bool texload_want_fit(int sys, int idx, const char *path, int max_side);
 bool texload_want_screen(int sys, int idx, const char *frame, const char *cover,
                          const ui_card_order *card);
 
