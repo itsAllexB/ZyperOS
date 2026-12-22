@@ -102,6 +102,7 @@ define ZYPEROS_INSTALL_TARGET_CMDS
 	$(ZYPEROS_INSTALL_CABLEID)
 	$(if $(filter update,$(ZYDEV_HELPERS)),$(ZYPEROS_INSTALL_UPDATE))
 	$(if $(filter sppad,$(ZYDEV_HELPERS)),$(ZYPEROS_INSTALL_SPPAD))
+	$(if $(filter ports,$(ZYDEV_HELPERS)),$(ZYPEROS_INSTALL_PORTROOT))
 endef
 
 # This handheld's own place on its USB cable's network (ZyperOS's
@@ -119,6 +120,15 @@ endef
 # init.d/brick) runs it before anything reads a button
 define ZYPEROS_INSTALL_SPPAD
 	$(INSTALL) -D -m 0755 $(@D)/$(ZYPEROS_BUILD_DIR)/sppad $(TARGET_DIR)/usr/lib/zyperos/sppad
+endef
+
+# A port's own root (ZyperOS's tools/portroot.c): / the image's squashfs
+# under a tmpfs, in the port's mount namespace alone, so a game that asks /
+# for room before it saves is not told 0. Where the device runs ports, beside
+# the kernel's overlayfs it needs; the card's launch.sh starts each port
+# through it when the image has it
+define ZYPEROS_INSTALL_PORTROOT
+	$(INSTALL) -D -m 0755 $(@D)/$(ZYPEROS_BUILD_DIR)/portroot $(TARGET_DIR)/usr/lib/zyperos/portroot
 endef
 
 # Which system this is (/etc/zyperos/system), for System Update, the crash

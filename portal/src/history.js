@@ -2,6 +2,7 @@
 // what, the old and new text), and stream() mixes it with the steps, files,
 // interest and comments in time order, as each viewer may see it.
 import { now } from "./db.js";
+import { tr } from "./i18n.js";
 
 // One text change, as a statement to run beside the change itself
 export const editRow = (db, { requestId, commentId = null, field, old, neu, personId = null, via = null, kind = "edit" }) =>
@@ -24,28 +25,44 @@ export function viaLabel(via) {
   return via === "import" || via === "Workers AI" ? via : "MCP";
 }
 
-// Words removed (-) and added (+) between two texts, the rest (=)
+// Words removed (-) and added (+) between two texts, the rest (=). A word
+// keeps the line break after it; the common start and end are set aside
+// before the comparison, so a long text with a small change costs little
 export function wordDiff(a, b) {
-  const x = String(a || "").split(/\s+/).filter(Boolean), y = String(b || "").split(/\s+/).filter(Boolean);
-  if (x.length * y.length > 4e6) return [{ op: "-", text: x.join(" ") }, { op: "+", text: y.join(" ") }].filter(o => o.text);
-  // L[i][j]: the longest common run of x[i..] and y[j..]
-  const L = Array.from({ length: x.length + 1 }, () => new Uint16Array(y.length + 1));
-  for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--)
-    L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const words = t => (String(t || "").match(/\S+\s*/g) || []).map(w => w.replace(/[ \t]+$/, "").replace(/\s*\n\s*$/, "\n"));
+  let x = words(a), y = words(b);
+  let pre = 0;
+  while (pre < x.length && pre < y.length && x[pre] === y[pre]) pre++;
+  let post = 0;
+  while (post < x.length - pre && post < y.length - pre && x[x.length - 1 - post] === y[y.length - 1 - post]) post++;
+  const head = x.slice(0, pre), tail = x.slice(x.length - post);
+  x = x.slice(pre, x.length - post); y = y.slice(pre, y.length - post);
   const out = [];
-  const put = (op, w) => { const last = out[out.length - 1]; if (last && last.op === op) last.text += " " + w; else out.push({ op, text: w }); };
-  let i = 0, j = 0;
-  while (i < x.length && j < y.length) {
-    if (x[i] === y[j]) { put("=", x[i]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) put("-", x[i++]); else put("+", y[j++]);
+  const put = (op, w) => {
+    const last = out[out.length - 1];
+    if (last && last.op === op) last.text += (last.text.endsWith("\n") ? "" : " ") + w; else out.push({ op, text: w });
+  };
+  for (const w of head) put("=", w);
+  if (x.length * y.length > 1e6) { for (const w of x) put("-", w); for (const w of y) put("+", w); }
+  else {
+    // L[i][j]: the longest common run of x[i..] and y[j..]
+    const L = Array.from({ length: x.length + 1 }, () => new Uint16Array(y.length + 1));
+    for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--)
+      L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    let i = 0, j = 0;
+    while (i < x.length && j < y.length) {
+      if (x[i] === y[j]) { put("=", x[i]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) put("-", x[i++]); else put("+", y[j++]);
+    }
+    while (i < x.length) put("-", x[i++]);
+    while (j < y.length) put("+", y[j++]);
   }
-  while (i < x.length) put("-", x[i++]);
-  while (j < y.length) put("+", y[j++]);
+  for (const w of tail) put("=", w);
   return out;
 }
 
 const ORDER = { step: 0, event: 0, edit: 1, files: 2, interest: 3, comment: 4 };
-const FIELD = { title: "the title", body: "the text", comment: "a comment" };
-const FILES = { log: ["a log file", "log files"], picture: ["a picture", "pictures"], video: ["a video", "videos"] };
+const edited = f => f === "title" ? tr("edited the title") : f === "body" ? tr("edited the text") : tr("edited a comment");
+const added = (kind, n) => kind === "log" ? tr("added {n} log files", { n }) : kind === "picture" ? tr("added {n} pictures", { n }) : tr("added {n} videos", { n });
 
 // The item's history and comments, in time order, as this viewer may see
 // them: old text only for its author and the team (and a translation's
@@ -96,10 +113,10 @@ export async function stream(env, r, p, { show = "all" } = {}) {
       if (e.kind === "translate") {
         const editedLater = eds.slice(n + 1).some(x => x.kind === "edit" && key(x) === key(e));
         const shows = !editedLater || mayOld(itemOwner);
-        const lang = r.lang && /^[a-z]{2}$/.test(r.lang) && r.lang !== "en" ? langName(r.lang) : "another language";
+        const lang = r.lang && /^[a-z]{2}$/.test(r.lang) && r.lang !== "en" ? langName(r.lang) : tr("another language");
         let line = together.get(e.created_at);
         if (!line) {
-          line = { kind: "edit", at: e.created_at, who: null, field: e.field, edit: "translate", via: e.via || null, text: `Translated from ${lang}`, parts: [] };
+          line = { kind: "edit", at: e.created_at, who: null, field: e.field, edit: "translate", via: e.via || null, text: tr("Translated from {language}", { language: lang }), parts: [] };
           together.set(e.created_at, line);
           add(line, e.id);
         }
@@ -109,9 +126,9 @@ export async function stream(env, r, p, { show = "all" } = {}) {
       const editedLater = eds.slice(n + 1).some(x => x.kind === "edit" && key(x) === key(e));
       const ownerId = e.comment_id ? (e.c_blocked ? null : e.c_person) : itemOwner;
       const shows = e.kind === "translate" && !editedLater ? true : mayOld(ownerId);
-      const lang = r.lang && /^[a-z]{2}$/.test(r.lang) && r.lang !== "en" ? langName(r.lang) : "another language";
+      const lang = r.lang && /^[a-z]{2}$/.test(r.lang) && r.lang !== "en" ? langName(r.lang) : tr("another language");
       add({ kind: "edit", at: e.created_at, who: e.name || null, field: e.field, edit: e.kind, via: e.via || null,
-        text: e.kind === "translate" ? `Translated from ${lang}` : `edited ${FIELD[e.field]}`, ...(shows ? { old: e.old, neu: e.new } : {}) }, e.id);
+        text: e.kind === "translate" ? tr("Translated from {language}", { language: lang }) : edited(e.field), ...(shows ? { old: e.old, neu: e.new } : {}) }, e.id);
     });
     // Files a person added in the same minute are one line
     const groups = new Map();
@@ -122,13 +139,12 @@ export async function stream(env, r, p, { show = "all" } = {}) {
     }
     let seq = 0;
     for (const g of groups.values()) {
-      const [one, many] = FILES[g.kind];
       // Who sent a log shows only to those who may open logs, and to the sender
       const named = g.kind !== "log" || logsOk || !!(p && p.id === g.person_id);
-      add({ kind: "files", at: g.created_at, who: named ? g.who || null : null, via: null, text: `added ${g.n === 1 ? one : `${g.n} ${many}`}`,
+      add({ kind: "files", at: g.created_at, who: named ? g.who || null : null, via: null, text: added(g.kind, g.n),
         ...(g.kind === "log" && logsOk && g.names.length ? { title: g.names.join(", ") } : {}) }, seq++);
     }
-    ints.forEach((i, n) => add({ kind: "interest", at: i.created_at, who: i.name, via: null, text: "is interested" }, n));
+    ints.forEach((i, n) => add({ kind: "interest", at: i.created_at, who: i.name, via: null, text: tr("is interested") }, n));
   }
   for (const line of together.values()) {
     if (line.parts.length) { line.old = line.parts.map(x => x.old).join("\n\n"); line.neu = line.parts.map(x => x.new).join("\n\n"); }

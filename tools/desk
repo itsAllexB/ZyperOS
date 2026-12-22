@@ -286,7 +286,7 @@ def make_card(card, device, tour):
 
 def card_sounds(card):
     """The interface sounds (src/uisound.h), which mk/payload.sh puts on a
-    card: the launcher reads res/sounds/<voice>/ and plays nothing without
+    card: the launcher reads design/sounds/<voice>/ and plays nothing without
     them. A link to this repository's, so a changed sound is heard on the next
     run, and a card made before it had them gets it too."""
     link = card / 'ZyperOS/res/sounds'
@@ -295,7 +295,7 @@ def card_sounds(card):
     if link.is_symlink():
         link.unlink()
     link.parent.mkdir(parents=True, exist_ok=True)
-    link.symlink_to(ROOT / 'res/sounds')
+    link.symlink_to(ROOT / 'design/sounds')
 
 
 def card_env(card, roms):
@@ -303,7 +303,7 @@ def card_env(card, roms):
                 ZYPEROS_ROOT=str(card / 'ZyperOS'), ZYPEROS_CARD=str(card),
                 ZYPEROS_ROMS=str(Path(roms).resolve() if roms else card / 'Roms'),
                 ZYPEROS_USERDATA=str(card / 'userdata'), ZYPEROS_SHARED=str(card / 'shared'),
-                ZYPEROS_WEB=str(card / 'web'), ZYPEROS_FONT=str(ROOT / 'res/fonts/menu.ttf'))
+                ZYPEROS_WEB=str(card / 'web'), ZYPEROS_FONT=str(ROOT / 'design/fonts/menu.ttf'))
 
 
 def run(args):

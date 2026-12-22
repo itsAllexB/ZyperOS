@@ -169,3 +169,15 @@ describe("a released version's credits from the release notes", () => {
   });
 });
 
+describe("a notes line linked to its item", () => {
+  it("shows once, as the item, even with another title", async () => {
+    const id = await request({ status: "released", title: "A short press on POWER locks the screen while music plays" });
+    await env.DB.prepare("UPDATE requests SET released_in = '1.1.2' WHERE id = ?").bind(id).run();
+    await env.DB.prepare("INSERT INTO past_credits (name, provider, provider_id, release, kind, item, request_id) VALUES ('r00zxx', 'discord', '9', '1.1.2', 'idea', 'POWER while music or a video plays', ?), ('Jason3x', 'github', '7', '1.1.2', 'code', 'ZyperOS Installer for Android', NULL)").bind(id).run();
+    const t = await (await call("/board/v/1.1.2", { envOver: { VERSIONS: "1.1.2" } })).text();
+    const notes = t.match(/<section class="vnotes"[\s\S]*?<\/section>/)[0];
+    expect(notes).not.toContain("POWER while music or a video plays");
+    expect(notes).toContain("ZyperOS Installer for Android");
+  });
+});
+

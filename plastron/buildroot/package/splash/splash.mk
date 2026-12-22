@@ -14,7 +14,7 @@ SPLASH_LICENSE_FILES = LICENSE
 # Brick's display is a framebuffer at 1024x768 (frames-brick.bin); the Smart
 # Pro's is the Brick's display driver too, its framebuffer 1280x720, with its
 # own frames and pictures in smartpro/ (scripts/make-splash-frames.py
-# --smartpro, ZyperOS's tools/genclosed.py). The R36S scans 640x480
+# --smartpro, ZyperOS's design/tools/genclosed.py). The R36S scans 640x480
 # landscape: its frames and first-start pictures, in r36s/, are the Pixel's
 # turned back (scripts/make-splash-frames.py --r36s). The Pixel's stay
 # 480x640, already turned.
@@ -22,7 +22,7 @@ SPLASH_FRAMES = $(call qstrip,$(BR2_PACKAGE_SPLASH_FRAMES))
 SPLASH_FRAMES_LIGHT = $(call qstrip,$(BR2_PACKAGE_SPLASH_FRAMES_LIGHT))
 SPLASH_PICTURES_DIR = $(call qstrip,$(BR2_PACKAGE_SPLASH_PICTURES))
 # A slow start's lines (src/slowline.h), each language's, and the letters of
-# the tester's view (glyphs.bin, ZyperOS's tools/genbootslow.py), at the
+# the tester's view (glyphs.bin, ZyperOS's design/tools/genbootslow.py), at the
 # panel's scale
 SPLASH_SLOW = $(call qstrip,$(BR2_PACKAGE_SPLASH_SLOW))
 ifeq ($(BR2_PACKAGE_SPLASH_FB),y)
@@ -41,7 +41,7 @@ SPLASH_PICTURES = $(if $(SPLASH_PICTURES_DIR),$(SPLASH_PKGDIR)/$(SPLASH_PICTURES
 SPLASH_LIBS = -lz
 # The picture for a card without the closed files (splash-fb.c's missing),
 # one a language, and the letters of the start's line, from ZyperOS's
-# tools/genclosed.py
+# design/tools/genclosed.py
 # And Beard's frames, for a card whose Appearance asks for them
 # (splash-fb.c, theme_light), where the panel has them: where it has none,
 # splash-fb.c plays frames.bin whatever the choice
@@ -55,6 +55,9 @@ endef
 else
 SPLASH_DEPENDENCIES = libdrm zlib host-pkgconf
 SPLASH_SOURCE_C = splash.c
+# A new card's backlight where the kernel leaves it at 0 (Config.in,
+# splash.c's bright_apply); 0, none, unless the board's config names one
+SPLASH_CFLAGS = -DSPLASH_FIRST_BRIGHT=$(or $(BR2_PACKAGE_SPLASH_FIRST_BRIGHT),0)
 SPLASH_ART = $(if $(SPLASH_PICTURES_DIR),$(SPLASH_PICTURES_DIR)/,)
 SPLASH_LIBS = $$($(PKG_CONFIG_HOST_BINARY) --cflags --libs libdrm) -lz -lm
 # The first start's line and bar over the loop (splash.c, copy_start), in
@@ -64,7 +67,7 @@ SPLASH_LIBS = $$($(PKG_CONFIG_HOST_BINARY) --cflags --libs libdrm) -lz -lm
 # folder named for its size (BR2_PACKAGE_SPLASH_PANELS: the R36S Plus's
 # 720x720 and the R46H's 1024x768 on the R36S's card), which splash.c takes when the panel comes up
 # at that mode (src/paneldir.h), with that panel's slow start's lines in its
-# slow/ (package/splash/slow/<size>, ZyperOS's tools/genbootslow.py)
+# slow/ (package/splash/slow/<size>, ZyperOS's design/tools/genbootslow.py)
 SPLASH_PANELS = $(call qstrip,$(BR2_PACKAGE_SPLASH_PANELS))
 define SPLASH_INSTALL_FIRST_START
 	$(INSTALL) -d $(TARGET_DIR)/usr/share/splash
@@ -86,7 +89,7 @@ endef
 # frames.bin (the Pixel's) and frames-brick.bin are ZyperOS's boot animation,
 # encoded for each panel on the Mac by scripts/make-splash-frames.py; kept
 # here so the build never decodes video. first-start.bin too (its
-# --first-start), from ZyperOS's res/boot/first-start. And cardcheck.sh,
+# --first-start), from ZyperOS's design/illustrations/boot/first-start. And cardcheck.sh,
 # which each device's datapart sources around the card's check, so the boot
 # screen can show how far it is.
 #

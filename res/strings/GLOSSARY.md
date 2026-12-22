@@ -12,12 +12,12 @@ then everywhere it is used.
 | Code | Name in its own words | Says | Notes |
 |---|---|---|---|
 | `en` | English | you | The source. Title Case for headings, rows and named choices. |
-| `zh-Hans` | 简体中文 | 你 | Mainland Simplified Chinese. Drawn in Noto Sans SC (tools/cjkfont.py). |
+| `zh-Hans` | 简体中文 | 你 | Mainland Simplified Chinese. Drawn in Noto Sans SC (design/tools/cjkfont.py). |
 | `es` | Español | tú | Latin American, neutral: *computadora*, *celular*, *video*. |
 | `pt-BR` | Português (Brasil) | você | Brazilian: *tela*, *arquivo*, *celular*, *baixar*. I review it. |
 | `fr` | Français | vous | France, as Nintendo's French. |
 | `de` | Deutsch | du | As Nintendo's German. Nouns capitalized, as German always has them. |
-| `ja` | 日本語 | です・ます | Drawn in Noto Sans JP (tools/cjkfont.py). Friendly and polite, never stiff. |
+| `ja` | 日本語 | です・ます | Drawn in Noto Sans JP (design/tools/cjkfont.py). Friendly and polite, never stiff. |
 | `it` | Italiano | tu | As Nintendo's Italian. |
 | `vi` | Tiếng Việt | bạn | Friendly and short; Zyper says *tớ*. Sentence case as Spanish. Lexend draws it, stacked marks included. Decimal comma. |
 | `ko` | 한국어 | 해요체, 합니다체 | Drawn in Noto Sans KR. Words spaced as Korean spaces them; a line breaks at the spaces. |

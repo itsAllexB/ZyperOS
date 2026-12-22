@@ -75,6 +75,8 @@ static int      g_uploads;
 static bool     g_shelf_changed;  /* something the shelf would show has moved */
 static char     g_last[128];
 static bool   (*g_pack_logs)(char *path, size_t pn, char *name, size_t nn);
+static bool   (*g_report_info)(hare_report *out);   /* hare_set_report */
+static void   (*g_report_sent)(void);
 static void   (*g_before_delete)(const char *abs);
 static void   (*g_after_rename)(const char *from, const char *to, bool tidied);
 static char  *(*g_art_wanted)(size_t *len, char *why, size_t wn);
@@ -384,6 +386,12 @@ bool hare_shelf_changed(void) { return g_shelf_changed; }
 void hare_set_logs(bool (*pack)(char *path, size_t pn, char *name, size_t nn))
 {
 	g_pack_logs = pack;
+}
+
+void hare_set_report(bool (*info)(hare_report *out), void (*sent)(void))
+{
+	g_report_info = info;
+	g_report_sent = sent;
 }
 
 void hare_set_before_delete(void (*fn)(const char *abs)) { g_before_delete = fn; }
@@ -2759,6 +2767,58 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 		if (body && n) memset((char *)body, 0, n);
 		if (op == HARE_SGDB_KEY) note("%s", T(S_HARE_SGDB_CHECKING));
 		else if (op == HARE_SGDB_REMOVE) note("%s", T(S_HARE_SGDB_REMOVED));
+		return;
+	}
+
+	/* Report a Bug's logs on the card (hare_set_report): whether they are
+	 * there, with the link and the Board's address the page sends them to;
+	 * the pack itself, for the page to send or to download; and that the
+	 * Board has them, so the handheld removes its copy. The page posts them
+	 * to the Board itself: the handheld has no way out, the computer has. */
+	if (!strcmp(path, "/api/report") && !strcmp(m, "GET")) {
+		hare_report rp;
+		hj j = { .max = 2048 };
+
+		if (!done) httpd_want_body(r, HTTPD_BODY_NONE, NULL);
+		memset(&rp, 0, sizeof rp);
+		if (!g_report_info || !g_report_info(&rp)) {
+			httpd_reply(r, 200, "application/json", "{\"on\":false}", 12, "Cache-Control: no-store\r\n");
+			return;
+		}
+		JLIT(&j, "{\"on\":true,\"link\":");
+		hj_str(&j, rp.link);
+		JLIT(&j, ",\"board\":");
+		hj_str(&j, rp.board);
+		jfmt(&j, ",\"bytes\":%ld,\"when\":%lld}", rp.bytes, rp.when);
+		if (j.bad) httpd_reply_status(r, 500, T(S_HARE_NO_MEMORY));
+		else httpd_reply(r, 200, "application/json", j.p, j.used, "Cache-Control: no-store\r\n");
+		free(j.p);
+		return;
+	}
+	if (!strcmp(path, "/api/report/pack") && !strcmp(m, "GET")) {
+		hare_report rp;
+
+		if (!done) httpd_want_body(r, HTTPD_BODY_NONE, NULL);
+		memset(&rp, 0, sizeof rp);
+		if (!g_report_info || !g_report_info(&rp)) {
+			httpd_reply_status(r, 404, T(S_HARE_LOGS_FAILED));
+			return;
+		}
+		if (httpd_reply_file(r, rp.path, "application/gzip",
+		                     "Content-Disposition: attachment; filename=\"zyperos-logs.tar.gz\"\r\n"
+		                     "Cache-Control: no-store\r\n")) {
+			httpd_set_tag(r, TAG_SENDING);
+			g_sends++;
+		}
+		return;
+	}
+	if (!strcmp(path, "/api/report/sent") && !strcmp(m, "POST")) {
+		if (!done) {
+			httpd_want_body(r, HTTPD_BODY_NONE, NULL);
+			if (httpd_content_len(r) > 0) return;     /* answered once the body is gone */
+		}
+		if (g_report_sent) g_report_sent();
+		httpd_reply(r, 200, "application/json", "{\"ok\":true}", 11, NULL);
 		return;
 	}
 

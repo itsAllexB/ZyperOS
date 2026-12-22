@@ -167,7 +167,8 @@ fun InstallerScreen(
  */
 @Composable
 fun Header(z: ZyColors, version: String, act: Actions, update: UpdateView? = null) {
-    val lockup = painterResource(R.drawable.zyper_lockup)
+    // Drawn at the 40 dp it is shown at (design/export), so each of Zyper's cells is whole pixels
+    val lockup = painterResource(R.drawable.zyper_lockup_small)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     // What the chip may take: the row less the lockup, the notices' button and the gaps, so a
     // long chip is cut short before it pushes the button out

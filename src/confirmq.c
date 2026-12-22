@@ -133,6 +133,13 @@ static const cq_def CQ[CQ_COUNT] = {
 	 * is Not Now */
 	[CQ_REPORT_METERED] = { "report-metered", S_REPORT_SEND_LOGS, S_REPORT_METERED_ASK, NONE,
 	                        S_REPORT_NOT_NOW, S_REPORT_SEND, CQ_START_RIGHT },
+	/* Report a Bug with Wi-Fi off on a handheld that has it (the Report a
+	 * Bug lab's second round, 2026-12-19): turned on, the saved network
+	 * joined, the logs go with the report; Not Now saves them on the card.
+	 * Nothing is lost either way, and the logs going is what it asks for,
+	 * so the cursor starts on Turn On Wi-Fi */
+	[CQ_REPORT_WIFI] = { "report-wifi", S_REPORT_ROW, S_REPORT_WIFI_ASK, NONE,
+	                     S_REPORT_NOT_NOW, S_REPORT_WIFI_ON, CQ_START_RIGHT },
 	/* Test This Build (src/testbuild_screen.h; the Tests and Pack lab,
 	 * 2026-12-18): once a version, at its first start, thanks and where
 	 * the tests are; then I'm Done, the logs to go, or with no internet the

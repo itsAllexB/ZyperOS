@@ -24,7 +24,7 @@
 /* What the panel shows while a port loads, which can be a minute (Stardew
  * Valley's Mono), saved for plastron's splash --still, which launch.sh starts
  * to hold it once this process has let go of the display, with Zyper's bounce
- * loop drawn over it at the corner res/loading/loading.txt names. Without it
+ * loop drawn over it at the corner design/illustrations/loading/loading.txt names. Without it
  * the panel was black for that minute, and a player who took that for a hang
  * pressed POWER.
  *
