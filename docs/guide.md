@@ -1256,13 +1256,24 @@ folder, PNG or JPEG, in folders of your own if you like. **A** opens it.
   Deleted**. A opens an album and B goes back.
 
 On a picture, **A** opens it on the whole screen, **Y** makes it a favorite
-and **X** deletes it. MENU has **Sort By** (`Newest First` to start with, or
-`Oldest First`). MENU > Home Systems can hide Album.
+and **X** deletes it. MENU > Home Systems can hide Album.
+
+**L2** zooms out and **R2** zooms in. Zoomed in, three large pictures fill a
+row and every day has its heading. Zoomed out, the pictures are grouped by
+month, then by year. Album remembers the zoom.
+
+**MENU** in Album has **Sort By** (`Newest First` to start with, or `Oldest
+First`), **Zoom**, and **Shortcuts**: which button zooms, makes a favorite,
+deletes, and changes the tab or the day. Press A on one, then the button you
+want for it: X, Y, L1, R1, L2, R2 or START. If another shortcut has that
+button, Album asks to swap them. **Reset Shortcuts** puts them all back.
 
 With a picture open, Left and Right step through them, and L1 and R1 go to
 the day before and the day after. **A** hides the name and the strip of
-pictures so nothing covers the picture, and A again brings them back. B
-goes back. **MENU** opens the picture's own menu:
+pictures so nothing covers the picture, and A again brings them back.
+**R2** zooms in, up to four times, and the d-pad then moves the picture;
+**L2** zooms out, and B shows the whole picture again. B goes back.
+**MENU** opens the picture's own menu:
 
 | Row | What it does |
 |---|---|

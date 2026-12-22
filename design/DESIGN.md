@@ -10463,7 +10463,7 @@ keys. Two tabs, **Library** and **Albums**, L1 and R1 turning them round,
 each keeping its place. A third comes with a photo server, once one is
 connected, and not before *(my pick: the tab after the connection)*.
 
-- **Library**: every picture, the newest first, **five a row** on a 1024
+- **Library**: every picture, the newest first, **five a row** as it ships on a 1024
   canvas (`album-tile` 174, `album-gap` 6; a wider canvas has as many of
   about that size as fill it), each **cut square** from its middle *(my
   picks: 5, square)*. A picture read smaller than its tile is scaled by the
@@ -10496,6 +10496,25 @@ next day; a held direction stops at an end and plays **edge** once. The
 focus ring glides in **quick** and the grid scrolls in **move**, the room
 `album-over` kept over the focused picture so its heading stays in sight.
 
+**The grid zooms** *(2026-12-22, on the first test on a Pixel 2: out and in,
+with the days grouped more as it goes out, as a phone's photo app does)*:
+**L2** out and **R2** in, four steps, kept on the handheld (`album.zoom`),
+and each says how the headings group the days (src/album.h's `alb_group`):
+
+| Zoom | A row on 1024 | A heading |
+|---|---|---|
+| Every Day | 3 (`album-tile-near` 294) | each day, whatever its age, with the year for another year's |
+| Recent Days, as it ships | 5 (`album-tile` 174) | each day for 30 days, then the months of this year, then the years |
+| Months | 7 (`album-tile-far` 122) | each month, with the year for another year's |
+| Years | 10 (`album-tile-farthest` 84) | each year |
+
+The focus stays on its picture, and the picture about where it is on the
+screen: the cells grow or shrink about it in **move**, and the new headings
+come in as it settles. What was read stays on the screen; a picture read
+smaller than its new tile is read again larger, and shows meanwhile. At an
+end, and on the albums, **edge**. An album's grid zooms too, with no
+headings to group.
+
 The keys on a picture: **A** View, **Y** Favorite (or Unfavorite), **X**
 Delete, **B** Systems (Back in an album), MENU the page's menu.
 
@@ -10519,10 +10538,19 @@ read from the file's first bytes, so such a file is never decoded.
   what it does.
 - **Left** and **Right** step, the picture sliding in; a held one stops at
   an end with **edge**. **L1** and **R1** go to the first picture of the
-  day before and of the day after.
+  day before and of the day after, a day each whatever the grid's zoom.
 - **Y** makes it a favorite or takes that off; **X** deletes it; **B**
   closes back to its tile, on the picture that was on the screen. START
-  plays **deny**. No key zooms *(my pick)*.
+  plays **deny**.
+- **R2** zooms in, to two, three and four times the size the picture fits at
+  (`alb_zoom_fit`), and **L2** out *(2026-12-22; my pick had been no zoom)*,
+  in **move** about the middle of what is on the screen. A screenshot's
+  pixels stay a whole number of the panel's at each step; a photo is read
+  again at up to 2048 on its longer side, so it shows more. The card and the
+  strip make way, and come back with the whole picture. Zoomed, the **d-pad**
+  held moves the picture, both ways at once, 1100 units a second, never past
+  its edge; **B** is the whole of it again. L2 on the whole of it goes back
+  to the grid, as B does.
 - **MENU** opens the picture's sheet, up from the foot in **move**: a line
   that says where the picture is ("On this card", or "In Recently Deleted,
   26 days left"), then its rows. **Play Game**, for a screenshot of a game
@@ -10558,18 +10586,35 @@ its 30 days from the first day the page opens with the clock right. A card that
 will not let a file move says so ("The picture was not moved. Check the
 card and try again."). The game always stays.
 
-**Its menu** (MENU on the page) is one row under its name: **Sort By**,
+**Its menu** (MENU on the page) has three rows under its name: **Sort By**,
 **Newest First** as it ships or **Oldest First**, kept on the handheld
-(`album.oldest`). No View: the page has one.
+(`album.oldest`); **Zoom**, the four above by name; and **Shortcuts**. No
+View: the page has one.
+
+**Shortcuts** *(2026-12-22)* is a row an action with its button at the right,
+as the Hotkeys list is (11.61): Zoom Out **L2**, Zoom In **R2**, Favorite
+**Y**, Delete **X**, Previous Tab or Day **L1**, Next Tab or Day **R1**
+(src/albumkeys.h). A on a row waits for a button, X, Y, L1, R1, L2, R2 or
+START, and puts the action on it; one that another action has asks to trade
+the two, the cursor on Cancel. **Reset Shortcuts** puts them back at once.
+Each is said on the page and in the viewer by the button it is on. A, B,
+MENU, SELECT (MP4's) and the d-pad are the same everywhere and never one of
+them. Kept on the handheld (`album.keys`).
 
 **What it costs.** Nothing per frame on the home and nothing in a game. The
-home counts the pictures once a scan, after a game that took a shot, and
-when the page closes: a folder read, names only. The page reads the same
-names when it opens, and a stat only for those whose name has no time; it
-sorts them once, lays out the grid once a tab, and draws only the rows in
-the window. Delete and Delete Forever change the list in memory and read
+home counts the pictures once a scan and after a game that took a shot: a
+folder read, names alone (`alb_count`). When the page closes it says what it
+knows, and the home reads nothing. The page reads the card on a thread of
+its own (src/album_read.h), names and one stat for each whose name has no
+time: 10,000 pictures in `Pictures/` had held its first frame 670 ms on the
+Pixel 2. It waits 100 ms at most for them before its first frame, so a card
+of a few hundred opens with them there; a larger one opens on plates and has
+them when they are read, "Reading the pictures" under the grid after half a
+second. B meanwhile stops the read and leaves. It sorts them once, lays out
+the grid once a tab and a zoom, and draws only the rows in the window.
+Delete, Delete Forever and Restore change the list in memory and read
 the card no second time, and the pictures on the screen keep their
-textures; Restore reads it again. A tile is read on the art workers (src/texload.h), the newest ask
+textures. A tile is read on the art workers (src/texload.h), the newest ask
 first, at most 12 asked at a time, read small so a 12-megapixel photo is a
 256-pixel texture; a picture over 2 megapixels is decoded alone, never two
 of them at a time; a tile off the window's rows gives its texture back. A
@@ -10580,18 +10625,21 @@ still to take: the page open under 300 ms, and no frame over the panel's
 period while Down is held.
 
 Host shots: `home-album` (and `home-album-one`), `album-library`,
-`album-library-scrolled`, `album-albums`, `album-open`, `album-deleted`,
+`album-library-scrolled`, `album-zoom-in`, `album-zoom-months`,
+`album-zoom-years`, `album-reading`, `album-shortcuts`, `album-shortcut-wait`, `album-albums`, `album-open`, `album-deleted`,
 `album-deleted-empty`, `album-empty`, `album-menu`, `album-forever-ask`,
 `album-openbor` (OpenBOR's own), `album-viewer`, `album-viewer-bars-off`,
-`album-viewer-photo`, `album-viewer-broken`, `album-sheet`,
+`album-viewer-zoom`, `album-viewer-photo`, `album-viewer-broken`, `album-sheet`,
 `album-sheet-deleted` and `homesys-page-shots` (tools/i18n-shots.py, the
 pictures made up as PNGs), by `--album <place>`. `check-album` holds the
 model on real folders: what is listed, the headings, the albums, favorites,
-Delete, Restore, Delete Forever and the 30 days; and the grid's cells,
+Delete, Restore, Delete Forever and the 30 days, how each zoom groups the
+days, the home's count, the shortcuts' buttons; and the grid's cells,
 moves and scroll. `check-albumfit` holds a picture read small, its size
 read from its first bytes, and the 25 megapixels.
 `check-album-walk` walks the page by its keys in the real launcher: the
-Library, the viewer and its sheet, Delete (the card read once) and Restore,
+Library, the viewer and its sheet, Delete and Restore (the card read once),
+the zooms of the grid and of a picture, a shortcut put on another button,
 and fifteen photos of 12 megapixels read with the page's menu up. `check-shotname`
 holds the shots' names; `check-homesys-groups` the group with its system
 turned off (its Play Game dead), a card with only `Pictures/`, OpenBOR's
