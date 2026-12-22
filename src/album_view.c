@@ -4,6 +4,7 @@
 
 #include "album_screen.h"
 #include "aout_route.h"
+#include "device/desk.h"
 #include "ds/focus.h"
 #include "ds/layout.h"
 #include "ds/pop.h"
@@ -517,6 +518,13 @@ int album_view(album_state *st, int at, SDL_Rect from)
 		tick_tint(a);
 		tick_theme(a);
 		view_draw(&v);
+#ifdef ZYPEROS_DESK
+		/* tools/desk's `state`: the viewer or its sheet, the place, and the
+		 * picture's path or the sheet's row (tools/album-walk-check.py) */
+		if (st->nlist && v.i < st->nlist && !v.close_at)
+			desk_note_focus(v.sheet ? "Album Sheet" : "Album Viewer", v.sheet ? v.sel : v.i,
+			                v.sheet ? row_word(&v, v.rows[v.sel]) : album_at(st, v.i)->path);
+#endif
 		panel_leave_draw(a, 0);
 		plat_draw_osd(a->r);
 		plat_present();

@@ -14,6 +14,7 @@
 #include "clock.h"
 #include "confirmq.h"
 #include "db.h"
+#include "device/desk.h"
 #include "ds/focus.h"
 #include "ds/layout.h"
 #include "ds/pop.h"
@@ -763,6 +764,21 @@ static void album_draw(album_state *st)
 	ds_pop_draw(r, plat_now_ms());
 }
 
+#ifdef ZYPEROS_DESK
+/* tools/desk's `state`: "Album Library", "Album Albums" or "Album <the
+ * album that is open>", the focused place, and the picture's path or the
+ * album's name ("" with nothing in sight): tools/album-walk-check.py */
+static void album_desk_note(const album_state *st)
+{
+	char screen[192];
+
+	snprintf(screen, sizeof screen, "Album %s", st->open >= 0 ? st->al_name[st->open]
+	         : st->tab == ALBUM_TAB_LIBRARY ? "Library" : "Albums");
+	desk_note_focus(screen, st->lay.n ? st->cur : -1,
+	                !st->lay.n ? "" : pictures(st) ? album_at(st, st->cur)->path : st->al_name[st->cur]);
+}
+#endif
+
 static void album_base(app *a, void *ctx)
 {
 	(void)a;
@@ -1032,6 +1048,9 @@ void album_screen(app *a)
 		tick_tint(a);
 		tick_theme(a);
 		album_draw(st);
+#ifdef ZYPEROS_DESK
+		album_desk_note(st);
+#endif
 		panel_leave_draw(a, 0);
 		plat_draw_osd(a->r);
 		plat_present();
