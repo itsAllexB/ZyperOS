@@ -106,7 +106,7 @@ const char *alb_base(const alb_item *it);
  * a key a picture, "album.fav:<its path>". alb_fav_load marks the list's
  * (`fav`), and drops the key of a file that is no longer on the card. */
 #define ALB_FAV_KEY "album.fav:"
-void alb_fav_load(db *lib, alb_item *it, int n);
+void alb_fav_load(db *lib, const char *card, alb_item *it, int n);
 bool alb_fav_set(db *lib, alb_item *it, bool on);
 
 /* Delete (DESIGN.md 11.68) asks nothing and loses nothing: the file moves,
@@ -121,7 +121,9 @@ bool alb_fav_set(db *lib, alb_item *it, bool on);
 #define ALB_DELETED_DIR  ".album/deleted"
 #define ALB_DELETED_LIST ".album/deleted.txt"
 /* False, with the file where it was and the list as it was, when the card
- * will not have it. `lib` (NULL for none): its favorite goes with it. */
+ * will not have it. Where a file of that very path is in .album/deleted
+ * already (a picture copied in again and deleted again), the one there is
+ * named "<name> (2)" first, with its own day, so neither is lost. `lib` (NULL for none): its favorite goes with it. */
 bool alb_delete(db *lib, const char *card, const alb_item *it, long today);
 /* Back where it was; false, and nothing changed, when a file of that name
  * is there now or the card will not have it */

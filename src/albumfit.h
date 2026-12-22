@@ -23,6 +23,11 @@
  * there was no memory for the smaller one. */
 SDL_Surface *albumfit_shrink(SDL_Surface *src, int max_side);
 
+/* The same for a tile, which is cut square from the picture's middle: no
+ * smaller on the shorter side than a 4:3 photo made to `side` is, so a
+ * panorama is not a few lines drawn large; never wider than four of it. */
+SDL_Surface *albumfit_tile(SDL_Surface *src, int side);
+
 /* A picture's width and height, read from the file's first bytes with no
  * decode: a PNG's header, or a JPEG's frame part past its EXIF. By what the
  * file is, whatever its name says. False for a file that is neither, that

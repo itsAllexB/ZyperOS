@@ -224,7 +224,7 @@ static int worker(void *arg)
 				bool alone = pixels > ALBUMFIT_ALONE_PIXELS;
 
 				if (alone) SDL_LockMutex(g_large);
-				s = albumfit_shrink(decode(job.first), job.fit);
+				s = job.fit < 0 ? albumfit_tile(decode(job.first), -job.fit) : albumfit_shrink(decode(job.first), job.fit);
 				if (alone) SDL_UnlockMutex(g_large);
 			}
 		} else {

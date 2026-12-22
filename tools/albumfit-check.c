@@ -152,6 +152,24 @@ int main(void)
 	ck(o && o->w == 1 && o->h == 256, "a sliver keeps one pixel of width");
 	SDL_FreeSurface(o);
 	ck(albumfit_shrink(NULL, 256) == NULL, "nothing in, nothing out");
+	/* For a tile, which is cut square from the middle: enough of the
+	 * shorter side, whatever the shape */
+	o = albumfit_tile(make(4000, 3000), 256);
+	ck(o && o->w == 256 && o->h == 192, "a photo for a tile is the same");
+	SDL_FreeSurface(o);
+	o = albumfit_tile(make(6000, 1000), 256);
+	ck(o && o->h == 170 && o->w == 1024, "a panorama keeps more of its height, to four times the side wide");
+	SDL_FreeSurface(o);
+	o = albumfit_tile(make(2000, 800), 256);
+	ck(o && o->h == 192 && o->w == 480, "a wide one as much height as any photo");
+	SDL_FreeSurface(o);
+	o = albumfit_tile(make(1000, 1000), 256);
+	ck(o && o->h == 256 && o->w == 256, "a square one the whole side");
+	SDL_FreeSurface(o);
+	s = make(256, 224);
+	o = albumfit_tile(s, 256);
+	ck(o == s && albumfit_tile(NULL, 256) == NULL, "and a screenshot is left as it is");
+	SDL_FreeSurface(o);
 	printf("albumfit: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

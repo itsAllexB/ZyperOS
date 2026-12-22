@@ -319,24 +319,32 @@ static int by_path(const void *x, const void *y)
 	return strcmp((*(alb_item *const *)x)->path, (*(alb_item *const *)y)->path);
 }
 
-typedef struct { alb_item **ix; int n; char (*stale)[sizeof ALB_FAV_KEY + sizeof ((alb_item *)0)->path]; int nstale, cap; } fav_walk;
+typedef struct { const char *card; alb_item **ix; int n; char (*stale)[sizeof ALB_FAV_KEY + sizeof ((alb_item *)0)->path]; int nstale, cap; } fav_walk;
 
 static bool fav_each(const char *key, const char *value, void *ctx)
 {
 	fav_walk *w = ctx;
 	alb_item k, *kp = &k, **hit;
+	char p[1536];
 
 	(void)value;
 	snprintf(k.path, sizeof k.path, "%s", key + sizeof ALB_FAV_KEY - 1);
 	hit = w->n ? bsearch(&kp, w->ix, (size_t)w->n, sizeof *w->ix, by_path) : NULL;
-	if (hit) (*hit)->fav = 1;
-	else if (w->nstale < w->cap) snprintf(w->stale[w->nstale++], sizeof *w->stale, "%s", key);
+	if (hit) {
+		(*hit)->fav = 1;
+		return true;
+	}
+	/* Not read, and there: its system has no games on the card now. Its
+	 * mark waits for them. */
+	snprintf(p, sizeof p, "%s/%s", w->card, k.path);
+	if (access(p, F_OK) == 0) return true;
+	if (w->nstale < w->cap) snprintf(w->stale[w->nstale++], sizeof *w->stale, "%s", key);
 	return true;
 }
 
-void alb_fav_load(db *lib, alb_item *it, int n)
+void alb_fav_load(db *lib, const char *card, alb_item *it, int n)
 {
-	fav_walk w = { .n = n, .cap = 64 };
+	fav_walk w = { .card = card, .n = n, .cap = 64 };
 
 	for (int i = 0; i < n; i++) it[i].fav = 0;
 	if (!lib) return;
@@ -411,6 +419,7 @@ static int del_read(const char *card, del_line **out)
 
 		if (!len || line[len - 1] != '\n' || !tab) continue;
 		line[len - 1] = 0;
+		if (len > 1 && line[len - 2] == '\r') line[len - 2] = 0;
 		day = strtol(line, &end, 10);
 		if (end != tab || end == line || day < 0 || strlen(tab + 1) >= sizeof l->path || !del_path_ok(tab + 1)) continue;
 		del_file_path(card, tab + 1, p, sizeof p);
@@ -445,6 +454,21 @@ static bool make_dirs(const char *path)
 	return true;
 }
 
+/* The folder of `path` synced: what was renamed into it is there after a
+ * power cut. A card whose file system has none of it is no failure. */
+static void dir_sync(const char *path)
+{
+	char b[1600], *s;
+	int fd;
+
+	snprintf(b, sizeof b, "%s", path);
+	if (!(s = strrchr(b, '/'))) return;
+	*s = 0;
+	if ((fd = open(b, O_RDONLY | O_CLOEXEC)) < 0) return;
+	(void)fsync(fd);
+	close(fd);
+}
+
 /* The list written whole, beside itself, synced, then put in its place */
 static bool del_write(const char *card, const del_line *l, int n)
 {
@@ -461,6 +485,8 @@ static bool del_write(const char *card, const del_line *l, int n)
 	if (fclose(f) != 0) ok = false;
 	if (ok && rename(tmp, p) != 0) ok = false;
 	if (!ok) unlink(tmp);
+	/* Its name on the card too, before a file moves on its word */
+	if (ok) dir_sync(p);
 	return ok;
 }
 
@@ -495,6 +521,46 @@ static void del_tidy(const char *card, const char *rel)
 	}
 }
 
+/* A file of `rel` already in .album/deleted, out of the way of another: as
+ * "<name> (2).png" or the next free number, there and in the list. The new
+ * line is written before the file is renamed, the old one kept until the
+ * next write drops it, so a power cut leaves the file with a line. */
+static bool del_aside(const char *card, const char *rel)
+{
+	char from[1536], to[1536], back[1536], name[sizeof ((del_line *)0)->path];
+	const char *dot = strrchr(rel, '.');
+	del_line *l, *g;
+	int n, at = -1, k;
+	bool ok;
+
+	for (k = 2; k < 1000; k++) {
+		if (snprintf(name, sizeof name, "%.*s (%d)%s", (int)(dot - rel), rel, k, dot) >= (int)sizeof name) return false;
+		del_file_path(card, name, to, sizeof to);
+		snprintf(back, sizeof back, "%s/%s", card, name);
+		if (access(to, F_OK) != 0 && access(back, F_OK) != 0) break;
+	}
+	if (k == 1000 || (n = del_read(card, &l)) < 0) return false;
+	for (int i = 0; i < n; i++)
+		if (!strcmp(l[i].path, rel)) at = i;
+	if (!(g = realloc(l, (size_t)(n + 1) * sizeof *g))) { free(l); return false; }
+	l = g;
+	/* One with no line (its list was lost) has its days from now: day 0 is
+	 * no right clock's, and alb_purge dates it again */
+	l[n].day = at >= 0 ? l[at].day : 0;
+	snprintf(l[n].path, sizeof l[n].path, "%s", name);
+	/* At the old one's place in the order */
+	if (at >= 0) {
+		del_line x = l[n];
+
+		memmove(&l[at + 2], &l[at + 1], (size_t)(n - at - 1) * sizeof *l);
+		l[at + 1] = x;
+	}
+	del_file_path(card, rel, from, sizeof from);
+	ok = del_write(card, l, n + 1) && rename(from, to) == 0;
+	free(l);
+	return ok;
+}
+
 bool alb_delete(db *lib, const char *card, const alb_item *it, long today)
 {
 	char from[1536], to[1536];
@@ -505,6 +571,7 @@ bool alb_delete(db *lib, const char *card, const alb_item *it, long today)
 	snprintf(from, sizeof from, "%s/%s", card, it->path);
 	del_file_path(card, it->path, to, sizeof to);
 	if (access(from, F_OK) != 0) return false;
+	if (access(to, F_OK) == 0 && !del_aside(card, it->path)) return false;
 	/* Its line first: del_read keeps only lines whose file is there, so it
 	 * is written by hand here, after the lines that are good */
 	if ((n = del_read(card, &l)) < 0) return false;

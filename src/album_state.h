@@ -15,7 +15,8 @@
 #include <SDL.h>
 #include <stdbool.h>
 
-#define ALBUM_ALBUMS 256
+/* Favorites, Pictures, the games and Recently Deleted, at most */
+#define ALBUM_ALBUMS 1024
 
 enum { ALBUM_TAB_LIBRARY, ALBUM_TAB_ALBUMS, ALBUM_TABS };
 
@@ -99,8 +100,8 @@ static inline alb_item *album_at(const album_state *st, int i)
 /* Shared by the two screens (src/album_screen.c has them) */
 void album_words(album_state *st, const alb_item *it, char *name, size_t nn, char *facts, size_t fn);
 void album_path(const alb_item *it, char *out, size_t n);
-/* A picture read now, on this thread, no larger than `max_side`: for a shot,
- * where no worker runs. NULL when it cannot be read. */
+/* A picture read now, on this thread, no larger than `max_side`, or below 0
+ * for a tile of that side (albumfit_tile): for a shot, where no worker runs. NULL when it cannot be read. */
 SDL_Texture *album_load_now(SDL_Renderer *r, const char *path, int max_side, int *w, int *h);
 
 /* The page's own, for its viewer */

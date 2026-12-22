@@ -137,6 +137,7 @@ typedef enum {
 	S_ALBUM_KEY_WHICH,
 	S_ALBUM_KEY_BACK,
 	S_ALBUM_SWAP_HEADING,
+	S_ALBUM_NO_COVER,
 	/* res/strings/art.txt */
 	S_ART_NOW_CATALOG,
 	S_ART_NOW_NO_ART,

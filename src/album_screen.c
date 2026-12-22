@@ -220,7 +220,7 @@ static void model_take(album_state *st)
 	album_read_take(st->rd, &st->it, &st->n, &st->del, &st->ndel);
 	st->rd = NULL;
 	fprintf(stderr, "album: read the card, %d pictures\n", st->n);
-	alb_fav_load(db_lib(), st->it, st->n);
+	alb_fav_load(db_lib(), P_CARD, st->it, st->n);
 	for (int i = 0; i < st->ndel; i++)
 		if (st->del[i].kind == ALB_SHOT) st->del[i].owner = (short)owner_of(st->a, st->del[i].path);
 	albums_build(st);
@@ -570,9 +570,10 @@ static void focus_to(album_state *st, int to)
 
 SDL_Texture *album_load_now(SDL_Renderer *r, const char *path, int max_side, int *w, int *h)
 {
-	SDL_Surface *s = albumfit_reads(path) ? albumfit_shrink(card2_img_load(path), max_side) : NULL;
+	SDL_Surface *s = albumfit_reads(path) ? card2_img_load(path) : NULL;
 	SDL_Texture *t;
 
+	s = max_side < 0 ? albumfit_tile(s, -max_side) : albumfit_shrink(s, max_side);
 	if (!s) return NULL;
 	t = SDL_CreateTextureFromSurface(r, s);
 	if (t) {
@@ -672,8 +673,12 @@ bool album_put(texload_got *g)
 	return true;
 }
 
+static void textures(album_state *st, int top);
+
 void album_tick(album_state *st)
 {
+	/* The strip's pictures after a fast step, whose turn had not come */
+	textures(st, st->top_to);
 	texload_deliver(theme_index(), album_got, st);
 }
 
@@ -734,10 +739,10 @@ static void textures(album_state *st, int top)
 			album_path(it, path, sizeof path);
 			if (!texload_running()) {
 				if (x->t) SDL_DestroyTexture(x->t);
-				x->t = album_load_now(st->a->r, path, st->tile_side, &x->w, &x->h);
+				x->t = album_load_now(st->a->r, path, -st->tile_side, &x->w, &x->h);
 				x->side = st->tile_side;
 				x->failed = !x->t;
-			} else if (g_pending < ASK_MAX && texload_want_fit(ALBUM_TILE_SYS, i, path, st->tile_side)) {
+			} else if (g_pending < ASK_MAX && texload_want_fit(ALBUM_TILE_SYS, i, path, -st->tile_side)) {
 				x->asked = true;
 				g_pending++;
 			}
@@ -755,7 +760,7 @@ static void textures(album_state *st, int top)
 			x->t = album_load_now(st->a->r, path, COVER_SIDE, &x->w, &x->h);
 			x->failed = !x->t;
 			x->asked = true;
-		} else if (g_pending < ASK_MAX && texload_want_fit(ALBUM_COVER_SYS, i, path, COVER_SIDE)) {
+		} else if (g_pending < ASK_MAX && texload_want_fit(ALBUM_COVER_SYS, i, path, -COVER_SIDE)) {
 			x->asked = true;
 			g_pending++;
 		}
@@ -1377,7 +1382,7 @@ bool album_do_cover(album_state *st, int at, int shelf, int game)
 
 	album_path(album_at(st, at), from, sizeof from);
 	if (!mf_file_use(game_roms_root(s, g), game_folder(s, g), g->name, from, &as, dest, (int)sizeof dest)) {
-		result_message(a, T(S_ALBUM_NAME), T(S_ALBUM_NOT_MOVED));
+		result_message(a, T(S_ALBUM_NAME), T(S_ALBUM_NO_COVER));
 		return false;
 	}
 	art_shrink(dest);

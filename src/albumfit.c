@@ -66,6 +66,18 @@ bool albumfit_reads_n(const char *path, long *pixels)
 	return true;
 }
 
+SDL_Surface *albumfit_tile(SDL_Surface *src, int side)
+{
+	int lng, shrt, most;
+
+	if (!src || side < 1) return src;
+	lng = src->w > src->h ? src->w : src->h;
+	shrt = src->w > src->h ? src->h : src->w;
+	/* The longer side that has the shorter one at three quarters of `side` */
+	most = (int)((long)lng * side * 3 / 4 / (shrt > 0 ? shrt : 1));
+	return albumfit_shrink(src, most < side ? side : most > 4 * side ? 4 * side : most);
+}
+
 SDL_Surface *albumfit_shrink(SDL_Surface *src, int max_side)
 {
 	SDL_Surface *in, *out;

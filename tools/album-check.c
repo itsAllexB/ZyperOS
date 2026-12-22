@@ -328,7 +328,7 @@ static void favorites_and_deleted(void)
 	ck(alb_fav_set(lib, &it[item(it, n, SM1) - it], true) && item(it, n, SM1)->fav, "a favorite is marked");
 	free(it);
 	n = alb_scan(g_card, SYS, 3, 2, NULL, &it);
-	alb_fav_load(lib, it, n);
+	alb_fav_load(lib, g_card, it, n);
 	{
 		int favs = 0;
 
@@ -336,8 +336,18 @@ static void favorites_and_deleted(void)
 		ck(item(it, n, SM1)->fav && favs == 1, "and read back on a new scan: that one and no other");
 	}
 	db_set_int(lib, "album.fav:Screenshots/SNES/gone 2026-01-01 00.00.00.png", 1);
-	alb_fav_load(lib, it, n);
+	alb_fav_load(lib, g_card, it, n);
 	ck(!db_has(lib, "album.fav:Screenshots/SNES/gone 2026-01-01 00.00.00.png"), "a favorite of a file that is gone is dropped");
+	/* A system with no games now: its folder is not read, its pictures are
+	 * there all the same, and so are their hearts */
+	{
+		alb_item *few = NULL;
+		int m = alb_scan(g_card, SYS + 1, 0, -1, NULL, &few);
+
+		alb_fav_load(lib, g_card, few, m);
+		free(few);
+		ck(db_has(lib, "album.fav:" SM1), "a favorite whose system is not read now keeps its mark");
+	}
 	ck(alb_fav_set(lib, &it[item(it, n, SM1) - it], false) && !db_has(lib, "album.fav:" SM1), "taken off, its key is gone");
 	alb_fav_set(lib, &it[item(it, n, SM1) - it], true);
 	free(it);
@@ -374,6 +384,37 @@ static void favorites_and_deleted(void)
 	ck(alb_purge(g_card, D + 30, false) == 0 && on_card(DEL_SM1), "nor ever while the clock is not known to be right");
 	ck(alb_purge(g_card, D + 30, true) == 1 && !on_card(DEL_SM1), "then it is taken off the card");
 	ck(alb_deleted(g_card, D + 30, &del) == 0, "and off the list");
+
+	/* A second file of the same name deleted: both are kept, each with its
+	 * own day, the first under a name of its own */
+	{
+		alb_item mp = { .path = "Pictures/twice.png", .kind = ALB_PIC, .owner = -1 };
+
+		put(mp.path, 2026, 12, 1);
+		alb_delete(lib, g_card, &mp, D - 20);
+		put(mp.path, 2026, 12, 2);
+		ck(alb_delete(lib, g_card, &mp, D) && on_card(".album/deleted/Pictures/twice.png") && on_card(".album/deleted/Pictures/twice (2).png"),
+		   "a second Delete of one name loses neither file");
+		nd = alb_deleted(g_card, D, &del);
+		ck(nd == 2 && !strcmp(del[0].path, mp.path) && del[0].days == 30 && !strcmp(del[1].path, "Pictures/twice (2).png") && del[1].days == 10,
+		   "each with the days of its own Delete");
+		ck(nd == 2 && alb_restore(g_card, &del[1]) && on_card("Pictures/twice (2).png"), "and the first comes back beside it");
+		free(del);
+		ck(alb_purge(g_card, D + 30, true) == 1 && !on_card(".album/deleted/Pictures/twice.png"), "the 30 days are the second one's");
+		snprintf(p, sizeof p, "%s/Pictures/twice (2).png", g_card);
+		remove(p);
+	}
+	/* A list saved by a Windows editor: its lines end in CR and LF */
+	put(SM1, 0, 0, 0);
+	alb_delete(lib, g_card, &sm1, D);
+	snprintf(p, sizeof p, "%s/.album/deleted.txt", g_card);
+	f = fopen(p, "w");
+	fprintf(f, "%ld\t%s\r\n", D, SM1);
+	fclose(f);
+	nd = alb_deleted(g_card, D, &del);
+	ck(nd == 1 && !strcmp(del[0].path, SM1), "a list with Windows line ends is read");
+	free(del);
+	alb_restore(g_card, &sm1);
 
 	/* Delete Forever */
 	put(SM1, 0, 0, 0);
