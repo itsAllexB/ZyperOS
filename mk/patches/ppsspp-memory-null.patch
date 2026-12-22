@@ -1,0 +1,18 @@
+diff --git a/libretro/libretro.cpp b/libretro/libretro.cpp
+index 0934e88..85f1238 100644
+--- a/libretro/libretro.cpp
++++ b/libretro/libretro.cpp
+@@ -2025,6 +2025,13 @@ bool retro_unserialize(const void *data, size_t size)
+ 
+ void *retro_get_memory_data(unsigned id)
+ {
++   // ZyperOS: no memory until the boot is done. The boot thread sets
++   // g_MemorySize as it starts and maps the memory much later, so a frontend
++   // that asked in between got 32 MB at 0x08000000, a PSP address on a null
++   // base. Diatom's achievements read through it, and a PSP game with a set
++   // could crash at its start.
++   if (g_pendingBoot || !Memory::IsActive())
++      return NULL;
+    if ( id == RETRO_MEMORY_SYSTEM_RAM )
+       return Memory::GetPointerWriteUnchecked(PSP_GetKernelMemoryBase()) ;
+    return NULL;
