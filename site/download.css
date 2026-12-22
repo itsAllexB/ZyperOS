@@ -3,7 +3,7 @@
   --ground: #e6e4da; --surface: #f5f4ee; --raised: #d9d7cc; --edge: #c9c7bc;
   --text: #1a1c1a; --text-soft: #3d403e; --text-dim: #5a5d5a;
   --accent: #bef23c; --on-accent: #111310; --accent-ink: #476b00;
-  --font: Lexend, "Avenir Next", system-ui, -apple-system, sans-serif;
+  --font: Lexend, "Lexend Fallback", "Avenir Next", system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -135,7 +135,7 @@ img { max-width: 100%; }
   .download-intro p { font-size: 14px; }
   .download-intro .free-note { margin-top: 16px; }
   .download-devices { display: none; }
-  .picker-heading { margin-bottom: 16px; gap: 12px; }
+  .picker-heading { margin-bottom: 16px; gap: 12px 6px; }
   .picker-heading h2 { font-size: 21px; }
   .release-label { font-size: 11px; }
   .platform-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }

@@ -1,0 +1,175 @@
+// A maintainer's machine tells the Board its own queues, for the Control
+// Room (src/control-room.js): build slots, merge trains, a handheld in use.
+// A hosted page cannot read a computer, so a small script on the machine
+// (tools/board-report.py) sends them, once a minute, with the machine's own
+// token. The token is made on the page, shown once, and kept as its SHA-256.
+// The Board keeps each machine's last report and when it came, nothing more.
+//
+// A report is data from another computer: every field is checked, texts are
+// cut by a limit and shown escaped, and a report past a limit is refused
+// whole, with the reason, so the kept one never holds a part of a bad one.
+import { html, json, done } from "./http.js";
+import { now } from "./db.js";
+import { over } from "./limits.js";
+import { currentPerson } from "./auth/session.js";
+import { refreshRole } from "./auth/oauth.js";
+import { page, notFound } from "./pages/layout.js";
+import { tr } from "./i18n.js";
+
+// A machine that sent nothing for this long is silent: its numbers leave the
+// stations, and the page says when it was last seen
+export const SILENT_MS = 5 * 60000;
+export const LIMITS = { lanes: 8, rows: 100, prs: 30, text: 200, gates: 20, flaky: 5, bytes: 65536, machines: 5, slots: 64, count: 100000 };
+const KINDS = ["build", "train", "device", "other"];
+// The machine's owner is a maintainer now, not blocked and not gone: a lost
+// role ends its reports too
+const OWNER_IS_MAINT = `EXISTS (SELECT 1 FROM identities i JOIN role_cache rc ON rc.github_id = i.provider_id JOIN people o ON o.id = i.person_id
+  WHERE i.person_id = m.person_id AND i.provider = 'github' AND rc.role = 'maint' AND o.blocked = 0 AND o.deleted_at IS NULL)`;
+
+const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+// A count from another computer: whole, not negative, and not past a limit,
+// so no number of its can make the page draw without end
+const whole = (v, max = LIMITS.count) => Number.isInteger(v) && v >= 0 && v <= max;
+const text = v => typeof v === "string" && v.length <= LIMITS.text;
+
+// One job: what runs, who it is for, since when, and (a train) its pull requests
+function row(r, t) {
+  if (!isObj(r)) return { error: "a row is an object" };
+  if (!text(r.what) || !r.what.trim()) return { error: `a row's "what" is a text of 1 to ${LIMITS.text} characters` };
+  if (r.who != null && !text(r.who)) return { error: `a row's "who" is a text of at most ${LIMITS.text} characters` };
+  // A minute of grace for a clock that runs ahead
+  if (!Number.isInteger(r.since) || r.since <= 0 || r.since > t + 60000) return { error: 'a row\'s "since" is a time in milliseconds, not in the future' };
+  if (r.slots != null && !(whole(r.slots, LIMITS.slots) && r.slots >= 1)) return { error: `a row's "slots" is 1 to ${LIMITS.slots}` };
+  if (r.prs != null && !(Array.isArray(r.prs) && r.prs.length <= LIMITS.prs && r.prs.every(n => whole(n) && n > 0))) return { error: `a row's "prs" is at most ${LIMITS.prs} pull request numbers` };
+  return { row: { what: r.what.trim(), who: (r.who || "").trim(), since: r.since, slots: r.slots || 1, ...(r.prs && r.prs.length ? { prs: [...new Set(r.prs)] } : {}) } };
+}
+function rows(list, t) {
+  if (list == null) return { rows: [] };
+  if (!Array.isArray(list)) return { error: '"running" and "waiting" are lists' };
+  const out = [];
+  for (const r of list) { const c = row(r, t); if (c.error) return c; out.push(c.row); }
+  return { rows: out };
+}
+
+// A report, checked: { state } with only the fields the Board knows, or { error }
+export function checkPayload(x, t = now()) {
+  if (!isObj(x)) return { error: "a report is an object" };
+  if (!Array.isArray(x.lanes)) return { error: '"lanes" is a list' };
+  if (x.lanes.length > LIMITS.lanes) return { error: `at most ${LIMITS.lanes} lanes` };
+  const lanes = [];
+  for (const l of x.lanes) {
+    if (!isObj(l)) return { error: "a lane is an object" };
+    if (!text(l.name) || !l.name.trim()) return { error: `a lane's "name" is a text of 1 to ${LIMITS.text} characters` };
+    if (l.kind != null && !KINDS.includes(l.kind)) return { error: `a lane's "kind" is one of ${KINDS.join(", ")}` };
+    for (const k of ["slots", "free"]) if (l[k] != null && !whole(l[k], LIMITS.slots)) return { error: `a lane's "${k}" is a whole number, ${LIMITS.slots} at most` };
+    if (l.waiting_total != null && !whole(l.waiting_total)) return { error: `a lane's "waiting_total" is a whole number, ${LIMITS.count} at most` };
+    const run = rows(l.running, t), wait = rows(l.waiting, t);
+    if (run.error || wait.error) return { error: run.error || wait.error };
+    if (run.rows.length + wait.rows.length > LIMITS.rows) return { error: `at most ${LIMITS.rows} rows a lane` };
+    if (l.waiting_total != null && l.waiting_total < wait.rows.length) return { error: 'a lane\'s "waiting_total" is not less than its waiting rows' };
+    lanes.push({ name: l.name.trim(), kind: l.kind || "other", ...(l.slots != null ? { slots: l.slots } : {}), ...(l.free != null ? { free: l.free } : {}),
+      running: run.rows, waiting: wait.rows, ...(l.waiting_total != null ? { waiting_total: l.waiting_total } : {}) });
+  }
+  const state = { lanes };
+  if (x.gauges != null) {
+    if (!isObj(x.gauges)) return { error: '"gauges" is an object' };
+    const g = {};
+    if (x.gauges.disk_free_gb != null) { if (typeof x.gauges.disk_free_gb !== "number" || !(x.gauges.disk_free_gb >= 0) || !(x.gauges.disk_free_gb <= 1e7)) return { error: '"disk_free_gb" is a number' }; g.disk_free_gb = Math.round(x.gauges.disk_free_gb); }
+    for (const k of ["folders", "folders_changed"]) if (x.gauges[k] != null) { if (!whole(x.gauges[k])) return { error: `"${k}" is a whole number` }; g[k] = x.gauges[k]; }
+    state.gauges = g;
+  }
+  if (x.gates != null) {
+    if (!Array.isArray(x.gates) || x.gates.length > LIMITS.gates) return { error: `"gates" is a list of at most ${LIMITS.gates}` };
+    state.gates = [];
+    for (const g of x.gates) {
+      if (!isObj(g) || !Number.isInteger(g.at) || g.at <= 0 || g.at > t + 60000 || typeof g.ok !== "boolean" || (g.prs != null && !whole(g.prs))) return { error: 'a gate is { "at": a time, "ok": true or false, "prs": a count }' };
+      state.gates.push({ at: g.at, ok: g.ok, prs: g.prs || 0 });
+    }
+    state.gates.sort((a, b) => a.at - b.at);
+  }
+  if (x.flaky != null) {
+    if (!Array.isArray(x.flaky) || x.flaky.length > LIMITS.flaky) return { error: `"flaky" is a list of at most ${LIMITS.flaky}` };
+    state.flaky = [];
+    for (const f of x.flaky) {
+      if (!isObj(f) || !text(f.check) || !f.check.trim() || !whole(f.n)) return { error: 'a flaky check is { "check": its name, "n": a count }' };
+      state.flaky.push({ check: f.check.trim(), n: f.n });
+    }
+    state.flaky.sort((a, b) => b.n - a.n);
+  }
+  return { state };
+}
+
+export async function tokenHash(token) {
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)))].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+// A new machine and its token: zbm_ and 32 random bytes. Only its hash is kept
+export async function newMachine(env, personId, name) {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const token = "zbm_" + btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const r = await env.DB.prepare("INSERT INTO machines (person_id, name, token_hash, created_at) VALUES (?, ?, ?, ?) RETURNING id").bind(personId, name, await tokenHash(token), now()).first();
+  return { id: r.id, token };
+}
+
+const maintainer = async (req, env) => { const p = await currentPerson(req, env); return p && p.roles.has("maint") ? p : null; };
+
+// The page's "Add a machine": its token, shown this once
+export async function addMachine(req, env) {
+  const p = await maintainer(req, env);
+  if (!p) return notFound();
+  const name = String((await req.formData()).get("name") || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!name) return done("/board/control-room", "machine-name");
+  const have = (await env.DB.prepare("SELECT COUNT(*) AS n FROM machines WHERE person_id = ?").bind(p.id).first()).n;
+  if (have >= LIMITS.machines) return done("/board/control-room", "machine-max");
+  const { token } = await newMachine(env, p.id, name);
+  const r = page({ title: tr("A token for {name}", { name }), person: p, crumb: tr("Control Room"), body: html`<h1>${tr("A token for {name}", { name })}</h1>
+<p class="sub">${tr("Copy it now. The Board keeps only its hash and cannot show it again.")}</p>
+<p class="prline"><code>${token}</code><button type="button" class="btn quiet" data-copy="${token}">${tr("Copy")}</button></p>
+<p class="sub">${tr("Save it in the token file that the machine's {config} names. Then {command} shows what the machine will send, and sends nothing.", { config: html`<code>board-report.json</code>`, command: html`<code>python3 tools/board-report.py --print</code>` })}</p>
+<p><a class="btn pri" href="/board/control-room">${tr("Back to the Control Room")}</a></p>` });
+  r.headers.set("cache-control", "no-store");
+  return r;
+}
+
+// Any maintainer removes a machine (one that went silent for good lights an
+// alarm for all of them); its token stops at once
+export async function removeMachine(req, env, id) {
+  const p = await maintainer(req, env);
+  if (!p) return notFound();
+  const r = await env.DB.prepare("DELETE FROM machines WHERE id = ? RETURNING id").bind(id).first();
+  return r ? done("/board/control-room", "machine-removed") : notFound();
+}
+
+// POST /board/machine: a machine's report, with its token as the proof
+export async function machineReport(req, env) {
+  const got = (req.headers.get("Authorization") || "").match(/^Bearer (zbm_[\w-]{20,100})$/);
+  if (!got) return json({ error: "no" }, 401);
+  const m = await env.DB.prepare(`SELECT m.id, i.provider_id AS github_id, i.login, rc.checked_at FROM machines m
+      JOIN identities i ON i.person_id = m.person_id AND i.provider = 'github' JOIN role_cache rc ON rc.github_id = i.provider_id
+    WHERE m.token_hash = ? AND ${OWNER_IS_MAINT}`).bind(await tokenHash(got[1])).first();
+  if (!m) return json({ error: "no" }, 401);
+  // A maintainer's role is asked again once a day, as on their own visits:
+  // a machine goes on reporting when its owner does not come by, and access
+  // that was taken away must end for it too
+  if ((!m.checked_at || m.checked_at < now() - 86400000) && await refreshRole(env, m.github_id, m.login) !== "maint") return json({ error: "no" }, 401);
+  if (await over(env.DB, `machine:${m.id}`, 6, 60000)) return json({ error: "Too many reports. One a minute is enough." }, 429);
+  if (Number(req.headers.get("content-length")) > LIMITS.bytes) return json({ error: `A report is at most ${LIMITS.bytes} bytes.` }, 413);
+  const body = await req.text();
+  if (new TextEncoder().encode(body).length > LIMITS.bytes) return json({ error: `A report is at most ${LIMITS.bytes} bytes.` }, 413);
+  let x;
+  try { x = JSON.parse(body); } catch { return json({ error: "not JSON" }, 400); }
+  const c = checkPayload(x, now());
+  if (c.error) return json({ error: c.error }, 400);
+  await env.DB.prepare("UPDATE machines SET state = ?, seen_at = ? WHERE id = ?").bind(JSON.stringify(c.state), now(), m.id).run();
+  return json({ ok: true });
+}
+
+// Every maintainer's machine with its last report, oldest machine first
+export async function machinesNow(env, t = now()) {
+  const list = (await env.DB.prepare(`SELECT m.id, m.person_id, m.name, m.state, m.seen_at, p.name AS owner FROM machines m JOIN people p ON p.id = m.person_id
+    WHERE ${OWNER_IS_MAINT} ORDER BY m.id`).all()).results;
+  return list.map(m => {
+    let state = null;
+    try { state = m.state ? JSON.parse(m.state) : null; } catch {}
+    return { id: m.id, person_id: m.person_id, name: m.name, owner: m.owner, seen_at: m.seen_at || null, silent: !m.seen_at || t - m.seen_at > SILENT_MS, state };
+  });
+}

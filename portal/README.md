@@ -275,6 +275,75 @@ IMPORT_TOKEN=... node tools/import.mjs drafts.json --to https://zyperos.com
 origin_provider, origin_id, origin_name, origin_url}`. When an author signs in
 with that Discord or GitHub account, their requests become theirs.
 
+## The Control Room
+
+`/board/control-room`, for maintainers: the whole line from a player's report
+to a release, as eleven stations (Reports, Triage, Backlog, Work, Pull
+requests, Build slots, Merge train, main, Test builds, Testers, Release). Each
+has a number against a limit, a lamp, and a mode: Auto (it runs alone), Assist
+(a tool does it and a person says yes) or Manual (a person does it). Under the
+line are twelve alarms, the machines and a log. The page only reads; each
+action on it is a link to the page that does it today. It reads again each
+minute. The rules (limits, lamps, alarms, an item's stage) are
+`src/control-room.js`; the words and the page are `src/pages/control-room.js`.
+
+Three sources, each with its age on the page:
+
+- **The Board's own rows**, read as the page is drawn.
+- **GitHub**, in one read kept for a minute (`githubState` in `src/github.js`,
+  `settings.control_room_github`): the open pull requests with their checks,
+  the merges of the last 7 days, the releases, the checks that run now. It
+  uses `GITHUB_TOKEN`. When GitHub does not answer, the last read stands and
+  the page says how old it is; with no read at all, GitHub's stations show no
+  number and the rest still shows.
+- **A maintainer's machine**, for what only it knows: its build slots and
+  their queue, its merge trains, a handheld in use, free disk, work folders,
+  the last gates. `tools/board-report.py` (Python, standard library only)
+  reads them and sends them once a minute. A machine silent for 5 minutes is
+  shown as silent and its numbers leave the stations.
+
+A machine, once:
+
+1. On the page, under Machines: Add a machine. Its token shows once (the
+   Board keeps its SHA-256). Save it in a file only you can read.
+2. Write `~/.config/zyperos/board-report.json` with the token file and this
+   machine's folders (the script's first lines say what goes in it).
+3. `python3 tools/board-report.py --print` shows the report and sends nothing;
+   with no option it sends once; `--install` runs it each minute (a launchd
+   agent with a copy of the script), `--uninstall` removes that.
+
+A report is `POST /board/machine` with `Authorization: Bearer <token>`: lanes
+of jobs that run and wait, and a few gauges. Any setup fits it:
+
+```json
+{ "lanes": [ { "name": "Build slots", "kind": "build", "slots": 3, "free": 0,
+               "running": [ { "what": "make preflight", "who": "my-fix", "since": 1797960000000, "slots": 3 } ],
+               "waiting": [ { "what": "merge train e", "who": "gate", "since": 1797950000000, "slots": 3 } ] },
+             { "name": "Merge trains", "kind": "train", "running": [],
+               "waiting": [ { "what": "Train e", "who": "gate", "since": 1797950000000, "prs": [1009, 1005] } ] } ],
+  "gauges": { "disk_free_gb": 212, "folders": 148, "folders_changed": 12 },
+  "gates": [ { "at": 1797900000000, "ok": false, "prs": 7 } ],
+  "flaky": [ { "check": "check-pkkeys", "n": 5 } ] }
+```
+
+`kind` is `build`, `train`, `device` or `other`: the Build slots and Merge
+train stations add up the `build` and `train` lanes of every machine that
+reports; a `device` lane shows in its machine's block. Limits: 8 lanes, 100
+rows a lane (`waiting_total` says how many wait when the list is cut), 30 pull
+requests a row, 200 characters a text, 20 gates, 5 checks, 64 KB, 6 reports a
+minute. A report past a limit is refused whole, with the reason, and the kept
+one stays. Its texts are data: shown escaped. A person has 5 machines at most.
+Only a maintainer's machine is heard: its owner's role is asked of GitHub
+again once a day, as on their own visits, and a blocked or deleted owner's
+machine stops at once. Any maintainer may remove a machine.
+
+Of a job's command the script sends only the safe words: the program, a
+script's name, make's targets and listed settings, the pull requests after
+`--merge`. A command line can carry a secret, so every other word stays on
+the machine.
+
+The same line is the MCP's `control_room` tool, for a maintainer's coding tool.
+
 ## Connecting a coding tool (MCP)
 
 The Board is an MCP server at `https://zyperos.com/board/mcp`. A tool signs

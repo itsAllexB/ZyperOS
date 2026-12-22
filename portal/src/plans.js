@@ -17,7 +17,7 @@ const parts = v => v.split(/[.-]/).slice(0, 3).map(Number);
 export const cmpVersion = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
 
 // The newest final release, from the versions the release webhook keeps
-async function newestFinal(env) {
+export async function newestFinal(env) {
   return (await versions(env)).filter(v => !v.includes("-")).sort(cmpVersion).at(-1) || null;
 }
 

@@ -1,0 +1,771 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""This machine's queues, sent to the ZyperOS Board's Control Room.
+
+The Control Room (zyperos.com/board/control-room, for maintainers) shows the
+whole line from a player's report to a release. The Board knows its own items
+and asks GitHub for the pull requests. What runs on a maintainer's machine
+(build slots, merge trains, a handheld in use) only that machine knows, so
+this script reads it and sends it, once a minute.
+
+    python3 tools/board-report.py --print       show the report, send nothing
+    python3 tools/board-report.py               send it once
+    python3 tools/board-report.py --install     run it each minute (launchd)
+    python3 tools/board-report.py --uninstall   stop that
+    python3 tools/board-report.py --self-test   check the script itself
+
+Standard library only. It reads; it changes nothing on the machine but its
+own small cache, and with --install its own launchd agent.
+
+Setup, once:
+  1. On the Control Room page: Add a machine. Copy its token into a file only
+     you can read (chmod 600), for example ~/.config/zyperos/board-machine.token.
+  2. Write ~/.config/zyperos/board-report.json (--config names another):
+
+    {
+      "board": "https://zyperos.com",
+      "token_file": "~/.config/zyperos/board-machine.token",
+      "unnamed": ["~/src/ZyperOS"],
+      "slots": {
+        "name": "Build slots",
+        "locks": ["~/locks/heavy.lock", "~/locks/heavy.lock.2"],
+        "queue": "~/locks/heavy.lock.queue",
+        "wrapper": "heavy-lock\\\\.sh"
+      },
+      "trains": {
+        "name": "Merge trains",
+        "match": "merge-train\\\\.py|train-[\\\\w-]+\\\\.sh",
+        "scripts": ["~/trains"]
+      },
+      "locks": [{"name": "GKD Pixel 2", "path": "~/locks/px2-device.lock"}],
+      "gauges": {"disk": "/", "repo": "~/src/ZyperOS"},
+      "gates": {"records": "~/Library/Caches/ZyperOS/merge-train",
+                "failures": "~/Library/Caches/ZyperOS/merge-train/failures.tsv",
+                "days": 7}
+    }
+
+Every part is optional: a part left out, or whose folder is not there, is not
+reported. What each part reads:
+
+  slots    A slot is a folder that exists while a job holds it, with the files
+           "pid" and "what" (the command). A job that waits has a ticket in
+           the queue folder, named <time>.<pid>, with a file "n" (the slots it
+           wants). Only a live pid counts: a slot or a ticket left by a job
+           that ended is not reported.
+  trains   The jobs above whose command matches "match" are merge trains.
+           Their pull requests are the numbers right after --merge in the
+           command, else the train's own list (train-<name>.prs in a
+           "scripts" folder), else the numbers in the train's name
+           (train-1009-1005.sh).
+  locks    A folder that exists while something is in use (a handheld).
+  gauges   Free disk space, and the repository's work folders (git worktree
+           list) with how many hold changes not committed.
+  gates    The merge train's records (<name>.json with "verdict" and
+           "heads") and its failure register (check, time, train, ...).
+
+A job's name is the work folder it runs in (a folder listed in "unnamed", the
+main checkout, gives none). Of its command only the safe words are sent: the
+program, a script's name, make's targets and the settings named in
+"make_vars" under "slots" (VERSION, DEVICE and PREFLIGHT_BASE when it is not
+there), the pull request numbers after --merge, a known program's verb. A
+command line can carry a secret, so every other word (options and their
+values, addresses, a script's other arguments) stays on the machine. Nothing
+else about the machine is sent.
+"""
+import argparse
+import json
+import os
+import plistlib
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+CONFIG = "~/.config/zyperos/board-report.json"
+CACHE = "~/Library/Caches/ZyperOS/board-report.json"
+LABEL = "com.zyperos.board-report"
+HOME_COPY = "~/Library/Application Support/ZyperOS/board-report.py"
+# The Board's limits for a report (portal/src/machines.js)
+MAX_ROWS, MAX_PRS, MAX_TEXT, MAX_GATES, MAX_FLAKY = 100, 30, 200, 20, 5
+# Work folders are counted for changes this often: it reads every folder
+FOLDERS_EVERY = 1800
+PASSED = ("pass", "passed", "ok", "green", "true")
+
+path = lambda p: os.path.abspath(os.path.expanduser(p))
+
+
+def sh(args, timeout=20):
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def alive(pid):
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except PermissionError:
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def read(p):
+    try:
+        with open(p, encoding="utf-8", errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def commands(pids):
+    """Each live pid's whole command line"""
+    out = {}
+    if pids:
+        for line in sh(["ps", "-ww", "-o", "pid=,command=", "-p", ",".join(pids)]).splitlines():
+            m = re.match(r"\s*(\d+)\s+(.*)$", line)
+            if m:
+                out[m.group(1)] = m.group(2)
+    return out
+
+
+def folders(pids):
+    """Each pid's working folder"""
+    out = {}
+    if not pids:
+        return out
+    if sys.platform.startswith("linux"):
+        for p in pids:
+            try:
+                out[p] = os.readlink("/proc/%s/cwd" % p)
+            except OSError:
+                pass
+        return out
+    pid = None
+    for line in sh(["lsof", "-a", "-d", "cwd", "-Fpn", "-p", ",".join(pids)]).splitlines():
+        if line.startswith("p"):
+            pid = line[1:]
+        elif line.startswith("n") and pid:
+            out[pid] = line[1:]
+    return out
+
+
+def job_name(cwd, unnamed):
+    """The work folder a job runs in: the checkout that holds its folder"""
+    if not cwd:
+        return ""
+    d = cwd.rstrip("/")
+    while d and d != "/":
+        if os.path.exists(os.path.join(d, ".git")):
+            break
+        d = os.path.dirname(d)
+    else:
+        d = cwd.rstrip("/")
+    if d in unnamed or d == "/":
+        return ""
+    return os.path.basename(d)[:MAX_TEXT]
+
+
+# Words a shell runs before the job itself, and programs that only run another
+SETUP = {"echo", "date", "cd", "set", "export", "[", "test", "true", ":", "git", "sleep", "wait", "trap", "umask", "mkdir"}
+RUNNERS = {"sh", "bash", "zsh", "dash", "python", "python3", "node", "exec", "env", "nice", "nohup", "taskpolicy", "time", "caffeinate", "command", "arch"}
+SHELLS = {"sh", "bash", "zsh", "dash"}
+# A runner's own options: those that take a value (the value is not the job)
+# and those that take none. An option in neither list is not guessed at: the
+# word after it may be its value, so the job then has no name
+VALUED = {"nice": ("-n",), "env": ("-u",), "python": ("-W", "-X"), "taskpolicy": ("-c", "-d", "-g", "-t", "-l", "-s"), "arch": ("-arch",),
+          "caffeinate": ("-t", "-w"), "exec": ("-a",)}
+PLAIN_FLAGS = {"python": re.compile(r"-[uBIEsSOqbdv]+$"), "taskpolicy": re.compile(r"-b$"), "nice": re.compile(r"-\d+$"), "env": re.compile(r"-i$"),
+               "caffeinate": re.compile(r"-[dimsu]+$"), "time": re.compile(r"-[lp]+$"), "command": re.compile(r"-p$"), "exec": re.compile(r"-[cl]+$"),
+               "arch": re.compile(r"-(arm64|arm64e|x86_64)$"),
+               "sh": re.compile(r"-[euxlis]+$"), "bash": re.compile(r"-[euxlis]+$"), "zsh": re.compile(r"-[euxlis]+$"), "dash": re.compile(r"-[euxlis]+$")}
+MODULE = re.compile(r"[A-Za-z_][\w.]{0,39}$")
+# Programs whose first word after them says what they do
+WITH_VERB = {"docker", "git", "npm", "npx", "cargo", "go", "gh", "wrangler", "swift", "xcodebuild", "gradle", "gradlew"}
+# make's settings whose values may be said (the config's "make_vars" names others)
+MAKE_VARS = ("VERSION", "DEVICE", "PREFLIGHT_BASE")
+MAKE_FLAGS = {"-k", "-s", "-B", "-i", "-n", "-j", "-l", "--no-print-directory", "--keep-going", "--silent"}
+SCRIPT = re.compile(r"[\w.+-]+\.(sh|py|mjs|js|ts|rb|pl)$")
+PLAIN = re.compile(r"[A-Za-z0-9][\w.+-]{0,39}$")
+BREAKS = {";", "&&", "||", "|", "&", "(", ")", "{", "}", ";;"}
+WRAPPER_FLAGS = re.compile(r"--say$|--all$|--slots=\d+$")
+WRAPPER_VALUED = ("--slots", "--give-up")
+
+
+def keylike(v):
+    """A value that may be a key: a long run of letters and digits together"""
+    return any(len(run) >= 16 and re.search(r"\d", run) and re.search(r"[A-Za-z]", run) for run in re.findall(r"[A-Za-z0-9_]+", v))
+
+
+def argv_of(pid):
+    """A process's arguments as the system holds them, each whole, or None.
+    A command line printed as one text has lost where each argument ends (a
+    value with a space in it reads as two words), so the words are taken
+    from here where the system gives them."""
+    try:
+        if sys.platform.startswith("linux"):
+            with open("/proc/%s/cmdline" % int(pid), "rb") as h:
+                raw = h.read()
+            return [a.decode("utf-8", "replace") for a in raw.split(b"\0")[:-1]] or None
+        if sys.platform == "darwin":
+            import ctypes
+            import ctypes.util
+            libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
+            mib = (ctypes.c_int * 3)(1, 49, int(pid))  # CTL_KERN, KERN_PROCARGS2
+            size = ctypes.c_size_t(0)
+            if libc.sysctl(mib, 3, None, ctypes.byref(size), None, ctypes.c_size_t(0)) != 0:
+                return None
+            buf = ctypes.create_string_buffer(size.value)
+            if libc.sysctl(mib, 3, buf, ctypes.byref(size), None, ctypes.c_size_t(0)) != 0:
+                return None
+            raw = buf.raw[:size.value]
+            argc = int.from_bytes(raw[:4], sys.byteorder)
+            # the program's path, zeros up to the first argument, then argc arguments
+            rest = raw[4:]
+            rest = rest[rest.index(b"\0"):].lstrip(b"\0")
+            args = rest.split(b"\0")[:argc]
+            return [a.decode("utf-8", "replace") for a in args] if len(args) == argc and argc > 0 else None
+    except (OSError, ValueError, AttributeError):
+        pass
+    return None
+
+
+def statements(text):
+    """A shell line as its commands, each a list of words"""
+    try:
+        lex = shlex.shlex(text, posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        toks = list(lex)
+    except ValueError:
+        toks = text.split()
+    out, cur = [], []
+    for t in toks:
+        if t in BREAKS or set(t) <= set(";&|(){}"):
+            if cur:
+                out.append(cur)
+            cur = []
+        else:
+            cur.append(t)
+    if cur:
+        out.append(cur)
+    return out
+
+
+def words(st, make_vars=MAKE_VARS, depth=0):
+    """What may be said of one command: its program, and only the words
+    that are safe by their kind. A command line can carry a secret (a token
+    in a variable, an option, a header or an address) and this text leaves
+    the machine, so nothing is kept for looking harmless. Kept: make's
+    targets, and its settings whose names are listed; a script's name; the
+    pull request numbers after --merge; a known program's verb. Every other
+    word is left out, and make's words end at the first one that is not of
+    these kinds."""
+    i, ran = 0, False
+    while i < len(st):
+        t = st[i]
+        b = os.path.basename(t)
+        if re.match(r"[A-Za-z_]\w*=", t):
+            i += 1
+        elif b in RUNNERS or re.match(r"python[\d.]+$", b):
+            ran = True
+            kind = "python" if b.startswith("python") else b
+            takes = VALUED.get(kind, ())
+            i += 1
+            while i < len(st) and st[i].startswith("-"):
+                o = st[i]
+                # A shell given its script as text (-c, -lc, -ec): the job is in that text
+                if kind in SHELLS and re.match(r"-[A-Za-z]*c[A-Za-z]*$", o):
+                    return name_of(statements(st[i + 1]), make_vars, depth + 1) if i + 1 < len(st) and depth < 3 else ""
+                # python -m: the module is the job, and what follows is the module's own
+                if kind == "python" and o == "-m":
+                    mod = st[i + 1] if i + 1 < len(st) else ""
+                    return "python -m " + mod if MODULE.match(mod) and not keylike(mod) else ""
+                if o in takes:
+                    i += 2
+                elif kind in PLAIN_FLAGS and PLAIN_FLAGS[kind].match(o):
+                    i += 1
+                else:
+                    # Code given in an option (python -c, node -e), or an option not known here
+                    return ""
+        else:
+            break
+    if i >= len(st):
+        return ""
+    # A program is one plain word: text with a space or a shell's marks in it is no program's name
+    if re.search(r"[\s;&|<>()$`'\"\\*?]", st[i]):
+        return ""
+    prog, rest = os.path.basename(st[i]), st[i + 1:]
+    if not PLAIN.match(prog) or keylike(prog):
+        return ""
+    keep = [prog]
+    if prog in ("make", "gmake"):
+        j = 0
+        while j < len(rest):
+            t = rest[j]
+            m = re.match(r"([A-Za-z_]\w*)=([\w.+/-]{1,40})$", t)
+            if t == "-C" and j + 1 < len(rest) and PLAIN.match(os.path.basename(rest[j + 1].rstrip("/"))):
+                keep += ["-C", os.path.basename(rest[j + 1].rstrip("/"))]
+                j += 1
+            elif t in MAKE_FLAGS or re.match(r"-[jl]\d+$", t):
+                # -j 8: its number is not a target
+                if t in ("-j", "-l") and j + 1 < len(rest) and rest[j + 1].isdigit():
+                    j += 1
+            elif m and m.group(1) in make_vars and not keylike(m.group(2)):
+                keep.append(t)
+            elif PLAIN.match(t) and not keylike(t):
+                keep.append(t)
+            else:
+                break
+            j += 1
+    elif ran or SCRIPT.match(prog):
+        if "--merge" in rest:
+            for t in rest[rest.index("--merge") + 1:][:MAX_PRS]:
+                if not re.match(r"\d{1,6}$", t):
+                    break
+                keep.append(t)
+    elif prog in WITH_VERB and rest and re.match(r"[a-z][a-z-]{1,19}$", rest[0]):
+        keep.append(rest[0])
+    return " ".join(keep)
+
+
+def name_of(commands, make_vars=MAKE_VARS, depth=0):
+    """A job's short name from its commands: the first that is not a setup step"""
+    named = [w for w in (words(st, make_vars, depth) for st in commands) if w]
+    job = [w for w in named if w.split()[0] not in SETUP]
+    return ((job or named or ["job"])[0])[:90]
+
+
+def short_args(args, wrapper=None, make_vars=MAKE_VARS):
+    """A job's short name from its process's own arguments, past the wrapper
+    and its options"""
+    if wrapper:
+        at = next((i for i, a in enumerate(args) if re.search(wrapper, os.path.basename(a))), None)
+        if at is None:
+            return None
+        args = args[at + 1:]
+        while args and (WRAPPER_FLAGS.match(args[0]) or args[0] in WRAPPER_VALUED):
+            args = args[2:] if args[0] in WRAPPER_VALUED else args[1:]
+    return name_of([args], make_vars)
+
+
+def short_command(cmd, wrapper=None, make_vars=MAKE_VARS):
+    """The same from a command kept as one text (a slot's "what" file), for
+    a process whose arguments the system does not give"""
+    c = cmd.strip()
+    if wrapper:
+        c = re.sub(r"^(\S+\s+)?\S*(?:%s)\s+((--say|--all|--slots[= ]\d+|--give-up \d+)\s+)*" % wrapper, "", c)
+    m = re.match(r"(\S+)\s+-c\s+(.*)$", c, re.S)
+    if m and os.path.basename(m.group(1)) in SHELLS:
+        c = m.group(2).strip()
+        if len(c) > 1 and c[0] == c[-1] and c[0] in "'\"":
+            c = c[1:-1]
+    return name_of(statements(c), make_vars)
+
+
+def plain_name(v):
+    """A name from a file on this machine, as a few plain words"""
+    return re.sub(r"[^\w .+-]", "", v)[:60].strip()
+
+
+def train_of(cmd, conf):
+    """A merge train's name and pull requests from a job's command, or None.
+    Its pull requests are only what is certain: the numbers right after
+    --merge, else the train's .prs file, else the numbers in the train's own
+    name (train-1009-1005.sh). A script's other numbers are not guessed at."""
+    if not conf or not conf.get("match") or not re.search(conf["match"], cmd):
+        return None
+    m = re.search(r"train-([\w-]+?)(?:-run)?\.(?:sh|prs)\b", cmd)
+    name = m.group(1) if m else ""
+    after = re.search(r"--merge((?:\s+\d+)+)(?!\S)", cmd)
+    prs = [int(x) for x in after.group(1).split()] if after else []
+    if not prs and name:
+        for d in conf.get("scripts", []):
+            listed = read(os.path.join(path(d), "train-%s.prs" % name))
+            if listed:
+                prs = [int(x) for x in re.findall(r"\d+", listed)]
+                break
+    if not prs and name:
+        prs = [int(x) for x in name.split("-") if re.match(r"\d{2,6}$", x)]
+    seen = []
+    for n in prs:
+        if n not in seen:
+            seen.append(n)
+    return {"name": name, "prs": seen[:MAX_PRS]}
+
+
+def collect_slots(conf, trains_conf, unnamed, now):
+    """The build slots' lane and, from the same jobs, the trains' lane"""
+    wrapper, make_vars = conf.get("wrapper"), tuple(conf.get("make_vars", MAKE_VARS))
+    held = {}
+    locks = [path(p) for p in conf.get("locks", [])]
+    for d in locks:
+        pid = read(os.path.join(d, "pid"))
+        if not pid.isdigit() or not alive(pid):
+            continue
+        j = held.setdefault(pid, {"what": read(os.path.join(d, "what")), "slots": 0, "since": now})
+        j["slots"] += 1
+        try:
+            j["since"] = min(j["since"], os.path.getmtime(os.path.join(d, "pid")))
+        except OSError:
+            pass
+    tickets = []
+    q = path(conf["queue"]) if conf.get("queue") else ""
+    if q and os.path.isdir(q):
+        for t in os.listdir(q):
+            m = re.match(r"(\d+)\.(\d+)$", t)
+            if not m or not alive(m.group(2)) or m.group(2) in held:
+                continue
+            n = read(os.path.join(q, t, "n"))
+            try:
+                since = os.path.getmtime(os.path.join(q, t))
+            except OSError:
+                since = now
+            tickets.append({"pid": m.group(2), "order": (int(m.group(1)), int(m.group(2))), "slots": int(n) if n.isdigit() and int(n) > 0 else 1, "since": since})
+    tickets.sort(key=lambda t: t["order"])
+    pids = list(held) + [t["pid"] for t in tickets]
+    args = {p: argv_of(p) for p in pids}
+    cmds = commands([p for p in pids if not args[p]])
+    cmds.update({p: " ".join(a) for p, a in args.items() if a})
+    if wrapper:
+        # A slot or a ticket is its wrapper's own process. A pid that is some
+        # other program now (the number was given again after the job ended)
+        # is not that job, and its command is nobody's to report
+        mine = {p for p in pids if re.search(wrapper, cmds.get(p, ""))}
+        held = {p: j for p, j in held.items() if p in mine}
+        tickets = [t for t in tickets if t["pid"] in mine]
+        pids = [p for p in pids if p in mine]
+    cwds = folders(pids)
+    running, waiting, rails_run, rails_wait = [], [], [], []
+
+    def row(pid, what, slots, since, into, rails):
+        full = cmds.get(pid, what)
+        who = job_name(cwds.get(pid, ""), unnamed)
+        tr = train_of(full, trains_conf) or train_of(what, trains_conf)
+        name = short_args(args[pid], wrapper, make_vars) if args.get(pid) else None
+        r = {"what": name or short_command(what, wrapper, make_vars), "who": who, "since": int(since * 1000), "slots": min(64, slots)}
+        if tr:
+            r["what"] = ("merge train " + tr["name"]).strip()
+            rails.append({"what": ("Train " + tr["name"]).strip(), "who": who, "since": r["since"], "prs": tr["prs"]})
+        into.append(r)
+
+    for pid, j in held.items():
+        row(pid, j["what"] or cmds.get(pid, ""), j["slots"], j["since"], running, rails_run)
+    for t in tickets:
+        row(t["pid"], cmds.get(t["pid"], ""), t["slots"], t["since"], waiting, rails_wait)
+    busy = sum(r["slots"] for r in running)
+    lane = {"name": conf.get("name", "Build slots"), "kind": "build", "slots": len(locks), "free": max(0, len(locks) - busy), "running": running, "waiting": waiting}
+    lanes = [cut(lane)]
+    if trains_conf:
+        lanes.append(cut({"name": trains_conf.get("name", "Merge trains"), "kind": "train", "running": rails_run, "waiting": rails_wait}))
+    return lanes
+
+
+def cut(lane):
+    """A lane inside the Board's limit: the oldest waiting rows, with the count of all"""
+    room = max(0, MAX_ROWS - len(lane["running"]))
+    lane["running"] = lane["running"][:MAX_ROWS]
+    if len(lane["waiting"]) > room:
+        lane["waiting_total"] = len(lane["waiting"])
+        lane["waiting"] = lane["waiting"][:room]
+    return lane
+
+
+def collect_locks(conf, now):
+    lanes = []
+    for l in conf:
+        d = path(l.get("path", ""))
+        if not os.path.isdir(os.path.dirname(d)):
+            continue
+        pid = read(os.path.join(d, "pid"))
+        used = os.path.isdir(d) and (not pid.isdigit() or alive(pid))
+        lane = {"name": str(l.get("name", os.path.basename(d)))[:MAX_TEXT], "kind": "device", "free": 0 if used else 1, "running": [], "waiting": []}
+        if used:
+            lane["running"].append({"what": short_command(read(os.path.join(d, "what")) or "in use"), "who": plain_name(read(os.path.join(d, "who"))), "since": int(os.path.getmtime(d) * 1000)})
+        lanes.append(lane)
+    return lanes
+
+
+def collect_gauges(conf, cache, now):
+    g = {}
+    if conf.get("disk"):
+        try:
+            g["disk_free_gb"] = round(shutil.disk_usage(path(conf["disk"])).free / 1e9)
+        except OSError:
+            pass
+    repo = path(conf["repo"]) if conf.get("repo") else ""
+    if repo and os.path.isdir(repo):
+        trees = [l[9:] for l in sh(["git", "-C", repo, "worktree", "list", "--porcelain"], 30).splitlines() if l.startswith("worktree ")]
+        trees = [t for t in trees if t != repo and os.path.isdir(t)]
+        g["folders"] = len(trees)
+        # Each folder's status is a read of its whole tree: not each minute
+        old = cache.get("folders") or {}
+        if now - old.get("at", 0) < FOLDERS_EVERY and old.get("n") == len(trees):
+            g["folders_changed"] = old["changed"]
+        else:
+            g["folders_changed"] = sum(1 for t in trees if sh(["git", "-C", t, "status", "--porcelain", "-uno"], 20).strip())
+            cache["folders"] = {"at": now, "n": len(trees), "changed": g["folders_changed"]}
+    return g
+
+
+def collect_gates(conf, now):
+    gates, flaky = [], []
+    d = path(conf["records"]) if conf.get("records") else ""
+    if d and os.path.isdir(d):
+        recs = sorted((os.path.join(d, f) for f in os.listdir(d) if f.endswith(".json")), key=os.path.getmtime)[-MAX_GATES:]
+        for f in recs:
+            try:
+                with open(f, encoding="utf-8") as h:
+                    r = json.load(h)
+            except (OSError, ValueError):
+                continue
+            if isinstance(r, dict) and "verdict" in r:
+                gates.append({"at": int(os.path.getmtime(f) * 1000), "ok": str(r["verdict"]).lower() in PASSED, "prs": len(r.get("heads") or {})})
+    reg = path(conf["failures"]) if conf.get("failures") else ""
+    if reg and os.path.isfile(reg):
+        since = time.strftime("%Y-%m-%d", time.gmtime(now - 86400 * int(conf.get("days", 7))))
+        count = {}
+        with open(reg, encoding="utf-8", errors="replace") as h:
+            for line in h:
+                p = line.rstrip("\n").split("\t")
+                if len(p) > 2 and p[1][:10] >= since and re.match(r"[\w.-]{1,80}$", p[0]):
+                    count[p[0]] = count.get(p[0], 0) + 1
+        flaky = [{"check": c, "n": n} for c, n in sorted(count.items(), key=lambda x: -x[1])[:MAX_FLAKY]]
+    return gates, flaky
+
+
+def report(conf, now=None):
+    now = now or time.time()
+    unnamed = {path(p) for p in conf.get("unnamed", [])}
+    cache_file = path(conf.get("cache", CACHE))
+    try:
+        with open(cache_file, encoding="utf-8") as h:
+            cache = json.load(h)
+    except (OSError, ValueError):
+        cache = {}
+    before = json.dumps(cache, sort_keys=True)
+    out = {"lanes": []}
+    if conf.get("slots"):
+        out["lanes"] += collect_slots(conf["slots"], conf.get("trains"), unnamed, now)
+    out["lanes"] += collect_locks(conf.get("locks", []), now)
+    if conf.get("gauges"):
+        out["gauges"] = collect_gauges(conf["gauges"], cache, now)
+    if conf.get("gates"):
+        out["gates"], out["flaky"] = collect_gates(conf["gates"], now)
+    if json.dumps(cache, sort_keys=True) != before:
+        try:
+            os.makedirs(os.path.dirname(cache_file), exist_ok=True)
+            with open(cache_file, "w", encoding="utf-8") as h:
+                json.dump(cache, h)
+        except OSError:
+            pass
+    return out
+
+
+def send(conf, body):
+    token = read(path(conf.get("token_file", "")))
+    if not token:
+        sys.exit("board-report: no token in %s (make one on the Control Room page: Add a machine)" % conf.get("token_file", "token_file"))
+    url = conf.get("board", "https://zyperos.com").rstrip("/") + "/board/machine"
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json", "User-Agent": "zyperos-board-report"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.load(r).get("ok") is True
+    except urllib.error.HTTPError as e:
+        try:
+            why = json.load(e).get("error", "")
+        except ValueError:
+            why = ""
+        sys.exit("board-report: the Board answered %d%s" % (e.code, ": " + why if why else ""))
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        sys.exit("board-report: not sent: %s" % e)
+
+
+def agent(config_file):
+    copy = path(HOME_COPY)
+    return os.path.expanduser("~/Library/LaunchAgents/%s.plist" % LABEL), copy, {
+        # The system's Python where there is one: a path that an upgrade does not move
+        "Label": LABEL, "ProgramArguments": ["/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable, "-I", copy, "--config", config_file],
+        "StartInterval": 60, "RunAtLoad": True, "ProcessType": "Background", "LowPriorityIO": True, "Nice": 10,
+        "StandardErrorPath": os.path.expanduser("~/Library/Logs/zyperos-board-report.log")}
+
+
+def install(config_file, show):
+    if sys.platform != "darwin":
+        sys.exit("board-report: --install is for macOS (launchd). Elsewhere, run it each minute with cron or a systemd timer.")
+    plist, copy, body = agent(config_file)
+    if show:
+        sys.stdout.write(plistlib.dumps(body).decode())
+        print("It would be written to %s, and this script copied to %s." % (plist, copy))
+        return
+    # A copy of its own, so a checkout that moves or changes branch does not stop it
+    os.makedirs(os.path.dirname(copy), exist_ok=True)
+    shutil.copyfile(os.path.abspath(__file__), copy)
+    os.makedirs(os.path.dirname(plist), exist_ok=True)
+    with open(plist, "wb") as h:
+        plistlib.dump(body, h)
+    dom = "gui/%d" % os.getuid()
+    subprocess.run(["launchctl", "bootout", dom + "/" + LABEL], capture_output=True)
+    r = subprocess.run(["launchctl", "bootstrap", dom, plist], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit("board-report: launchctl: %s" % r.stderr.strip())
+    print("Installed: it sends each minute. Its log: ~/Library/Logs/zyperos-board-report.log. Stop it with --uninstall.")
+
+
+def uninstall():
+    plist, copy, _ = agent("")
+    subprocess.run(["launchctl", "bootout", "gui/%d/%s" % (os.getuid(), LABEL)], capture_output=True)
+    for f in (plist, copy):
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+    print("Removed. The machine sends nothing now; the Control Room shows it as silent until you remove it there.")
+
+
+def self_test():
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait()
+    gone = str(dead.pid)
+    with tempfile.TemporaryDirectory() as d:
+        work = os.path.join(d, "work", "my-fix")
+        os.makedirs(os.path.join(work, ".git"))
+        os.makedirs(os.path.join(work, "sub"))
+        # A stand-in for the wrapper: a live process with a job's arguments, in a work folder
+        fake = os.path.join(d, "heavy-lock.sh")
+        open(fake, "w").write("#!/bin/sh\nsleep 60\n")
+        holder = subprocess.Popen(["/bin/sh", fake, "--all", "sh", "-c", "echo \"started $(date +%T)\"; make preflight PREFLIGHT_BASE=origin/main API_KEY=abc123"], cwd=os.path.join(work, "sub"))
+        me = str(holder.pid)
+        time.sleep(0.3)
+        locks = [os.path.join(d, "lock" + s) for s in ("", ".2", ".3", ".4")]
+        for l, pid in zip(locks, (me, me, me, gone)):
+            os.makedirs(l)
+            open(os.path.join(l, "pid"), "w").write(pid)
+            open(os.path.join(l, "what"), "w").write("sh -c echo \"started $(date +%T)\"; make preflight PREFLIGHT_BASE=origin/main")
+        q = os.path.join(d, "lock.queue")
+        for name, n in (("1797900000." + gone, "1"), ("2." + gone, "3"), ("junk", "1")):
+            os.makedirs(os.path.join(q, name))
+            open(os.path.join(q, name, "n"), "w").write(n)
+        os.makedirs(os.path.join(d, "trains"))
+        open(os.path.join(d, "trains", "train-g.prs"), "w").write("1101 1102\n")
+        os.makedirs(os.path.join(d, "dev.lock"))
+        rec = os.path.join(d, "records")
+        os.makedirs(rec)
+        json.dump({"verdict": "FAIL", "heads": {"1": "a", "2": "b"}}, open(os.path.join(rec, "a.json"), "w"))
+        json.dump({"verdict": "pass", "heads": {"3": "c"}}, open(os.path.join(rec, "b.json"), "w"))
+        os.utime(os.path.join(rec, "a.json"), (time.time() - 100, time.time() - 100))
+        today = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
+        open(os.path.join(rec, "failures.tsv"), "w").write("check-a\t%s\tt\tmacOS\tx\ncheck-a\t%s\tt\tLinux\tx\ncheck-b\t%s\tt\tLinux\tx\ncheck-old\t2020-01-01T00:00Z\tt\tLinux\tx\n" % (today, today, today))
+        conf = {"cache": os.path.join(d, "cache.json"), "unnamed": [os.path.join(d, "main")],
+                "slots": {"locks": locks, "queue": q, "wrapper": r"heavy-lock\.sh"}, "trains": {"match": r"merge-train\.py|train-[\w-]+\.sh", "scripts": [os.path.join(d, "trains")]},
+                "locks": [{"name": "Handheld", "path": os.path.join(d, "dev.lock")}, {"name": "Free one", "path": os.path.join(d, "none.lock")}],
+                "gauges": {"disk": d}, "gates": {"records": rec, "failures": os.path.join(rec, "failures.tsv")}}
+        out = report(conf)
+        other = dict(conf, slots=dict(conf["slots"], wrapper=r"no-such-wrapper"))
+        strangers = report(other)["lanes"][0]["running"]
+        holder.kill()
+        holder.wait()
+        build, rails, dev, free = out["lanes"]
+        ok = [
+            ("only the live pid's slots are reported, as one job", len(build["running"]) == 1 and build["running"][0]["slots"] == 3),
+            ("the lane counts every slot folder", build["slots"] == 4 and build["free"] == 1),
+            ("a job is named from its process's arguments, with only the safe words", build["running"][0]["what"] == "make preflight PREFLIGHT_BASE=origin/main"),
+            ("and after the checkout it runs in", build["running"][0]["who"] == "my-fix"),
+            ("a ticket of a job that ended is left out", build["waiting"] == []),
+            ("the trains lane is there, empty", rails["kind"] == "train" and rails["running"] == [] and rails["waiting"] == []),
+            ("a lock folder that exists is in use, one that does not is free", dev["free"] == 0 and len(dev["running"]) == 1 and free["free"] == 1 and free["running"] == []),
+            ("the gates are oldest first, with their verdicts", [g["ok"] for g in out["gates"]] == [False, True] and [g["prs"] for g in out["gates"]] == [2, 1]),
+            ("the failure register counts the last days only", out["flaky"] == [{"check": "check-a", "n": 2}, {"check": "check-b", "n": 1}]),
+            ("free disk is a number", isinstance(out["gauges"]["disk_free_gb"], int)),
+            ("a job is named after its checkout, from any folder in it", job_name(os.path.join(work, "sub"), set()) == "my-fix"),
+            ("a job in an unnamed folder has no name", job_name(os.path.join(d, "main"), {os.path.join(d, "main")}) == ""),
+            ("the wrapper and its options are cut", short_command("/bin/sh /x/y/heavy-lock.sh --all --say sh -c 'echo \"started 10:00\"; make check-board'", r"heavy-lock\.sh") == "make check-board"),
+            ("a train's pull requests come from its command", train_of("python3 tools/merge-train.py --merge 1009 1005", conf["trains"]) == {"name": "", "prs": [1009, 1005]}),
+            ("not from an option's number", train_of("python3 -u tools/merge-train.py --merge --small 8 $(cat \"$1/train-g.prs\") sh /x/release-112/y", conf["trains"]) == {"name": "g", "prs": [1101, 1102]}),
+            ("or from its own list", train_of("sh /x/train-g.sh", conf["trains"]) == {"name": "g", "prs": [1101, 1102]}),
+            ("or from its name", train_of("bash /x/train-1009-1005-run.sh", conf["trains"]) == {"name": "1009-1005", "prs": [1009, 1005]}),
+            ("and none when nothing says", train_of("sh /x/train-e.sh", conf["trains"]) == {"name": "e", "prs": []}),
+            ("a job that is no train is none", train_of("make preflight", conf["trains"]) is None),
+        ]
+        mine = argv_of(os.getpid())
+        ok.append(("this process's arguments are read whole from the system", mine is not None and mine[-1] == "--self-test" and os.path.basename(mine[-2]) == "board-report.py"))
+        ok.append(("a job is named from its arguments, past the wrapper", short_args(["/bin/sh", "/x/heavy-lock.sh", "--slots", "2", "--say", "sh", "-c", "echo \"started $(date +%T)\"; make preflight X='a b' check"], r"heavy-lock\.sh") == "make preflight"))
+        ok.append(("an argument with a space is one word, so it is no target", short_args(["make", "release", "NOTE=my secret", "check"]) == "make release"))
+        ok.append(("a process that is not the wrapper's has no name", short_args(["python3", "x.py"], r"heavy-lock\.sh") is None))
+        for said, args, want in (
+                ("a script given to a shell behind a runner is read as a script", ["nice", "sh", "-c", "curl https://h.example/secret-path"], "curl"),
+                ("with the shell's other options too", ["bash", "-lc", "cd /x && TOKEN=abc make check-board"], "make check-board"),
+                ("code given in an option has no name", ["python3", "-c", "import os; print('s3cret')"], "job"),
+                ("nor has node's", ["node", "-e", "fetch('https://h.example/?key=abc')"], "job"),
+                ("a module is the job, and its words are left out", ["python3", "-m", "tool", "--password", "hunter2"], "python -m tool"),
+                ("an option not known here is not guessed at", ["node", "--opt", "value", "x.js"], "job"),
+                ("nor is a runner's unknown option before a program", ["env", "--chdir", "hunter2", "make", "release"], "job"),
+                ("a runner's known options are passed", ["taskpolicy", "-b", "nice", "-n", "19", "python3", "-u", "-B", "x.py"], "x.py"),
+                ("text with a space in it is no program", ["env", "curl https://h.example/secret-path"], "job"),
+                ("nor is a long key", ["Ab3dEf6hIj9kLmNoPq2sTuVw"], "job")):
+            ok.append((said, short_args(args) == want))
+        ok.append(("a live pid that is not the wrapper's is no job", strangers == []))
+        for said, cmd, want in (
+                ("a variable before the program is left out", "GITHUB_TOKEN=ghp_abc123 make release", "make release"),
+                ("make keeps its targets and a listed setting", "make -j8 -k preflight PREFLIGHT_BASE=origin/main VERSION=1.1.2-rc.3", "make preflight PREFLIGHT_BASE=origin/main VERSION=1.1.2-rc.3"),
+                ("but no other setting, and nothing after it", "make release API_KEY=abc123 check-board", "make release"),
+                ("nor a listed one that looks like a key", "make release VERSION=Ab3dEf6hIj9kLmNoPq2sTuVw", "make release"),
+                ("a value with a space in it ends make's words", "make X=my secret check", "make"),
+                ("make's folder is its name only", "make -C /Users/me/work/plastron -j 8 release-r36s", "make -C plastron release-r36s"),
+                ("an option and its value are left out", "tool --password hunter2 run", "tool"),
+                ("so is a header, quoted or not", "curl -H Authorization: Bearer abcdef123456 https://example.com/x?token=abc123", "curl"),
+                ("and an address with a password in it", "git fetch https://me:s3cret@example.com/r.git", "git fetch"),
+                ("and an option with its value joined", "mysql -psecret -u root db", "mysql"),
+                ("and what a container is given", "docker run --rm -e TOKEN=abc -v a:/b image", "docker run"),
+                ("a script keeps its name, not its words or an option's number", "sh /Users/me/x/deploy.sh hunter2 --pin 1234 1009", "deploy.sh"),
+                ("but the pull requests after --merge", "taskpolicy -b nice -n 19 python3 -u tools/merge-train.py --merge 12 13 --small 8", "merge-train.py 12 13"),
+                ("a setup step is not the job", "cd /x && git fetch -q origin && make check-board", "make check-board"),
+                ("a line that cannot be read gives no word of it", "weird 'unclosed \"quote", "weird")):
+            ok.append((said, short_command(cmd) == want))
+        big = cut({"running": [{"what": "r"}], "waiting": [{"what": str(i)} for i in range(150)]})
+        ok.append(("a long queue is cut to the oldest rows, with the count of all", len(big["waiting"]) == 99 and big["waiting_total"] == 150 and big["waiting"][0]["what"] == "0"))
+        ok.append(("no path of this machine is in the report", "/Users/" not in json.dumps(out) and d not in json.dumps(out)))
+    bad = [name for name, passed in ok if not passed]
+    for name in bad:
+        print("FAIL " + name)
+    print("ok" if not bad else "%d of %d failed" % (len(bad), len(ok)))
+    return 1 if bad else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description="This machine's queues, for the ZyperOS Board's Control Room.")
+    ap.add_argument("--config", default=CONFIG, help="the config file (default %s)" % CONFIG)
+    ap.add_argument("--print", action="store_true", dest="show", help="show the report and send nothing")
+    ap.add_argument("--install", action="store_true", help="run it each minute with launchd (with --print: show the agent, change nothing)")
+    ap.add_argument("--uninstall", action="store_true", help="remove the launchd agent")
+    ap.add_argument("--self-test", action="store_true", help="check the script itself, on folders of its own")
+    a = ap.parse_args()
+    if a.self_test:
+        return self_test()
+    if a.uninstall:
+        return uninstall()
+    config_file = path(a.config)
+    if a.install:
+        return install(config_file, a.show)
+    try:
+        with open(config_file, encoding="utf-8") as h:
+            conf = json.load(h)
+    except OSError:
+        sys.exit("board-report: no config at %s. This file's first lines say what goes in it." % config_file)
+    except ValueError as e:
+        sys.exit("board-report: %s is not JSON: %s" % (config_file, e))
+    body = report(conf)
+    if a.show:
+        print(json.dumps(body, indent=1))
+        return 0
+    return 0 if send(conf, body) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

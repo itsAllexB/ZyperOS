@@ -77,6 +77,7 @@ export async function hook(req, env) {
     // A monthly tip is known by its customer. A dispute names no customer, so
     // the owner hides a disputed monthly one by hand
     await env.DB.prepare("UPDATE tips SET refunded_at = COALESCE(refunded_at, ?) WHERE payment_id = ? OR (monthly = 1 AND customer_id = ?)").bind(now(), text(o.payment_intent), text(o.customer)).run();
+    await listChanged(env);
   }
   return json({ ok: true });
 }
@@ -88,11 +89,22 @@ const WHOLE = new Set(["jpy", "krw", "vnd", "clp"]);
 export const major = (amount, currency) => WHOLE.has(currency) ? amount : amount / 100;
 const listed = env => env.DB.prepare("SELECT amount, currency, monthly, paid_at, day_known, name, words FROM tips WHERE state = 'shown' AND refunded_at IS NULL ORDER BY paid_at DESC, id DESC LIMIT 10").all();
 
+// Kept at Cloudflare for a minute, and a minute in a browser, so a crowd reads
+// the database once a minute; a change here drops the copy nearest to it, the
+// others end by themselves
+const LATEST = env => new Request(`${env.ORIGIN || "https://zyperos.com"}/board/tips/latest.json`);
+const keeps = env => Number(env.PAGE_CACHE_SECONDS) > 0;
+export const listChanged = async env => { if (keeps(env)) await caches.default.delete(LATEST(env)); };
+
 export async function latest(env) {
+  const kept = keeps(env) && await caches.default.match(LATEST(env));
+  if (kept) return new Response(kept.body, { headers: { "content-type": kept.headers.get("content-type"), "cache-control": "public, max-age=60", "x-board-cache": "hit" } });
   const rows = (await listed(env)).results;
   const tips = rows.length < SHOW_FROM ? [] : rows.map(r => ({ name: r.name, words: r.words || "", amount: major(r.amount, r.currency), currency: r.currency.toUpperCase(), monthly: !!r.monthly,
     day: r.day_known ? new Date(r.paid_at).toISOString().slice(0, 10) : null }));
-  return json({ tips }, 200, { "cache-control": "public, max-age=60" });
+  const res = json({ tips }, 200, { "cache-control": "public, max-age=60" });
+  if (keeps(env)) await caches.default.put(LATEST(env), res.clone());
+  return res;
 }
 
 // --- The thank-you page ---
@@ -211,6 +223,7 @@ export async function ownerAnswer(req, env, id) {
   const to = String((await req.formData()).get("to"));
   // A private tip stays private: only one whose person asked can move
   if (["shown", "hidden"].includes(to)) await env.DB.prepare("UPDATE tips SET state = ? WHERE id = ? AND state != 'private'").bind(to, id).run();
+  await listChanged(env);
   return redirect("/board/inbox/tips");
 }
 
@@ -227,5 +240,6 @@ export async function ownerAdd(req, env) {
   const at = /^\d{4}-\d\d-\d\d$/.test(day) ? Date.parse(day + "T12:00:00Z") : NaN;
   await env.DB.prepare("INSERT INTO tips (amount, currency, paid_at, day_known, answered_at, name, words, state) VALUES (?, ?, ?, ?, ?, ?, ?, 'shown')")
     .bind(amount, cur, at || Date.UTC(2026, 10, 1), at ? 1 : 0, now(), name, clean(f.get("words"), WORDS_MAX) || null).run();
+  await listChanged(env);
   return redirect("/board/inbox/tips");
 }

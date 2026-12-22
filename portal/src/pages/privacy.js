@@ -6,10 +6,11 @@ import { now } from "../db.js";
 import { currentPerson } from "../auth/session.js";
 import { page } from "./layout.js";
 import { tr } from "../i18n.js";
+import { listChanged } from "../tips.js";
 
 export function privacyPage() {
   return page({ title: tr("Privacy"), body: html`<h1>${tr("Privacy")}</h1>
-<p class="sub">${tr("The board keeps only what it needs to work, and there is no tracking: no ads and no analytics. The pages load the Lexend font from Google Fonts, and the email sign-in uses Cloudflare Turnstile to keep bots out.")}</p>
+<p class="sub">${tr("The board keeps only what it needs to work, and there is no tracking: no ads and no analytics. The email sign-in uses Cloudflare Turnstile to keep bots out.")}</p>
 <h2>${tr("What it keeps")}</h2>
 <ul class="list">
 <li>${tr("Your name on the board, which everyone sees.")}</li>
@@ -53,6 +54,8 @@ export async function deleteAccount(req, env) {
     db.prepare("UPDATE tips SET name = NULL, words = NULL, state = 'private', person_id = NULL WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM identities WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM sessions WHERE person_id = ?").bind(p.id),
+    // Their machines stop reporting to the Control Room (src/machines.js)
+    db.prepare("DELETE FROM machines WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM updates WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM follows WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM claim_people WHERE person_id = ?").bind(p.id),
@@ -60,6 +63,8 @@ export async function deleteAccount(req, env) {
     db.prepare(`UPDATE people SET name = 'deleted user', email = NULL, discord_created_at = NULL, github_created_at = NULL, discord_joined_at = NULL,
       seasoned_at = NULL, rank_role = NULL, deleted_at = ? WHERE id = ?`).bind(now(), p.id),
   ]);
+  // Their name leaves the site's list of tips now, not when its copy ends
+  await listChanged(env);
   // Tools last: storage trouble here must not leave a half-deleted account
   try { await revokeAllGrants(env, p.id); } catch {}
   return redirect("/board", { "set-cookie": setCookie("zb_s", "", { maxAge: 0 }) });

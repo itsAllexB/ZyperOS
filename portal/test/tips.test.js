@@ -269,6 +269,37 @@ describe("the site's list", () => {
   });
 });
 
+describe("the site's list, kept for a minute", () => {
+  const envOver = { PAGE_CACHE_SECONDS: "60" }, get = () => call("/board/tips/latest.json", { envOver });
+  it("answers the next visitor with no database, and drops the copy when I hide or add one", async () => {
+    await caches.default.delete(new Request(`${env.ORIGIN || "https://zyperos.com"}/board/tips/latest.json`));
+    for (let n = 1; n <= 5; n++) await show(n);
+    const a = await get();
+    expect(a.headers.get("x-board-cache")).toBe(null);
+    expect((await a.json()).tips).toHaveLength(5);
+    await show(6);
+    const b = await get();
+    expect(b.headers.get("x-board-cache")).toBe("hit");
+    expect(b.headers.get("cache-control")).toBe("public, max-age=60");
+    expect((await b.json()).tips).toHaveLength(5);
+    const [me] = await signedIn("tarik", { github: "tarikbc", maint: true });
+    await call(`/board/inbox/tips/${(await rows())[0].id}`, { method: "POST", form: { to: "hidden" }, cookie: me, envOver });
+    expect((await (await get()).json()).tips.map(t => t.name)).toEqual(["P6", "P5", "P4", "P3", "P2"]);
+    await call("/board/inbox/tips", { method: "POST", form: { name: "New", amount: "5", currency: "USD", day: "2026-12-20", agreed: "1" }, cookie: me, envOver });
+    expect((await (await get()).json()).tips[0].name).toBe("New");
+  });
+  it("a deleted account's name leaves the kept list at once", async () => {
+    await caches.default.delete(new Request(`${env.ORIGIN || "https://zyperos.com"}/board/tips/latest.json`));
+    for (let n = 1; n <= 5; n++) await show(n);
+    const [c, id] = await signedIn("sami");
+    await env.DB.prepare("UPDATE tips SET person_id = ? WHERE name = 'P5'").bind(id?.id ?? id).run();
+    expect((await (await get()).json()).tips.map(t => t.name)).toContain("P5");
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM tips WHERE person_id IS NOT NULL").first()).n).toBe(1);
+    await call("/board/me/delete", { method: "POST", cookie: c, envOver });
+    expect((await (await get()).json()).tips.map(t => t.name)).toEqual(["P4", "P3", "P2", "P1"]);
+  });
+});
+
 describe("the owner's page", () => {
   it("is his alone: not another maintainer's, not a visitor's", async () => {
     await show(1, { state: "asked", name: "Ana" });

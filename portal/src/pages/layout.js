@@ -16,6 +16,7 @@ function bar(person, crumb) {
   const { waiting = 0, path = "/board" } = context();
   const back = encodeURIComponent(/^\/board\/signin/.test(path) ? "/board" : path);
   return html`<nav class="bbar" aria-label="Board"><a href="/board" class="home">Board</a>${crumb ? html`<span class="crumb" aria-hidden="true">/</span><span class="here">${crumb}</span>` : ""}<span class="sp"></span>
+${person && person.roles && person.roles.has("maint") ? html`<a class="${path.startsWith("/board/control-room") ? "pill crp on" : "pill crp"}" href="/board/control-room">${tr("Control Room")}</a>` : ""}
 ${person && person.roles && person.roles.has("mod") ? html`<a class="pill" href="/board/inbox">${tr("To review")}${waiting ? html` <b>${waiting}</b>` : ""}</a>` : ""}
 ${person ? html`<a href="/board/updates" class="bell" aria-label="${person.unread ? tr("Updates, {n} new", { n: person.unread }) : tr("Updates")}">${px("bell")}${person.unread ? html`<b class="count-dot">${person.unread}</b>` : ""}</a>
 <a class="me" href="/board/me"><i class="av" aria-hidden="true">${[...person.name][0].toUpperCase()}</i><span>${person.name}</span></a>`
@@ -70,7 +71,8 @@ function clientDict(code) {
 
 const DESC = tk("Bugs and ideas for ZyperOS. Post, vote, and follow each one to its release.");
 
-export function page({ title, body, status = 200, headers = {}, person, description, crumb = "", image = "", imageAlt = "", board = true }) {
+// wide: a page that needs the whole window (the Control Room's line of stations)
+export function page({ title, body, status = 200, headers = {}, person, description, crumb = "", image = "", imageAlt = "", board = true, wide = false }) {
   if (person === undefined) person = context().person || null;
   const code = lang();
   const desc = String(description || tr(DESC)).replace(/\s+/g, " ").slice(0, 200);
@@ -94,15 +96,14 @@ export function page({ title, body, status = 200, headers = {}, person, descript
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${image || "https://zyperos.com/board/og.png?v=" + ASSET_V.og}">
 <link rel="icon" href="https://zyperos.com/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&amp;display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>${raw(HEADER_CSS)}</style>
 <link rel="stylesheet" href="${"/board/board.css?v=" + ASSET_V.css}">
 </head>
 <body>
 ${raw(board ? siteHeader(code) : siteHeader(code).replace(' aria-current="page"', ""))}
-${board ? html`<div class="wrap0">${bar(person, crumb)}</div>` : ""}
-<main class="wrap">${body}</main>
+${board ? html`<div class="${wide ? "wrap0 wide" : "wrap0"}">${bar(person, crumb)}</div>` : ""}
+<main class="${wide ? "wrap wide" : "wrap"}">${body}</main>
 <footer class="wrap foot"><span><a href="/board/developers">${tr("For developers")}</a> · <a href="/board/privacy">${tr("Privacy")}</a> · <a href="https://github.com/tarikbc/ZyperOS">${tr("Code")}</a></span></footer>
 ${words ? html`<script type="application/json" id="zb-t">${raw(words)}</script>` : ""}
 <script src="/board/site-header.js" defer></script>
