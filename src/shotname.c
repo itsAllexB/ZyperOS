@@ -145,17 +145,3 @@ long shot_days_before(long then, long now)
 {
 	return now / 86400 - then / 86400;
 }
-
-int shot_cmp(const shot_key *a, const shot_key *b, shot_order order)
-{
-	int c = 0;
-
-	if (order == SHOT_ORDER_SYSTEM && a->owner != b->owner) return a->owner < b->owner ? -1 : 1;
-	if (order != SHOT_ORDER_ADDED) c = strcasecmp(a->title ? a->title : "", b->title ? b->title : "");
-	if (c) return c;
-	/* the newest first, in every order */
-	if (a->when != b->when) return a->when > b->when ? -1 : 1;
-	if (order == SHOT_ORDER_ADDED) c = strcasecmp(a->title ? a->title : "", b->title ? b->title : "");
-	if (c) return c;
-	return a->owner < b->owner ? -1 : a->owner > b->owner;
-}

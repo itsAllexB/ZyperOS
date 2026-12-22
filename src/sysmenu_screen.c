@@ -596,7 +596,7 @@ static void pm_rumble_focus(void *app_, int k)
 enum {
 	PS_SHOW, PS_MSORT, PS_MVIEW, PS_LOOK, PS_TAPE, PS_REPEAT,   /* MP4's shelf */
 	PS_PICTURE,                     /* Recents' Card Picture */
-	PS_CORE, PS_DSLANG, PS_SGB, PS_PACE, PS_SORT, PS_CSORT, PS_SSORT, PS_DISPLAY, PS_BORDER, PS_BORDER_COLOR,
+	PS_CORE, PS_DSLANG, PS_SGB, PS_PACE, PS_SORT, PS_CSORT, PS_DISPLAY, PS_BORDER, PS_BORDER_COLOR,
 	PS_SHADER, PS_STRENGTH, PS_VIEW,
 	PS_SLOTS
 };
@@ -604,7 +604,7 @@ enum {
 /* Which orders shelf `sys`'s Sort By steps round (src/sort.h) */
 static int sort_set_of(app *a, int sys)
 {
-	return sys == shelf_coll_at(a) ? SORT_SET_COLL : sys == shelf_shots_at(a) ? SORT_SET_SHOTS : SORT_SET_SHELF;
+	return sys == shelf_coll_at(a) ? SORT_SET_COLL : SORT_SET_SHELF;
 }
 
 /* Battery Icon's list: the corner's battery as the choice under the
@@ -950,13 +950,12 @@ static void menu_choices(app *a, int sys, bool games)
 			g_sm_choice[SM_PACE].list = true;
 		}
 		{
-			/* Collections has its own four, Added first (src/sort.h), and
-			 * Screenshots its three, each in a pool of their own: the
-			 * menu's width is measured over every shelf's rows, and the
-			 * others' would be written over them */
+			/* Collections has its own four, Added first (src/sort.h), in
+			 * a pool of their own: the menu's width is measured over
+			 * every shelf's rows, and the others' would be written over
+			 * them */
 			int set = sort_set_of(a, sys);
-			ch_pool *sp = set == SORT_SET_COLL ? &P[PS_CSORT] : set == SORT_SET_SHOTS ? &P[PS_SSORT]
-			            : &P[PS_SORT];
+			ch_pool *sp = set == SORT_SET_COLL ? &P[PS_CSORT] : &P[PS_SORT];
 
 			for (i = 0; i < sort_choices(set); i++) sp->lab[i] = sort_label(sort_choice(set, i));
 			g_sm_choice[SM_SORT] = ch_make(sp, sort_choices(set), sort_choice_of(set, v->sort), false);
@@ -1251,10 +1250,9 @@ int menu_build(app *a, screen_id screen, int sys,
 		 * over without inventing a flag day. */
 		u.mp4       = is_mp4(sc);
 		u.coll       = sys == shelf_coll_at(a);
-		u.shots      = sys == shelf_shots_at(a);
 		u.recents    = sys == shelf_recents_at(a);
 		u.recents_screen = u.recents && g_recents_screen;
-		u.fav        = !u.mp4 && !u.coll && !u.shots && sc->core[0] == '\0' && sc->folder[0] == '\0';
+		u.fav        = !u.mp4 && !u.coll && sc->core[0] == '\0' && sc->folder[0] == '\0';
 		if (u.coll) {
 			const sysview *cv = &a->view[sys];
 
@@ -2771,10 +2769,7 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 			 * with it */
 			if (d) recents_picture_turn(a);
 			return MENU_STAY;
-		} else if (a->sys_cursor == shelf_shots_at(a))
-			/* Screenshots' two (SM_SHOT_ROWS) */
-			sel = sel == 0 ? SM_SORT : SM_VIEW;
-		else if (a->view[a->sys_cursor].owner)
+		} else if (a->view[a->sys_cursor].owner)
 			sel = sel == 1 ? SM_RANDOM : sel == 2 ? SM_SORT : sel == 3 ? SM_VIEW : SM_GAMES;
 		/* And a console's rows lose Box Art on a device with no radio, which
 		 * moves Rescan Folder up one: which row is which comes from the same
@@ -3015,13 +3010,13 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	}
 	/* Game Names: Short or File Name, kept, and every shelf named again at
 	 * once, each cursor on its game (refresh_game_titles), the name orders
-	 * sorted by the new names; Screenshots' too, which names each shot by
-	 * its game (DESIGN.md 11.71). Once per press, never per frame. */
+	 * sorted by the new names. Album names a picture's game when its page
+	 * opens, so its group is left alone: no card read. Once per press, never
+	 * per frame. */
 	if (sel == PM_NAMES && d) {
 		lib_names_set(!lib_names_file());
 		db_set_str(db_dev(), GAME_NAMES_KEY, lib_names_file() ? "file" : "short");
 		refresh_game_titles(a);
-		refresh_shots_shelf(a);
 		fprintf(stderr, "names: %s, every shelf named again\n", lib_names_file() ? "File Name" : "Short");
 		redraw_now();
 		return MENU_CHANGED;

@@ -1225,8 +1225,7 @@ static void draw_album_views(app *a, sysview *v, const system_cfg *s)
 }
 
 /* On Recents, its system and when it was last played, "PICO-8 · today
- * 14:02", in the words the Screenshots shelf says when a shot was taken
- * (DESIGN.md 11.48; 1.1.0-rc.8: Recents shows when each game was last
+ * 14:02" (DESIGN.md 11.48; 1.1.0-rc.8: Recents shows when each game was last
  * played). When is the session's start, Recents' own order (Last
  * Played), so the line never says a game further along was played later.
  * A game whose last start it has not (none folded for a sort) has its
@@ -1244,9 +1243,8 @@ static const char *recents_facts(app *a, int owner, const game_entry *g)
 
 /* The line under the focused entry's name, first: its own system on a
  * shelf of many systems' games (Favorites, Recents, Collections), on
- * Recents with when it was last played, and on the Screenshots shelf its
- * system and when it was taken (DESIGN.md 11.68); NULL on a console's own
- * shelf, whose heading says it */
+ * Recents with when it was last played; NULL on a console's own shelf,
+ * whose heading says it */
 static const char *shelf_origin(app *a, int owner, const game_entry *g)
 {
 	if (!g || g->folder) return NULL;

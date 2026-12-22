@@ -1543,7 +1543,7 @@ void sort_shelf(app *a, int sys)
 
 /* Favorites First (DESIGN.md 11.70) is a console shelf's: Favorites is
  * all favorites, Recents goes by when, a collection by its list, and MP4's
- * albums and Screenshots' shots are no games to favorite */
+ * albums and Album's group are no games to favorite */
 bool fav_first_offered(app *a, int sys)
 {
 	return sys >= 0 && sys < a->sys.count && !is_mp4(&a->sys.systems[sys]) &&
@@ -3792,7 +3792,7 @@ static void on_hotkey(const char *key, const char *path)
 		if (notice_render_ex(T(S_HOTKEYS_SHOT_SAVED), body, path, NOTICE_PICTURE, 0, 0, p, theme_index()))
 			plat_resident_line("OVERLAY\tpath=%s\tms=1500", p);
 		nq_hold(&g_nq, plat_now_ms(), 1500);
-		/* and the Screenshots shelf read again once the game ends */
+		/* and Album's group read again once the game ends */
 		shots_taken();
 		return;
 	}
@@ -6158,8 +6158,8 @@ void refresh_game_titles(app *a)
 		bool changed = false;
 
 		if ((v->owner != NULL) != (pass == 1)) continue;
-		/* Not Screenshots: an entry's file is its picture's, and its title
-		 * is its game's as the shelf was read (DESIGN.md 11.68) */
+		/* Not Album's group: its one entry is no game, and its title is
+		 * the group's name (DESIGN.md 11.68) */
 		if (is_mp4(&a->sys.systems[si]) || shots_shelf(a, si) || v->list.count <= 0) continue;
 		owner = shelf_owner(a, si, v->cursor);
 		snprintf(file, sizeof file, "%s", v->list.items[v->cursor].file);
@@ -6350,9 +6350,7 @@ static int menu_rows_widest(app *a)
 	for (i = 0; i < a->sys.count; i++) {
 		bool mp4 = is_mp4(&a->sys.systems[i]);
 		bool own  = mp4 || a->view[i].owner;
-		/* Screenshots' Sort By and View are its first two (SM_SHOT_ROWS) */
-		bool shots = i == shelf_shots_at(a);
-		int  srow = shots ? 0 : own ? 1 : sm_pos(a, i, SM_SORT), show = -1, lookrow = -1;
+		int  srow = own ? 1 : sm_pos(a, i, SM_SORT), show = -1, lookrow = -1;
 		int  drow = own ? -1 : sm_pos(a, i, SM_DISPLAY);
 		int  hrow = own ? -1 : sm_pos(a, i, SM_SHADER);
 		int  crow = own ? -1 : sm_pos(a, i, SM_CORE);
@@ -6361,9 +6359,11 @@ static int menu_rows_widest(app *a)
 		int  grow = own ? -1 : sm_pos(a, i, SM_SGB);
 		int  brow = own ? -1 : sm_pos(a, i, SM_BORDER);
 		int  bcrow = own ? -1 : sm_pos(a, i, SM_BORDER_COLOR);
-		int  vrow = mp4 ? -1 : shots ? 1 : a->view[i].owner ? 3 : sm_pos(a, i, SM_VIEW);
-		int  ffrow = own || shots ? -1 : sm_pos(a, i, SM_FAVFIRST);
+		int  vrow = mp4 ? -1 : a->view[i].owner ? 3 : sm_pos(a, i, SM_VIEW);
+		int  ffrow = own ? -1 : sm_pos(a, i, SM_FAVFIRST);
 
+		/* Album's group has no menu: A on its card opens its page */
+		if (i == shelf_shots_at(a)) continue;
 		n = menu_build(a, SCREEN_GAMES, i, rows, &bufs, &heading);
 		/* Recents' Card Picture at the longer of its two (DESIGN.md 11.48) */
 		if (i == shelf_recents_at(a) && n > SM_FAV_ROWS) {
@@ -7470,7 +7470,6 @@ int main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "--collect-page") && i + 1 < argc) shot_collect_page = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--collect-delete")) shot_collect_delete = 1;
 		else if (!strcmp(argv[i], "--collect-said") && i + 1 < argc) shot_collect_said = atoi(argv[++i]);
-		/* Delete Screenshot's question on the Screenshots shelf (DESIGN.md 11.68) */
 		else if (!strcmp(argv[i], "--zip-said")) shot_zip_said = 1;
 		else if (!strcmp(argv[i], "--info-art")) shot_info_art = true;
 		/* The Buttons page a game with its own buttons opens from its details */

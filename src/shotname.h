@@ -5,8 +5,8 @@
 /* A screenshot's file, as the Screenshot hotkey names it (DESIGN.md 11.61,
  * 11.68): Screenshots/<System>/<Game> 2026-11-18 21.40.05.png on the card,
  * the launcher giving the folder and the game (RUN shots=) and Diatom the
- * time. Pure C, no SDL: the launcher's Screenshots group reads names with it
- * (src/shelfbuild.c), launch_screen.c names the game with it, and
+ * time. Pure C, no SDL: Album reads names with it
+ * (src/album.c), launch_screen.c names the game with it, and
  * tools/shotname-check.c holds it (make check-shotname).
  *
  * A shot's time is kept as the seconds of its wall clock from 2000-01-01
@@ -64,18 +64,5 @@ bool shot_parse_openbor(const char *file, char *game, size_t n, int *num);
 /* How many whole days `then` is before `now` on the calendar (0 the same
  * day, 1 the day before), both as shot_secs keeps them */
 long shot_days_before(long then, long now);
-
-/* A shelf of shots in order (MENU > Sort By, DESIGN.md 11.68): Recently
- * Added, the newest first; Name, the games A to Z and each one's newest
- * first; System, the home's order of the systems (their owners'), then as
- * Name. One shot as the order sees it: */
-typedef struct {
-	const char *title;   /* the game's name as its shelf shows it */
-	long when;
-	int owner;           /* its system's place on the home */
-} shot_key;
-typedef enum { SHOT_ORDER_ADDED, SHOT_ORDER_NAME, SHOT_ORDER_SYSTEM } shot_order;
-/* <0, 0 or >0 as a goes before, with, or after b in `order` */
-int shot_cmp(const shot_key *a, const shot_key *b, shot_order order);
 
 #endif

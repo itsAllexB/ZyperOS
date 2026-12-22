@@ -564,8 +564,7 @@ build-native/premap-check: tools/premap-check.c src/premap.c src/premap.h src/ho
 
 # A screenshot's file name (src/shotname.h, DESIGN.md 11.68): read as the
 # Screenshot hotkey writes it, every other file left alone, its time kept by
-# the calendar and read back to the same name, and the Screenshots shelf's
-# three orders.
+# the calendar and read back to the same name.
 check-shotname: build-native/shotname-check
 	@./build-native/shotname-check
 

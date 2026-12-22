@@ -1219,7 +1219,7 @@ static void launch_on(app *a)
 				         keys[0] ? "\t" : "", hk_ff_word(hk.ff));
 			{
 				/* The game's part of the name as src/shotname.h has it,
-				 * which the Screenshots shelf reads back */
+				 * which Album reads back */
 				shot_game_part(v->list.items[v->cursor].name, name, sizeof name);
 				snprintf(shots, sizeof shots, "%s/%s/%s/%s", P_CARD, SHOT_DIR, s->folder, name);
 				if (strlen(keys) + strlen(shots) + 8 <= sizeof keys)
@@ -1990,7 +1990,7 @@ static void launch_on(app *a)
 		/* The game just played first on Recents (src/homesys.h) */
 		refresh_recents_shelf(a);
 	}
-	/* Its shots on the Screenshots shelf, the first one making it
+	/* Its shots in Album's group on the home, the first one making it
 	 * (DESIGN.md 11.68): read again only after a game that took one */
 	if (shots_take_new()) refresh_shots_shelf(a);
 

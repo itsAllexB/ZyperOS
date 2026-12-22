@@ -109,7 +109,7 @@ static uint32_t name_card(SDL_Renderer *r, const vv_info *in, uint32_t phase, fl
 			snprintf(facts + at, sizeof facts - at, "%s%s", at ? "  \xc2\xb7  " : "", in->cheats);
 	}
 	/* The line under the name wider than the card holds: the first part (its
-	 * system, and on Recents when it was played, on Screenshots when taken)
+	 * system, and on Recents when it was played)
 	 * alone, the rest on a line of its own, so the time is read whole rather
 	 * than sliding past (French's "aujourd'hui" and "Temps de jeu") */
 	if (lead > 0 && facts[lead] && ui_text_width(chrome, facts) > VV_CARD_TEXT) {
@@ -218,13 +218,8 @@ static void band(SDL_Renderer *r, const games_row *row, const vv_info *in, cf_te
 		SDL_RenderCopyF(r, t, NULL, &dst);
 		SDL_SetTextureAlphaMod(t, was);
 	}
-	/* The keys, as every shelf's foot (DESIGN.md 11.4), with A's among them */
-	if (fade > 0 && in->foot) {
-		shelf_frame sf = games_frame();
-
-		keyhints_draw(r, in->foot, in->nfoot, sf.keys.x, sf.keys.x + sf.keys.w, sf.keys.y + sf.keys.h / 2 + dy,
-		              KEYHINTS_SPREAD, true, (Uint8)lroundf(255 * fade));
-	} else if (fade > 0) {
+	/* The keys, as every shelf's foot (DESIGN.md 11.4) */
+	if (fade > 0) {
 		key_hint foot[5];
 		int nf = 0;
 		shelf_frame sf = games_frame();

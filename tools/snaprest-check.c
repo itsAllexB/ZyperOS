@@ -101,13 +101,6 @@ int main(void)
 	CHECK(at(true, t + 5000) == 0 && wait == DS_MS_HOLD_BAND, "the next snap's start did not begin the rest (%u)", wait);
 	CHECK(at(true, t + 5000 + DS_MS_HOLD_BAND - 1) == 0, "down before hold-band from the next snap's start");
 
-	printf("  the Screenshots viewer's A: down at once in move, the next press back up:\n");
-	snaprest_reset(&m, t0);
-	at(true, play);
-	snaprest_rest(&m, play + 100);
-	CHECK(at(true, play + 100 + DS_MS_MOVE) == 1, "not down move after A, short of hold-band");
-	snaprest_touch(&m, play + 1000);
-	CHECK(at(true, play + 1000 + DS_MS_QUICK) == 0, "not back up quick after the next press");
 	CHECK(snaprest_at(&(snaprest){ 0 }, 5000) == 0, "a rest never set is not up");
 
 	printf("snaprest: %s\n", failures ? "FAILED" : "all passed");

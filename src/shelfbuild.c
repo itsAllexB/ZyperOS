@@ -20,7 +20,6 @@
 #include "savedlib.h"
 #include "shelf_draw.h"   /* no_games */
 #include "shelfdir.h"
-#include "shots_screen.h"
 #include "album_screen.h"
 #include "shotname.h"
 #include "sort.h"
@@ -919,75 +918,22 @@ static void drop_shots_shelf(app *a)
 	group_drop(a, HOMESYS_SHOT);
 }
 
-/* Where the Screenshots shelf was, to be put back once it is built again:
- * its order, its View as the player left it (the viewer A opens included),
- * and the shot it was on, by its file, or its place */
-typedef struct {
-	bool had, listed, grid, video;
-	int sort, cursor;
-	char file[LIB_PATH];
-} shots_keep;
-
-static void shots_note(const app *a, shots_keep *k)
-{
-	int at = group_at(a, HOMESYS_SHOT);
-	const sysview *v;
-
-	memset(k, 0, sizeof *k);
-	if (at < 0) return;
-	v = &a->view[at];
-	k->had = true;
-	k->sort = v->sort;
-	k->cursor = v->cursor;
-	k->listed = v->listed;
-	k->grid = v->grid;
-	k->video = v->video;
-	if (v->cursor >= 0 && v->cursor < v->list.count)
-		snprintf(k->file, sizeof k->file, "%s", v->list.items[v->cursor].file);
-}
-
-static void shots_put_back(app *a, const shots_keep *k)
-{
-	int at = group_at(a, HOMESYS_SHOT), c = -1;
-	sysview *v;
-
-	if (at < 0) return;
-	v = &a->view[at];
-	if (k->had) {
-		v->sort = k->sort;
-		v->listed = k->listed;
-		v->grid = k->grid;
-		v->video = k->video;
-	}
-	sort_shelf(a, at);
-	for (int i = 0; k->file[0] && i < v->list.count; i++)
-		if (!strcmp(v->list.items[i].file, k->file)) c = i;
-	/* The shot it was on gone (deleted): the one that took its place */
-	if (c < 0 && k->had) c = k->cursor < v->list.count ? k->cursor : v->list.count - 1;
-	v->cursor = c > 0 ? c : 0;
-	cf_reset(&v->cf, v->cursor);
-	games_reset(&v->row, v->cursor, v->list.count, plat_now_ms());
-}
-
 void refresh_shots_shelf(app *a)
 {
 	char tag[sizeof a->sys.systems[0].tag];
-	shots_keep k;
 	int i, was = a->sys_cursor;
 
 	if (a->sys.count <= 0) return;
 	texload_bump();
 	snprintf(tag, sizeof tag, "%s", a->sys.systems[a->sys_cursor].tag);
-	shots_note(a, &k);
 	drop_shots_shelf(a);
 	build_shots_shelf(a);
-	shots_put_back(a, &k);
 	for (i = 0; i < a->sys.count; i++)
 		if (!strcmp(a->sys.systems[i].tag, tag)) break;
 	if (i < a->sys.count) {
 		a->sys_cursor = i;
 	} else {
-		/* Stood on Screenshots, and it went (its last shot deleted): the
+		/* Stood on Album, and it went (its last picture deleted): the
 		 * home, on what took its place */
 		a->sys_cursor = was < a->sys.count ? was : a->sys.count - 1;
 		if (a->sys_cursor < 0) a->sys_cursor = 0;
@@ -2393,7 +2339,6 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 	char stand[sizeof a->sys.systems[0].tag], folder[CFG_STR] = "";
 	group_keep fav, rec;
 	coll_keep col;
-	shots_keep shot;
 	int was_sys, si, k, i;
 	bool dropped_card = false;
 
@@ -2407,7 +2352,6 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 	group_note(a, HOMESYS_FAV, &fav);
 	group_note(a, HOMESYS_RECENT, &rec);
 	coll_note(a, &col);
-	shots_note(a, &shot);
 	drop_shots_shelf(a);
 	drop_collections_shelf(a);
 	drop_recents_shelf(a);
@@ -2481,12 +2425,11 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 	build_favorites_shelf(a);
 	build_recents_shelf(a);
 	build_collections_shelf(a);
-	/* its shots stay, with no game (a picture is the player's) */
+	/* Album's group again: the game's pictures stay, being the player's */
 	build_shots_shelf(a);
 	group_put_back(a, HOMESYS_FAV, &fav);
 	group_put_back(a, HOMESYS_RECENT, &rec);
 	coll_put_back(a, &col);
-	shots_put_back(a, &shot);
 
 	/* Back where the player stood. On the game's own shelf its cursor was
 	 * the game, and moved above to the next one or the one before at the
@@ -2577,8 +2520,8 @@ bool shelf_rename_game(app *a, const char *tag, const char *file, const char *ne
 	refresh_recents_shelf(a);
 	/* And its lines in the collections (src/collect.h) */
 	refresh_collections_shelf(a);
-	/* Its shots keep their names, with no game now (DESIGN.md 11.68) */
-	refresh_shots_shelf(a);
+	/* Album's group stays as it is: its pictures keep the names they were
+	 * taken with, and their count is the same (DESIGN.md 11.68) */
 	return true;
 }
 

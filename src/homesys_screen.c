@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* MENU > Display > Home Systems (src/homesys.h, DESIGN.md 11.48): a switch
- * for Favorites, Recents, Collections and Screenshots (each once the card
+ * for Favorites, Recents, Collections and Album (each once the card
  * has one) and every system the card has games for, Left,
  * Right or A turning one over, as Side Lights' are. The home is built again
  * once, as the page closes on a change, from the saved library
@@ -121,7 +121,7 @@ const char *homesys_value(char *out, size_t n)
 {
 	const shelf_have *have;
 	/* Collections is one of them once the card has a collection, and
-	 * Screenshots once it has a shot */
+	 * Album once it has a picture */
 	bool shots = shelf_shots_have();
 	int groups = HS_GROUPS - (coll_count() > 0 ? 0 : 1) - (shots ? 0 : 1);
 	int total = shelf_have_list(&have) + groups, on = groups, i;

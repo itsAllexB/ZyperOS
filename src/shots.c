@@ -50,7 +50,6 @@
 #include "nowplaying_screen.h"
 #include "homesys_screen.h"
 #include "signin_screen.h"
-#include "shots_screen.h"
 #include "levels.h"
 #include "osdbar.h"
 #include "panel.h"

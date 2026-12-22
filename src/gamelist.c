@@ -287,8 +287,7 @@ static int gl_fact_lines(SDL_Renderer *r, const char *s, int y, SDL_Color c)
 }
 
 /* The first fact, the line under the name elsewhere: on Recents a game's
- * system and when it was last played, on Screenshots when the shot was
- * taken ("Game Boy Advance · today 09:12"). Wider than the panel, it takes
+ * system and when it was last played ("Game Boy Advance · today 09:12"). Wider than the panel, it takes
  * two lines at its last dot, the system and then the time, where the facts
  * after it leave the room (`two`); where they do not, the system's name is
  * the part cut. The time is never cut. */

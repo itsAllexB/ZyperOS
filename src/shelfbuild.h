@@ -149,15 +149,15 @@ void refresh_recents_shelf(app *a);
  * again after a collection or a game in one changed, keeping the shelf stood
  * on and its place in Collections */
 void refresh_collections_shelf(app *a);
-/* Screenshots (src/shotname.h, DESIGN.md 11.68), the group after them,
- * read again after a game that took a shot or a shot deleted, keeping the
- * shelf stood on and the shot it was on */
+/* Album's group on the home (DESIGN.md 11.68), the group after them, built
+ * again after a game that took a shot and after its page closes, keeping
+ * the home on the system it was on */
 void refresh_shots_shelf(app *a);
 /* How many pictures Album had at the last scan: the count under its name on
  * the home */
 int shelf_album_count(void);
-/* Its index, or -1 when the home has none; and whether the card had a shot
- * at the last read, on the home or turned off it (Home Systems' row) */
+/* Its index, or -1 when the home has none; and whether the card had a
+ * picture at the last read, on the home or turned off it (Home Systems' row) */
 int shelf_shots_at(const app *a);
 bool shelf_shots_have(void);
 /* The Collections shelf's index, or -1 when the home has none */
@@ -172,7 +172,7 @@ int shelf_coll_games(void);
  * textures made again, its cursor kept in range, not sorted (sort_shelf).
  * False when `s` is not Collections or there was no memory. */
 bool shelf_coll_show(app *a, int s, const char *dir);
-/* The groups' names, Favorites, Recents, Collections and Screenshots, in
+/* The groups' names, Favorites, Recents, Collections and Album, in
  * the language that is on */
 void shelf_groups_rename(app *a);
 /* Every shelf built again from the saved library, keeping the place: MENU >

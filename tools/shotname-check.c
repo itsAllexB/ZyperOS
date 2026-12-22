@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* A screenshot's file name (src/shotname.h, DESIGN.md 11.68): read as the
  * Screenshot hotkey writes it, every other file in the folder left alone,
- * the time kept by the calendar and read back to the same name, and the
- * Screenshots shelf's three orders. */
+ * the time kept by the calendar and read back to the same name. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,13 +17,6 @@ static void ck(int ok, const char *what)
 		failures++;
 		fprintf(stderr, "FAIL: %s\n", what);
 	}
-}
-
-static int by_order;
-
-static int cmp(const void *x, const void *y)
-{
-	return shot_cmp(x, y, (shot_order)by_order);
 }
 
 int main(void)
@@ -121,40 +113,6 @@ int main(void)
 	   shot_days_before(shot_secs(2026, 11, 13, 12, 0, 0), shot_secs(2026, 11, 20, 1, 0, 0)) == 7,
 	   "days apart on the calendar, not by the hours between");
 	ck(!shot_file_name("A long game", shot_secs(2026, 1, 1, 0, 0, 0), name, 12), "a name that does not fit is said");
-
-	/* The shelf's orders: the newest first in each */
-	{
-		shot_key k[6] = {
-			{ "Super Metroid", shot_secs(2026, 11, 18, 21, 40, 5), 2 },
-			{ "Golden Sun", shot_secs(2026, 11, 20, 9, 12, 40), 1 },
-			{ "Super Metroid", shot_secs(2026, 11, 20, 8, 0, 0), 2 },
-			{ "Chrono Trigger", shot_secs(2026, 11, 19, 22, 5, 11), 2 },
-			{ "golden sun", shot_secs(2026, 11, 17, 7, 0, 0), 1 },
-			{ "Metal Gear Solid", shot_secs(2026, 11, 19, 12, 0, 0), 0 },
-		};
-		shot_key o[6];
-
-		memcpy(o, k, sizeof o);
-		by_order = SHOT_ORDER_ADDED;
-		qsort(o, 6, sizeof *o, cmp);
-		ck(o[0].when == k[1].when && o[1].when == k[2].when && o[2].when == k[3].when &&
-		   o[3].when == k[5].when && o[4].when == k[0].when && o[5].when == k[4].when,
-		   "Recently Added: every shot, the newest first");
-		memcpy(o, k, sizeof o);
-		by_order = SHOT_ORDER_NAME;
-		qsort(o, 6, sizeof *o, cmp);
-		ck(!strcmp(o[0].title, "Chrono Trigger") && o[1].when == k[1].when && o[2].when == k[4].when &&
-		   !strcmp(o[3].title, "Metal Gear Solid") && o[4].when == k[2].when && o[5].when == k[0].when,
-		   "Name: the games A to Z in any case, each one's newest first");
-		memcpy(o, k, sizeof o);
-		by_order = SHOT_ORDER_SYSTEM;
-		qsort(o, 6, sizeof *o, cmp);
-		ck(o[0].owner == 0 && o[1].owner == 1 && o[1].when == k[1].when && o[2].owner == 1 &&
-		   !strcmp(o[3].title, "Chrono Trigger") && o[4].when == k[2].when && o[5].when == k[0].when,
-		   "System: the home's order of the systems, then as Name");
-		ck(shot_cmp(&k[0], &k[0], SHOT_ORDER_ADDED) == 0 && shot_cmp(&k[0], &k[2], SHOT_ORDER_NAME) > 0,
-		   "a shot is in its own place, and an older one of a game after the newer");
-	}
 
 	printf("shotname: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;

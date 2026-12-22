@@ -38,11 +38,6 @@ void snaprest_reset(snaprest *m, uint32_t now);
  * quick, the rest from `now` */
 void snaprest_touch(snaprest *m, uint32_t now);
 
-/* Down now, in move, as the rest would take it after hold-band (A in the
- * Screenshots viewer, 2026-11-20: straight to full, with no wait for them
- * to go); the next press brings it back */
-void snaprest_rest(snaprest *m, uint32_t now);
-
 /* Where it is at `now`, 0 up to 1 down, eased; 0 before it was set */
 float snaprest_at(const snaprest *m, uint32_t now);
 

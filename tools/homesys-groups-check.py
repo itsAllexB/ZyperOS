@@ -28,12 +28,11 @@ favorites and two games played, one of each on the SNES. Then:
   both, and its shelf, opened on it, looks the same with the SNES off as on;
 - with Favorites, Recents and Collections off as well, nothing of the SNES
   is anywhere;
-- Screenshots (DESIGN.md 11.68): with the SNES off, a shot of its game is on
-  the Screenshots shelf with the others and OpenBOR's own, the newest first
-  (OpenBOR's by its file's time); A opens one, and A again in the viewer
-  starts nothing; a shot of a game gone from the card stays, with no game;
-  Delete Screenshot takes its file, OpenBOR's too, the last one the shelf;
-  no shot, or the group turned off, no shelf.
+- Album (DESIGN.md 11.68): with the SNES off, a shot of its game is counted
+  with the others and OpenBOR's own, and Album's page reads them newest first
+  (OpenBOR's by its file's time), starting no game; Delete keeps the picture
+  in Recently Deleted, the last one taking the group off the home; a file in
+  Pictures/ alone brings it; no picture, or the group turned off, no group.
 
 Shots of Favorites and Recents in both themes go to
 build-native/homesys-groups-shots/."""
@@ -288,7 +287,7 @@ def shots_on(log):
 OPENBOR_SHOTS = [('Streets Demo - 0000.png', 1795300000), ('Menu - 0000.png', 1795000000)]
 base, env = card('shots', 'SFC', games=GAMES | {'OPENBOR': ('OpenBOR', ['Streets Demo.pak'])})
 log = run(env, '--shot', str(OUT / 'shots-none.png'), '--screen', 'systems', '--status', STATUS)
-assert shots_on(log) == 0, 'a Screenshots shelf with no shot on the card:\n' + log[-800:]
+assert shots_on(log) == 0, 'Album on the home with no shot on the card:\n' + log[-800:]
 for k, f in enumerate(SHOTS):
     (base / 'Screenshots' / f).parent.mkdir(parents=True, exist_ok=True)
     Image.new('RGB', (256 if f.startswith('SNES') else 240, 224 if f.startswith('SNES') else 160),
@@ -331,7 +330,7 @@ base, env = card('shots-off', 'SHOT')
 (base / 'Screenshots' / SHOTS[0]).parent.mkdir(parents=True, exist_ok=True)
 Image.new('RGB', (256, 224), (40, 90, 160)).save(base / 'Screenshots' / SHOTS[0])
 log = run(env, '--shot', str(OUT / 'shots-off.png'), '--screen', 'systems', '--status', STATUS)
-assert shots_on(log) == 0, 'Screenshots turned off is on the home:\n' + log[-800:]
+assert shots_on(log) == 0, 'Album turned off is on the home:\n' + log[-800:]
 
 print('ok: a system off the home keeps its games on Favorites, Recents and Collections, the groups as they were, '
       'and they start and resume there on its own core; off the home and off the groups, nowhere; its shots, and '

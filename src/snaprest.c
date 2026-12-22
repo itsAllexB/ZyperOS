@@ -35,12 +35,6 @@ void snaprest_touch(snaprest *m, uint32_t now)
 	slide(m, 0, DS_MS_QUICK, now);
 }
 
-void snaprest_rest(snaprest *m, uint32_t now)
-{
-	if (!m->set) snaprest_reset(m, now);
-	slide(m, 1, DS_MS_MOVE, now);
-}
-
 float snaprest_step(snaprest *m, bool playing, uint32_t now, uint32_t *wait)
 {
 	uint32_t w = UINT32_MAX;

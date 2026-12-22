@@ -42,9 +42,8 @@ static bool is_mp4(const system_cfg *s) { return !strcmp(s->tag, "MP4"); }
 static const char *game_roms_root(const system_cfg *s, const game_entry *g) { (void)s; (void)g; return P_ROMS; }
 static const char *game_folder(const system_cfg *s, const game_entry *g) { (void)g; return s->folder; }
 static void mp4_order_view(sysview *v) { (void)v; failures++; }
-/* The Screenshots shelf's own order (src/shots_screen.h): no shelf here is it */
+/* Album's group (src/shots_screen.h): no shelf here is it */
 static bool shots_shelf(app *a, int s) { (void)a; (void)s; return false; }
-static void shots_sort(app *a, int s) { (void)a; (void)s; failures++; }
 static int shelf_owner(app *a, int s, int i) { return a->view[s].owner ? a->view[s].owner[i] : s; }
 static void free_view_textures(sysview *v) { v->dropped++; }
 static void cf_reset(coverflow *cf, int cursor) { cf->cursor = cursor; }

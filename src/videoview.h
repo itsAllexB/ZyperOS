@@ -6,15 +6,14 @@
  * focused game's snap on the whole screen, its name in a card at the top
  * left, and its covers in a band at the foot with the keys. The fourth View,
  * after Covers, Grid and List; my pick in the Library lab, 2026-11-19: the
- * snap starts at once on every move, with no rest first. The Screenshots
- * viewer (DESIGN.md 11.68) is this view, a shot where the snap goes.
+ * snap starts at once on every move, with no rest first.
  *
  * After **hold-band** on a game whose snap plays, with no press, nothing
  * covers it: the band slides down off the screen in **move**, and the
  * name's card goes up off the top with it (2026-11-20, the viewer's: the
  * top card goes away too, so the whole image shows, and the collapsed
- * footer is nothing; 2026-11-22, the Video view's too: the title goes as
- * on Screenshots, and the bottom bar too). Any press brings them back in
+ * footer is nothing; 2026-11-22, the Video view's too: the title goes, and
+ * the bottom bar too). Any press brings them back in
  * **quick**, and does what it does. A game with no snap shows its card
  * whole above the band, which stays up.
  *
@@ -70,15 +69,11 @@ typedef struct {
 	bool playing;
 	/* A shot's band, 0 up to 1 down; below 0 the band's own */
 	float band;
-	/* A shelf's own keys at the foot, A's among them (the Screenshots
-	 * shelf's, DESIGN.md 11.68); NULL and 0 for a games shelf's */
-	const key_hint *foot;
-	int nfoot;
 } vv_info;
 
-/* The band's rest is src/snaprest.h's (snaprest_reset, snaprest_touch,
- * snaprest_rest), the List view's details' too: the caller keeps one a
- * shelf and touches it at a press */
+/* The band's rest is src/snaprest.h's (snaprest_reset, snaprest_touch), the
+ * List view's details' too: the caller keeps one a shelf and touches it at a
+ * press */
 
 /* One frame, the covers placed by `row` (the cover row's motion, which the
  * caller steps as for the cover row). What it returns is when to draw

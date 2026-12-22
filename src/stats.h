@@ -197,8 +197,7 @@ void stats_format(long seconds, char *out, size_t n);
 /* "3h ago", "2d ago", "today", "never". `out` takes at least 16 bytes. */
 void stats_ago(long then, long now, char *out, size_t n);
 
-/* When, as the Screenshots shelf says when a shot was taken (DESIGN.md
- * 11.68) and Recents when a game was last played (11.48): stats_ago's words,
+/* When, as Recents says when a game was last played (DESIGN.md 11.48): stats_ago's words,
  * and for today and yesterday the clock as MENU > Clock has it ("today
  * 21:40", "yesterday 9:05 PM", "3d ago"). `out` takes at least 32 bytes. */
 void stats_when(long then, long now, bool clock24, char *out, size_t n);

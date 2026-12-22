@@ -467,7 +467,7 @@ static void a_program_of_its_own(void)
 	scrub();
 }
 
-/* When, as Recents and Screenshots say it: the day, and the clock for today
+/* When, as Recents says it: the day, and the clock for today
  * and yesterday */
 static void when_it_was(void)
 {

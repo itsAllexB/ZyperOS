@@ -18,7 +18,7 @@
  * The setting is one word in the device database, HOMESYS_KEY: the tags that
  * are off, with commas ("PRT,RECENT"), so a card with none off has no row at
  * all and a new system is On without anyone saying so. Favorites, Recents,
- * Collections and Screenshots are in it by their shelves' tags, FAV, RECENT,
+ * Collections and Album are in it by their shelves' tags, FAV, RECENT,
  * COLL and SHOT.
  *
  * Plain C, no SDL and no database: the launcher reads and writes the word

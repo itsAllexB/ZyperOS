@@ -37,7 +37,7 @@ int main(void)
 
 	homesys_parse("COLL,SHOT");
 	ck(!homesys_shown(HOMESYS_COLL) && !homesys_shown(HOMESYS_SHOT) && homesys_shown(HOMESYS_FAV),
-	   "Collections and Screenshots off by their tags, as any shelf");
+	   "Collections and Album off by their tags, as any shelf");
 
 	homesys_parse(" PRT , GB,,PRT,\n");
 	homesys_word(w, sizeof w);

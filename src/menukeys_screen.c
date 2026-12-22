@@ -165,7 +165,7 @@ static int mkdirs(const char *dir)
 
 /* Off the frame's thread: a PNG of 1024 x 768 takes a few hundred ms on the
  * Pixel 2. Written beside its name and renamed into place, so the
- * Screenshots shelf never reads half of one. */
+ * Album never reads half of one. */
 static int shot_write(void *arg)
 {
 	shot_job *j = arg;
@@ -315,8 +315,8 @@ void mk_overlay(SDL_Renderer *r)
 
 	if (g_writing) {
 		if (said == 1) {
-			/* ...and on the Screenshots group, read again on the shelf's
-			 * next pass (main.c) */
+			/* ...and in Album's group, read again on the shelf's next
+			 * pass (main.c) */
 			shots_taken();
 			note_make(r);
 			g_note_until = now + MK_NOTICE_MS;

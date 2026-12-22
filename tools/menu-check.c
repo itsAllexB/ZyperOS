@@ -1688,7 +1688,7 @@ static void cursor_reaches(void)
 	u.fav_first = false;
 	n = sys_menu_build(&u, rows, &b, &heading);
 	/* Not on the shelves with rows of their own: Favorites (all of it
-	 * favorites), Recents, Collections and Screenshots */
+	 * favorites), Recents and Collections */
 	{
 		sys_ui o = u;
 		menu_row orow[MENU_MAX_ROWS];
@@ -1696,18 +1696,17 @@ static void cursor_reaches(void)
 		const char *oh;
 		int on, oi, j, has = 0;
 
-		for (j = 0; j < 5; j++) {
+		for (j = 0; j < 4; j++) {
 			o = u;
 			o.fav = j == 0 || j == 1;
 			o.recents = j == 1;
 			o.coll = j == 2 || j == 3;
 			o.coll_inside = j == 3;
-			o.shots = j == 4;
 			on = sys_menu_build(&o, orow, &ob, &oh);
 			for (oi = 0; oi < on; oi++)
 				if (orow[oi].label && !strcmp(orow[oi].label, "Favorites First")) has++;
 		}
-		ck(!has, "no Favorites First on Favorites, Recents, Collections or Screenshots");
+		ck(!has, "no Favorites First on Favorites, Recents or Collections");
 	}
 	/* 1.0.5: the shelf's covers or a list, under Sort By (and Favorites
 	 * First, since 11.70) */
@@ -4086,32 +4085,6 @@ static void homesys_rows(void)
 	homesys_parse("");
 }
 
-/* The Screenshots shelf's menu (DESIGN.md 11.68): Sort By, Recently Added
- * as it ships, and View; no count and no Random Game */
-static void shots_menu(void)
-{
-	sys_ui u;
-	menu_row rows[MENU_MAX_ROWS];
-	menu_bufs b;
-	const char *heading;
-	int n;
-
-	printf("the Screenshots shelf's menu:\n");
-	memset(&u, 0, sizeof u);
-	u.games = true;
-	u.shots = true;
-	u.sys_name = "Screenshots";
-	n = sys_menu_build(&u, rows, &b, &heading);
-	ck(n == SM_SHOT_ROWS && n == 2 && !strcmp(heading, "Screenshots"), "two rows under its name");
-	ck(!strcmp(rows[0].label, "Sort By") && !strcmp(val(&rows[0]), "Recently Added") && rows[0].live,
-	   "Sort By first, Recently Added as it ships");
-	ck(!strcmp(rows[1].label, "View") && !strcmp(val(&rows[1]), "Covers") && rows[1].live, "then View, on Covers");
-	u.sort = "Name";
-	u.video = true;
-	n = sys_menu_build(&u, rows, &b, &heading);
-	ck(!strcmp(val(&rows[0]), "Name") && !strcmp(val(&rows[1]), "Video"), "each says what it is on");
-}
-
 static void lights_row(void)
 {
 	sys_ui u;
@@ -4524,7 +4497,6 @@ int main(void)
 	sticks_row();
 	lstick_not_in_menu();
 	homesys_rows();
-	shots_menu();
 	lights_row();
 	row_sounds();
 	if (fails) { printf("\n%d menu check(s) failed\n", fails); return 1; }

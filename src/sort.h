@@ -66,15 +66,10 @@ static const sort_order SORTS[] = {
  * default, as a list reads; then Name, Last Played and System */
 static const int SORT_COLL_ORDERS[] = { SORT_LIST, 0, 2, SORT_SYSTEM };
 #define SORT_COLL ((int)(sizeof SORT_COLL_ORDERS / sizeof SORT_COLL_ORDERS[0]))
-/* Screenshots' (DESIGN.md 11.68): Recently Added first, the newest shot,
- * as it ships; then Name and System, each game's newest first
- * (src/shots_screen.c's shots_sort) */
-static const int SORT_SHOTS_ORDERS[] = { 3, 0, SORT_SYSTEM };
-#define SORT_SHOTS ((int)(sizeof SORT_SHOTS_ORDERS / sizeof SORT_SHOTS_ORDERS[0]))
-/* Which orders a shelf's Sort By steps round: a games shelf's, a
- * collection's or Screenshots' (sort_choices' `set`; true is a
- * collection's, as it was a flag) */
-enum { SORT_SET_SHELF, SORT_SET_COLL, SORT_SET_SHOTS };
+/* Which orders a shelf's Sort By steps round: a games shelf's or a
+ * collection's (sort_choices' `set`; true is a collection's, as it was a
+ * flag) */
+enum { SORT_SET_SHELF, SORT_SET_COLL };
 
 /* Order i's label in the language that is on, what the row shows; past the
  * ends, by name's */
@@ -96,7 +91,7 @@ static inline int sort_index(const char *name)
 /* How many orders the shelf's Sort By offers: set SORT_SET_*'s */
 static inline int sort_choices(int set)
 {
-	return set == SORT_SET_SHOTS ? SORT_SHOTS : set == SORT_SET_COLL ? SORT_COLL : SORT_SHELF;
+	return set == SORT_SET_COLL ? SORT_COLL : SORT_SHELF;
 }
 
 /* Its k-th, the order's index in SORTS */
@@ -105,7 +100,7 @@ static inline int sort_choice(int set, int k)
 	int n = sort_choices(set);
 
 	k = (k % n + n) % n;
-	return set == SORT_SET_SHOTS ? SORT_SHOTS_ORDERS[k] : set == SORT_SET_COLL ? SORT_COLL_ORDERS[k] : k;
+	return set == SORT_SET_COLL ? SORT_COLL_ORDERS[k] : k;
 }
 
 /* Where order `i` is in the shelf's row; its first when it offers none */

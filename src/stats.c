@@ -536,8 +536,7 @@ void stats_ago(long then, long now, char *out, size_t n)
 	else                snprintf(out, n, T(S_STATS_MONTHS_AGO), days / 30);
 }
 
-/* The clock for today and yesterday, as the Screenshots shelf has always put
- * it after the day (src/shots_screen.c, shots_facts): 24-hour "21:40", or
+/* The clock for today and yesterday, after the day: 24-hour "21:40", or
  * 12-hour "9:40 PM" with no leading zero */
 void stats_when(long then, long now, bool clock24, char *out, size_t n)
 {
