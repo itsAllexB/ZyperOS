@@ -1529,6 +1529,8 @@ static void album_close(album_state *st)
 void album_screen(app *a)
 {
 	album_state *st = calloc(1, sizeof *st);
+	unsigned opened = plat_now_ms();
+	bool drawn = false;
 	int base;
 
 	if (!st) return;
@@ -1559,6 +1561,10 @@ void album_screen(app *a)
 		panel_leave_draw(a, 0);
 		plat_draw_osd(a->r);
 		plat_present();
+		if (!drawn) {
+			drawn = true;
+			fprintf(stderr, "album: first frame %u ms\n", (unsigned)plat_now_ms() - opened);
+		}
 		ui_frame_rest(16);
 	}
 	mm_close(base, anim_now(), 0, g_menu_closing);
