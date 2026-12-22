@@ -371,7 +371,7 @@
  "If you left a tip, it arrived safely with Stripe. The page for your name and your Discord role opens only in the browser that paid.": "応援していただいた場合、お支払いは Stripe に無事届いています。名前と Discord ロールのページは、支払いをしたブラウザでのみ開きます。",
  "Join our Discord": "Discord に参加",
  "Join our Discord first": "先に Discord に参加してください",
- "Leave both unchecked and your tip stays private.": "どちらもチェックしなければ、応援は公開されません。",
+ "If you check nothing, your tip stays private.": "チェックしなければ、応援は公開されません。",
  "One moment": "少々お待ちください",
  "Optional": "任意",
  "Show my name, my words and {amount} on the tip page": "名前、ひとこと、{amount} を応援ページに表示する",

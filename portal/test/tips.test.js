@@ -9,7 +9,7 @@ import { putSetting } from "../src/db.js";
 const SECRET = "whsec_test";
 const E = { STRIPE_WEBHOOK_SECRET: SECRET, REPO: "tarikbc/ZyperOS", DISCORD_GUILD_ID: "G", DISCORD_TOKEN: "b" };
 const call = (path, o = {}) => raw(path, { ...o, envOver: { ...E, ...o.envOver } });
-const T = "/board/tips/thanks", ROLE = "/board/tips/role";
+const T = "/tips/thanks", ROLE = "/board/tips/role";
 let given, taken, member;
 beforeEach(async () => {
   await wipe(); given = []; taken = []; member = true;
@@ -96,7 +96,7 @@ it("a refunded monthly tip is known by its customer, and no one-time tip goes wi
 describe("the thank-you page is the payer's alone", () => {
   it("puts the secret in a cookie no script reads, and sends out only its fingerprint", async () => {
     const b = await browser();
-    expect(b.set).toMatch(/^zb_tip=[\w-]{43}; Path=\/board\/tips; HttpOnly; Secure; SameSite=Lax; Max-Age=172800$/);
+    expect(b.set).toMatch(/^zb_tip=[\w-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=172800$/);
     expect(b.ref).toBe(await sha256(b.cookie.slice(7)));
     expect((await call("/board/tips/start", { method: "POST", headers: { Origin: "https://evil.example" } })).status).toBe(403);
   });
@@ -138,11 +138,22 @@ describe("the thank-you page is the payer's alone", () => {
     await call(T, { method: "POST", form: { name: "Bob", show: "1", role: "1" }, cookie: b.cookie });
     expect((await rows())[0]).toMatchObject({ name: "Ana", state: "asked", want_role: 0 });
     const r = await call(T, { cookie: b.cookie });
-    expect(r.headers.get("set-cookie")).toContain("zb_tip=; Path=/board/tips; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    expect(r.headers.get("set-cookie")).toContain("zb_tip=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
     await env.DB.prepare("UPDATE tips SET answered_at = NULL, paid_at = paid_at - 172800001").run();
     expect(await (await call(T, { cookie: b.cookie })).text()).not.toContain("<form class=\"tipform\"");
     await env.DB.prepare("UPDATE tips SET paid_at = paid_at + 172800001, refunded_at = 1").run();
     expect(await (await call(T, { cookie: b.cookie })).text()).not.toContain("<form class=\"tipform\"");
+  });
+  it("has an address of its own, without the Board's bar, and comes back to it after a language pick", async () => {
+    const x = await (await call(T)).text();
+    expect(x).not.toContain('class="bbar"');
+    expect(x).not.toContain('data-site-link="Board" aria-current');
+    expect(await (await call("/board")).text()).toContain('data-site-link="Board" aria-current');
+    expect(x).toContain(`name="return" value="${T}"`);
+    const l = await call("/board/lang", { method: "POST", form: { l: "fr", return: T } });
+    expect(l.headers.get("location")).toBe(T);
+    for (const bad of ["/tips/thanks/../../x", "/tips/thanksx", "/tips//evil.example", "//evil.example"])
+      expect((await call("/board/lang", { method: "POST", form: { l: "fr", return: bad } })).headers.get("location")).toBe("/board");
   });
   it("waits for Stripe's message, then stops asking", async () => {
     const b = await browser();

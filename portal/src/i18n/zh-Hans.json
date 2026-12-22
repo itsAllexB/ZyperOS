@@ -371,7 +371,7 @@
  "If you left a tip, it arrived safely with Stripe. The page for your name and your Discord role opens only in the browser that paid.": "如果你刚刚赞助，款项已由 Stripe 安全收到。填写名字和领取 Discord 身份组的页面只能在付款的浏览器中打开。",
  "Join our Discord": "加入我们的 Discord",
  "Join our Discord first": "请先加入我们的 Discord",
- "Leave both unchecked and your tip stays private.": "两项都不勾选，你的赞助就不会公开。",
+ "If you check nothing, your tip stays private.": "不勾选，你的赞助就不会公开。",
  "One moment": "请稍等",
  "Optional": "可选",
  "Show my name, my words and {amount} on the tip page": "在赞助页面显示我的名字、留言和 {amount}",

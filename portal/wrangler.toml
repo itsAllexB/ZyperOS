@@ -8,9 +8,11 @@ rules = [{ type = "Data", globs = ["**/*.ttf"] }]
 # AsyncLocalStorage: the signed-in person, found once a request (src/ctx.js)
 compatibility_flags = ["nodejs_als"]
 workers_dev = false
-# The Board, and the OAuth discovery documents coding tools read at the site's root
+# The Board, the thank-you page after a tip, and the OAuth discovery documents
+# coding tools read at the site's root
 routes = [
   { pattern = "zyperos.com/board*", zone_name = "zyperos.com" },
+  { pattern = "zyperos.com/tips/thanks*", zone_name = "zyperos.com" },
   { pattern = "zyperos.com/.well-known/oauth*", zone_name = "zyperos.com" },
 ]
 

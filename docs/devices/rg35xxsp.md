@@ -252,7 +252,7 @@ Pixel 2's system with the SP's kernel and device trees, its launcher
 ### Flashing it
 
 Write `rg35xxsp-sdcard.img` to a microSD card with any program that writes disk
-images (balenaEtcher, Raspberry Pi Imager, `dd`). It erases the whole card.
+images, or `dd`. It erases the whole card.
 Put it in **TF1**, with nothing in TF2. The first start adds the games
 partition over the rest of the card and copies ZyperOS onto it, which takes a
 few minutes.

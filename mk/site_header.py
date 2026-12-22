@@ -59,7 +59,8 @@ def render(out):
         lang = by_dir.get(parts[0]) if len(parts) > 1 else None
         rest = "/".join(parts[1:] if lang else parts)
         path = rest[:-len('index.html')] if rest.endswith('index.html') else rest
-        if path == '404.html':
+        lost = path == '404.html'
+        if lost:
             path = ''  # the globe leads out of here, to each language's home page
         hrefs = {}
         for L in langs:
@@ -83,6 +84,8 @@ def render(out):
             header = header.replace('data-site-link="%s"' % active,
                                     'data-site-link="%s" aria-current="%s"' % (active, current))
         text = MARKER.sub(lambda match: header, text)
+        if len(hrefs) > 1 and not lost:
+            text = i18n.picked_first(text, hrefs)
         page.write_text(text.replace('</head>', extra + assets + '\n</head>'), encoding='utf-8')
     print('header: %d pages' % len(pages))
 

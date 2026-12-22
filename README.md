@@ -79,7 +79,7 @@ ZyperOS runs from a microSD card, with the same menus on each handheld, drawn fo
 
 ## <img src="site/pixel/icons/sd.png" height="20" alt="">&nbsp;Install in three steps
 
-1. **Download ZyperOS Installer** for macOS, Windows or Linux from [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest).
+1. **Download ZyperOS Installer** for macOS, Windows or Linux from [zyperos.com/download](https://zyperos.com/download/).
 2. **Write the card.** Put the microSD card in your computer. Pick your handheld (and its board or screen panel, where it asks), then the card, then **Erase and install**. **Update card** moves a card to another handheld and keeps your games and saves.
 3. **Play.** Put the card in the handheld and turn it on. The first start sets the card up in about a minute, then shows you each button.
 

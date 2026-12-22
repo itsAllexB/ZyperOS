@@ -379,7 +379,7 @@
  "If you left a tip, it arrived safely with Stripe. The page for your name and your Discord role opens only in the browser that paid.": "Wenn du etwas gegeben hast, ist es sicher bei Stripe angekommen. Die Seite für deinen Namen und deine Discord-Rolle öffnet sich nur in dem Browser, der bezahlt hat.",
  "Join our Discord": "Unserem Discord beitreten",
  "Join our Discord first": "Tritt zuerst unserem Discord bei",
- "Leave both unchecked and your tip stays private.": "Ohne Häkchen bleibt deine Unterstützung privat.",
+ "If you check nothing, your tip stays private.": "Ohne Häkchen bleibt deine Unterstützung privat.",
  "One moment": "Einen Moment",
  "Optional": "Optional",
  "Show my name, my words and {amount} on the tip page": "Meinen Namen, meine Nachricht und {amount} auf der Unterstützen-Seite zeigen",

@@ -446,6 +446,9 @@ jobs:
           sha256sum ZyperOS-Installer-* >> SHA256SUMS
           cat SHA256SUMS
           gh release upload "$TAG" ZyperOS-Installer-* SHA256SUMS latest.json --clobber
+          # The names GitHub shows: each Installer where to start, each card
+          # image its handhelds (tools/release-labels.py; the files keep their names)
+          python3 ../tools/release-labels.py "$V" --apply "$TAG" --repo "$GITHUB_REPOSITORY"
           # A pre-release stays one, and never the latest
           case $V in
           *-*) gh release edit "$TAG" --draft=false --prerelease --latest=false ;;

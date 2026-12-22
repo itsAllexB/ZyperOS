@@ -6,7 +6,8 @@ outline in a dark shade of the icon's own colour. The padlock is the kit's
 own, reviewed for the videos; the microSD card is the kit's with a faint
 circuit in place of its lime label. Each icon is written at
 4 video pixels an art pixel, site/pixel/icons/<name>.png, and the page shows
-it at half that size.
+it at half that size. Zyper running (site/pixel/zyper-run.png) is the launcher's
+loading frames in one strip.
 
     python3 design/tools/site-pixel-icons.py [--sheet OUT.png]
 
@@ -220,6 +221,29 @@ def globe_icon():
     return g
 ICONS['globe'] = (globe_icon(), {**LIME, '#': '#3f5212', 'D': '#5f8a12'})
 
+# an alarm clock for time: a round lime case in front of its two bells, the
+# hammer between them, its feet, and a cream face at three o'clock
+def clock_icon():
+    import math
+    n, c, m = 19, 9, 10
+    near = lambda x, y, cx, cy, r: math.hypot(x - cx, y - cy) <= r + 0.3
+    cells = lambda inside: same_both_sides(["".join("X" if inside(x, y) else "." for x in range(n)) for y in range(n)])
+    g = lit(cells(lambda x, y: near(x, y, 4, 3, 2) or near(x, y, n - 5, 3, 2)))
+    for x, y in ((8, 1), (9, 1), (10, 1), (9, 2), (5, 16), (4, 17), (13, 16), (14, 17)):
+        g.px(x, y, '#')
+    for y, row in enumerate(lit(cells(lambda x, y: near(x, y, c, m, 6))).g):
+        for x, v in enumerate(row):
+            if v != '.':
+                g.px(x, y, v)
+    for y in range(n):
+        for x in range(n):
+            if near(x, y, c, m, 4):
+                g.px(x, y, 'D' if near(x - 1, y - 1, c, m, 4) else 'E')
+    g.rect(c, m - 3, c, m, 'I')
+    g.rect(c, m, c + 2, m, 'I')
+    return g
+ICONS['clock'] = (clock_icon(), {**LIME, **CREAM, **DARK, '#': '#3f5212'})
+
 # Discord's mark on cells, white on its blurple, on a rounded tile lit as the
 # kit lights its icons: for the README's Discord numbers, beside the site's
 # own icons. The mark as Discord draws it: a domed head with its two points,
@@ -304,6 +328,13 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for name, (grid, pal) in ICONS.items():
         draw(rows_of(grid), pal, 4).save(out / f"{name}.png")
+    # Zyper running, the tip page's: the launcher's own loading frames, side by side
+    frames = [Image.open(f).convert("RGBA") for f in sorted((ROOT / "design/illustrations/loading").glob("zyper-*.png"))]
+    w, h = frames[0].size
+    strip = Image.new("RGBA", (w * len(frames), h))
+    for i, f in enumerate(frames):
+        strip.paste(f, (i * w, 0))
+    strip.save(out.parent / "zyper-run.png", optimize=True)
     if a.sheet:
         cell, q = 200, 8
         names = list(ICONS)

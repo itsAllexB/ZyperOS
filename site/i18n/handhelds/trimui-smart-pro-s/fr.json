@@ -46,5 +46,8 @@
  "Is it the Smart Pro's card?": "Est-ce la carte de la Smart Pro ?",
  "No. The Smart Pro S has another chip, the A523, so it has its own image, its own kernel and its own graphics driver. The <a href=\"/handhelds/trimui-smart-pro/\">TrimUI Smart Pro</a> keeps its own card.": "Non. La Smart Pro S a une autre puce, l'A523, donc elle a sa propre image, son propre noyau et son propre pilote graphique. La <a href=\"/handhelds/trimui-smart-pro/\">TrimUI Smart Pro</a> garde sa propre carte.",
  "Does it erase TrimUI's system?": "Cela efface-t-il le système de TrimUI ?",
- "No. ZyperOS runs from its own microSD card and never writes to the handheld's storage.": "Non. ZyperOS tourne depuis sa propre carte microSD et n'écrit jamais dans le stockage de la console."
+ "No. ZyperOS runs from its own microSD card and never writes to the handheld's storage.": "Non. ZyperOS tourne depuis sa propre carte microSD et n'écrit jamais dans le stockage de la console.",
+ "Card didn’t start? <a href=\"/fix/\">See what to do</a>.": "La carte n’a pas démarré ? <a href=\"/fix/\">Voici quoi faire</a>.",
+ "Can I write the Smart Pro S's card image with Raspberry Pi Imager or balenaEtcher?": "Puis-je écrire l’image de carte du Smart Pro S avec Raspberry Pi Imager ou balenaEtcher ?",
+ "Not on its own: the image lacks ARM's graphics library, which the Smart Pro S needs to start. Use ZyperOS Installer, which adds it.": "Pas seule : il manque à l’image la bibliothèque graphique d’ARM, dont le Smart Pro S a besoin pour démarrer. Utilisez ZyperOS Installer, qui l’ajoute."
 }

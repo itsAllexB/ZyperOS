@@ -441,8 +441,17 @@ publish() {
 	# before the workflow publishes it, is what it is made from
 	TARGET=$HEAD
 	git merge-base --is-ancestor "$HEAD" origin/main 2>/dev/null || TARGET=main
+	# The page's notes: which file to download first (tools/release-labels.py,
+	# from ZyperOS Installer's table), then the release's own
+	PAGE_NOTES=$(mktemp)
+	{ python3 "$ROOT/tools/release-labels.py" "$VERSION" --which-file && echo && cat "$ROOT/$NOTES"; } > "$PAGE_NOTES" ||
+		stop "the release page's notes could not be written"
 	gh release create "$TAG" --repo $REPO --draft $PRERELEASE --target "$TARGET" --title "ZyperOS $VERSION" \
-		--notes-file "$ROOT/$NOTES" $ASSETS
+		--notes-file "$PAGE_NOTES" $ASSETS
+	# The names GitHub shows for its card images (the workflow labels the
+	# Installers it adds): tools/release-labels.py, the files keep their names
+	python3 "$ROOT/tools/release-labels.py" "$VERSION" --apply "$TAG" --repo $REPO ||
+		stop "the card images' labels did not go on the draft"
 	cd "$ROOT"
 	git tag -a "$TAG" -m "ZyperOS $VERSION" "$HEAD"
 	git -c credential.helper= -c "credential.helper=!gh auth git-credential" push origin "refs/tags/$TAG"

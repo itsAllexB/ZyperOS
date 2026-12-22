@@ -87,7 +87,8 @@
   // where it moves nothing. A pick in the globe or a footer's list, or No, is
   // kept: the offer does not come back. The pick is one for the whole site
   // and the Board (its cookie, zy_lang: portal/src/i18n.js), so it holds from
-  // page to page: a link that still leads to another language is put right.
+  // page to page: a link that still leads to another language is put right
+  // before the page is drawn, by the script first in its head (mk/site_header.py).
   try {
     const list = [...header.querySelectorAll('.zy-lang a[hreflang]')];
     const here = document.documentElement.lang.toLowerCase();
@@ -107,11 +108,6 @@
       try { kept = localStorage.getItem('zyperos-language'); } catch { /* a private window */ }
       if (kept) keep(kept);
     }
-    // Here from a page of ours, in another language than the pick: this page in it, when it has one
-    const mine = kept && named(kept), current = named(here);
-    const page = a => { const code = a.hreflang.toLowerCase(), path = new URL(a.href).pathname; return code === 'en' ? path : path.replace(`/${code}/`, '/'); };
-    if (mine && current && mine !== current && page(mine) === page(current) && page(current) === page({ hreflang: here, href: location.href })
-      && document.referrer.startsWith(location.origin + '/')) location.replace(mine.getAttribute('href') + location.search + location.hash);
     // The Board has one address: a page read in a language takes it there
     if (list.length && here !== 'en') for (const type of ['click', 'auxclick']) document.addEventListener(type, event => {
       const link = event.target.closest?.('a[href]');

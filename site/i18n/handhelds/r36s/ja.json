@@ -79,5 +79,6 @@
  "Does the R36S get Wi-Fi with ZyperOS?": "ZyperOS を入れた R36S で Wi-Fi は使えますか？",
  "Only with a USB Wi-Fi adapter: the R36S has no Wi-Fi of its own. An adapter in its OTG port gives it Wi-Fi File Transfer, System Update, box art downloads, RetroAchievements and NES Player 2 on a friend's phone.": "USB Wi-Fi アダプターがあれば使えます。R36S には Wi-Fi が内蔵されていません。OTG ポートのアダプターで、Wi-Fi ファイル転送、アップデート、パッケージ画像のダウンロード、RetroAchievements、友だちのスマホでの NES プレイヤー 2 が使えます。",
  "How do I update ZyperOS on the R36S?": "R36S の ZyperOS をアップデートするにはどうすればいいですか？",
- "With a USB Wi-Fi adapter, MENU &gt; System Update installs a new release on the handheld. Without one, put the card in your computer and choose Update card in ZyperOS Installer. Both keep your games, saves, music and settings.": "USB Wi-Fi アダプターがあれば、MENU &gt; アップデートで、本体に新しいリリースをインストールできます。なければ、カードをパソコンに入れて、ZyperOS Installer で Update card を選んでください。どちらも、ゲーム、セーブデータ、音楽、設定はそのまま残ります。"
+ "With a USB Wi-Fi adapter, MENU &gt; System Update installs a new release on the handheld. Without one, put the card in your computer and choose Update card in ZyperOS Installer. Both keep your games, saves, music and settings.": "USB Wi-Fi アダプターがあれば、MENU &gt; アップデートで、本体に新しいリリースをインストールできます。なければ、カードをパソコンに入れて、ZyperOS Installer で Update card を選んでください。どちらも、ゲーム、セーブデータ、音楽、設定はそのまま残ります。",
+ "Card didn’t start? <a href=\"/fix/\">See what to do</a>.": "カードから起動しませんか？<a href=\"/fix/\">対処方法はこちら</a>。"
 }

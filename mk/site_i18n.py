@@ -188,7 +188,7 @@ def device_texts(data):
 
 # Pages beside the home page in every language too: /<dir>/<name>/, each from
 # its own table, site/i18n/<name>/<code>.json, with the t() words of its scripts
-PAGES = {"download": ("downloads.js", "header.js")}
+PAGES = {"download": ("downloads.js", "header.js"), "tip": ("tip.js", "header.js"), "fix": ("header.js",)}
 # The parts of the site with an address in every language: a page's links to
 # them, and its header's, stay in its language
 LOCAL = "|".join(["blog", "handhelds", *PAGES])
@@ -367,6 +367,26 @@ def lang_menu(current, hrefs, word):
             f'<ul>{items}</ul></details></li>')
 
 
+# First in the head, before anything is drawn: a visitor who comes from a page
+# of ours goes on in the language they picked (the zy_lang cookie; before it,
+# localStorage: site/header.js), when this page has a copy in it. The page
+# stays hidden on the way, so its own language is never seen, and shows again
+# if the other page does not come. Any other way in opens the page as it is.
+PICKED = '''<script>(function(p){try{var d=document,r=d.documentElement,k=(d.cookie.match(/(?:^|; )zy_lang=([\\w-]+)/)||[])[1];
+if(!k)try{k=localStorage.getItem('zyperos-language')}catch(e){}
+k=String(k||'').toLowerCase();if(!p[k]||k===r.lang.toLowerCase()||d.referrer.indexOf(location.origin+'/'))return;
+var show=function(){r.style.visibility=''};r.style.visibility='hidden';setTimeout(show,4000);addEventListener('pageshow',function(e){if(e.persisted)show()});
+location.replace(p[k]+location.search+location.hash)}catch(e){}})(%s)</script>
+'''
+
+
+def picked_first(page, hrefs):
+    """The page with PICKED first in its head, after its charset. hrefs:
+    {code: path} of the page in each language it has"""
+    script = PICKED % json.dumps({L["hreflang"].lower(): hrefs[L["code"]] for L in LANGS if L["code"] in hrefs}, separators=(",", ":"))
+    return re.sub(r"<head>\n?(\s*<meta charset[^>]*>\n?)?", lambda m: m.group(0) + script, page, count=1)
+
+
 def alternates(hrefs=None):
     """hreflang links to each language's address of a page (hrefs: {code:
     path}; the home pages when none), and English as the default"""
@@ -448,7 +468,7 @@ def page_build(out, name):
     canonical = re.search(r'<link rel="canonical" href="[^"]*">', english)
     if not canonical:
         fail(f"/{name}/ has no canonical link")
-    english = english[:canonical.end()] + "\n" + alternates(hrefs) + english[canonical.end():]
+    english = picked_first(english[:canonical.end()] + "\n" + alternates(hrefs) + english[canonical.end():], hrefs)
     gaps = {}
     for lang in LANGS:
         here = hrefs[lang["code"]]

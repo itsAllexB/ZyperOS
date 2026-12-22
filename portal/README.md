@@ -94,8 +94,8 @@ npx wrangler dev -c wrangler.dev.toml --var ORIGIN:http://127.0.0.1:8787
    `STRIPE_WEBHOOK_SECRET`. No Stripe API key: the Worker never acts on the
    account. Every Payment Link on the tip page has the metadata
    `project=zyperos-tip` (other payments are passed over) and goes to
-   `https://zyperos.com/board/tips/thanks` after the payment, with nothing in
-   the address: the thank-you page opens by a cookie of the browser that paid.
+   `https://zyperos.com/tips/thanks` after the payment, with nothing in the
+   address: the thank-you page opens by a cookie of the browser that paid.
    The repository's owner says yes to each name at `/board/inbox/tips`, and
    makes the Treat Giver role there: that role alone, no rank. The thank-you
    page offers the role from then on.

@@ -79,5 +79,6 @@
  "Does the R36S get Wi-Fi with ZyperOS?": "装了 ZyperOS，R36S 有 Wi-Fi 吗？",
  "Only with a USB Wi-Fi adapter: the R36S has no Wi-Fi of its own. An adapter in its OTG port gives it Wi-Fi File Transfer, System Update, box art downloads, RetroAchievements and NES Player 2 on a friend's phone.": "只有接 USB Wi-Fi 网卡时才有：R36S 没有自己的 Wi-Fi。OTG 口接网卡，就能用 Wi-Fi 文件传输、系统更新、下载封面、RetroAchievements，以及让朋友用手机玩 NES 玩家 2。",
  "How do I update ZyperOS on the R36S?": "怎么在 R36S 上更新 ZyperOS？",
- "With a USB Wi-Fi adapter, MENU &gt; System Update installs a new release on the handheld. Without one, put the card in your computer and choose Update card in ZyperOS Installer. Both keep your games, saves, music and settings.": "接着 USB Wi-Fi 网卡时，MENU &gt; 系统更新 会在掌机上安装新版本。没有网卡的话，把卡插进电脑，在 ZyperOS Installer 里选择 Update card。两种方式都会保留你的游戏、存档、音乐和设置。"
+ "With a USB Wi-Fi adapter, MENU &gt; System Update installs a new release on the handheld. Without one, put the card in your computer and choose Update card in ZyperOS Installer. Both keep your games, saves, music and settings.": "接着 USB Wi-Fi 网卡时，MENU &gt; 系统更新 会在掌机上安装新版本。没有网卡的话，把卡插进电脑，在 ZyperOS Installer 里选择 Update card。两种方式都会保留你的游戏、存档、音乐和设置。",
+ "Card didn’t start? <a href=\"/fix/\">See what to do</a>.": "存储卡没有启动？<a href=\"/fix/\">看看该怎么做</a>。"
 }

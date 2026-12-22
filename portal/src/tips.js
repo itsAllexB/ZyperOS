@@ -17,9 +17,13 @@ import { zyper, zyperSide } from "./pages/zyper.js";
 import { giveTreat, makeTreat, treatRole } from "./discord.js";
 import { tr } from "./i18n.js";
 
-const COOKIE = "zb_tip", PATH = "/board/tips";
+// The page a payer sees has an address of its own. The role's stays under
+// /board: it needs the Board's sign-in, whose cookie goes only there. The
+// tip's cookie goes to both, so its path is the whole site.
+export const THANKS = "/tips/thanks";
+const COOKIE = "zb_tip", ROLE = "/board/tips/role";
 // Nothing left to do: the browser forgets the secret, so the next person at it sees nothing
-const DONE = setCookie(COOKIE, "", { maxAge: 0, path: PATH });
+const DONE = setCookie(COOKIE, "", { maxAge: 0, path: "/" });
 const SECRET = /^[\w-]{43}$/;
 const DAY = 86400000;
 const OPEN_FOR = 2 * DAY;          // how long the thank-you page can be answered
@@ -35,7 +39,7 @@ const PRIVATE = { "cache-control": "no-store", "referrer-policy": "same-origin",
 // that has one: a tip paid in a tab opened earlier stays its own
 export async function start(req) {
   const has = cookies(req)[COOKIE], token = SECRET.test(has || "") ? has : randomToken();
-  return json({ ref: await sha256(token) }, 200, { ...PRIVATE, "set-cookie": setCookie(COOKIE, token, { maxAge: OPEN_FOR / 1000, path: PATH }) });
+  return json({ ref: await sha256(token) }, 200, { ...PRIVATE, "set-cookie": setCookie(COOKIE, token, { maxAge: OPEN_FOR / 1000, path: "/" }) });
 }
 
 // --- Stripe's webhook ---
@@ -96,7 +100,7 @@ export async function latest(env) {
 const money = r => new Intl.NumberFormat("en", { style: "currency", currency: r.currency.toUpperCase(), minimumFractionDigits: 0 }).format(major(r.amount, r.currency));
 // Letters as typed, without line breaks, controls or marks that turn text around
 const clean = (v, max) => [...String(v || "").replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, " ").replace(/\s+/g, " ").trim()].slice(0, max).join("");
-const card = (title, top, rest = "", status = 200, headers = {}) => page({ title, status, headers: { ...PRIVATE, ...headers }, body: gate(top, rest) });
+const card = (title, top, rest = "", status = 200, headers = {}) => page({ title, status, headers: { ...PRIVATE, ...headers }, body: gate(top, rest), board: false });
 
 // This browser's own tip: the cookie's secret, never anything in the address
 async function mine(req, env) {
@@ -116,50 +120,50 @@ export async function thanksPage(req, env, url) {
     // Stripe's message is often a second behind the person
     const n = Math.min(Number(url.searchParams.get("n")) || 0, 9);
     if (n >= 8) return plainThanks();
-    return card(tr("Thank you"), html`${zyper()}<h1>${tr("One moment")}</h1><p class="sub">${tr("Your tip is on its way from Stripe.")}</p>`, "", 200, { refresh: `2; url=${PATH}/thanks?n=${n + 1}` });
+    return card(tr("Thank you"), html`${zyper()}<h1>${tr("One moment")}</h1><p class="sub">${tr("Your tip is on its way from Stripe.")}</p>`, "", 200, { refresh: `2; url=${THANKS}?n=${n + 1}` });
   }
   return tip.answered_at ? answeredPage(tip) : formPage(tip, { offer: await treatRole(env) });
 }
 
 // Asked to show with no name: the same form again, with what was typed. The
 // role is offered once it is made (the owner's page)
-const formPage = (tip, f = {}) => card(tr("Thank you"), html`${zyperSide("fly")}<h1>${tr("Thank you. Really.")}</h1><p class="sub">${tr("Your tip of {amount} arrived.", { amount: money(tip) })}</p>`, html`<form class="tipform" method="post" action="${PATH}/thanks">
+const formPage = (tip, f = {}) => card(tr("Thank you"), html`${zyperSide("fly")}<h1>${tr("Thank you. Really.")}</h1><p class="sub">${tr("Your tip of {amount} arrived.", { amount: money(tip) })}</p>`, html`<form class="tipform" method="post" action="${THANKS}">
 ${f.role !== undefined ? html`<p class="err" role="alert">${tr("Write a name to show your tip.")}</p>` : ""}
 <div class="field"><label for="tn">${tr("Your name or nickname")} <span class="opt">${tr("Optional")}</span></label><input id="tn" name="name" maxlength="${NAME_MAX}" autocomplete="off"></div>
 <div class="field"><label for="tw">${tr("A few words")} <span class="opt">${tr("Optional")}</span></label><input id="tw" name="words" maxlength="${WORDS_MAX}" autocomplete="off" value="${f.words || ""}"></div>
 <ul class="checks tipchecks"><li><input type="checkbox" id="ts" name="show" value="1"${f.role !== undefined ? " checked" : ""}><label for="ts">${tr("Show my name, my words and {amount} on the tip page", { amount: money(tip) })}</label></li>
 ${f.offer ? html`<li><input type="checkbox" id="tr" name="role" value="1"${f.role ? " checked" : ""}><label for="tr">${tr("Give me the Treat Giver role on Discord")}</label></li>` : ""}</ul>
 <button class="btn pri full">${tr("Send")}</button>
-<p class="small">${tr("Leave both unchecked and your tip stays private.")}</p></form>`);
+<p class="small">${tr("If you check nothing, your tip stays private.")}</p></form>`);
 
 // Sent once: the update asks that nobody answered before
 export async function sendThanks(req, env) {
   const { tip } = await mine(req, env);
-  if (!tip) return redirect(`${PATH}/thanks`);
+  if (!tip) return redirect(THANKS);
   const f = await req.formData().catch(() => null);
-  if (!f) return redirect(`${PATH}/thanks`);
+  if (!f) return redirect(THANKS);
   const name = clean(f.get("name"), NAME_MAX), show = f.get("show") === "1", role = f.get("role") === "1";
   if (show && !name && !tip.answered_at) return formPage(tip, { words: clean(f.get("words"), WORDS_MAX), role, offer: await treatRole(env) });
   await env.DB.prepare("UPDATE tips SET answered_at = ?, name = ?, words = ?, state = ?, want_role = ? WHERE id = ? AND answered_at IS NULL")
     .bind(now(), show ? name : null, show ? clean(f.get("words"), WORDS_MAX) || null : null, show ? "asked" : "private", role ? 1 : 0, tip.id).run();
-  return redirect(role ? `${PATH}/role` : `${PATH}/thanks`);
+  return redirect(role ? ROLE : THANKS);
 }
 
 const answeredPage = tip => card(tr("Thank you"), html`${zyperSide("stand")}<h1>${tr("Got it. Thank you!")}</h1><p class="sub">${tip.state === "private" ? tr("Your tip stays private.") : tr("Your tip shows on the page after a quick check.")}</p>`,
-  html`${tip.want_role && !tip.granted_at ? html`<a class="btn pri full" href="${PATH}/role">${tr("Get the Discord role")}</a>` : ""}<a class="btn full" href="https://zyperos.com/tip/">${tr("Back to ZyperOS")}</a>`,
+  html`${tip.want_role && !tip.granted_at ? html`<a class="btn pri full" href="${ROLE}">${tr("Get the Discord role")}</a>` : ""}<a class="btn full" href="https://zyperos.com/tip/">${tr("Back to ZyperOS")}</a>`,
   200, tip.want_role && !tip.granted_at ? {} : { "set-cookie": DONE });
 
 // The role goes to one Discord account for each payment, from the browser that paid
 export async function rolePage(req, env) {
   const { tip } = await mine(req, env);
-  if (!tip || !tip.want_role) return redirect(`${PATH}/thanks`);
+  if (!tip || !tip.want_role) return redirect(THANKS);
   const p = await currentPerson(req, env);
   if (p && p.blocked) return plainThanks();
   const did = p && await env.DB.prepare("SELECT 1 FROM identities WHERE person_id = ? AND provider = 'discord'").bind(p.id).first();
-  if (!did) return redirect(`/board/signin/discord?return=${encodeURIComponent(PATH + "/role")}${p ? "&link=1" : ""}`);
+  if (!did) return redirect(`/board/signin/discord?return=${encodeURIComponent(ROLE)}${p ? "&link=1" : ""}`);
   // Taken before Discord is asked, so two accounts at once get one role
   if (!tip.person_id && await env.DB.prepare("UPDATE tips SET person_id = ? WHERE id = ? AND person_id IS NULL RETURNING id").bind(p.id, tip.id).first()) tip.person_id = p.id;
-  if (tip.person_id !== p.id) return redirect(`${PATH}/thanks`);
+  if (tip.person_id !== p.id) return redirect(THANKS);
   const got = tip.granted_at ? "given" : await giveTreat(env, p.id);
   if (got === "given") {
     await env.DB.prepare("UPDATE tips SET granted_at = COALESCE(granted_at, ?) WHERE id = ?").bind(now(), tip.id).run();
@@ -168,9 +172,9 @@ export async function rolePage(req, env) {
   // Given back only when Discord says this account is not in the server, so
   // another one can take it. No answer keeps it: the role may be there already
   if (got === "absent") await env.DB.prepare("UPDATE tips SET person_id = NULL WHERE id = ? AND person_id = ? AND granted_at IS NULL").bind(tip.id, p.id).run();
-  else return card(tr("Thank you"), html`${zyper()}<h1>${tr("Discord did not answer")}</h1><p class="sub">${tr("Your role is waiting for you. Try again in a moment.")}</p>`, html`<a class="btn pri full" href="${PATH}/role">${tr("Try again")}</a>`);
+  else return card(tr("Thank you"), html`${zyper()}<h1>${tr("Discord did not answer")}</h1><p class="sub">${tr("Your role is waiting for you. Try again in a moment.")}</p>`, html`<a class="btn pri full" href="${ROLE}">${tr("Try again")}</a>`);
   return card(tr("Thank you"), html`${zyper()}<h1>${tr("Join our Discord first")}</h1><p class="sub">${tr("Zyper could not find you on our Discord. Join it, then try again.")}</p>`,
-    html`<a class="btn pri full" href="https://discord.gg/Ust8sE22Tm" target="_blank" rel="noopener">${tr("Join our Discord")}</a><a class="btn full" href="${PATH}/role">${tr("Try again")}</a>`);
+    html`<a class="btn pri full" href="https://discord.gg/Ust8sE22Tm" target="_blank" rel="noopener">${tr("Join our Discord")}</a><a class="btn full" href="${ROLE}">${tr("Try again")}</a>`);
 }
 
 // --- The owner's page: nobody else sees who tipped, other maintainers included ---

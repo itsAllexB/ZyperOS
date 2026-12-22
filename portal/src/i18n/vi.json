@@ -371,7 +371,7 @@
  "If you left a tip, it arrived safely with Stripe. The page for your name and your Discord role opens only in the browser that paid.": "Nếu bạn đã gửi tiền ủng hộ, Stripe đã nhận được an toàn. Trang để nhập tên và nhận vai trò Discord chỉ mở trong trình duyệt đã thanh toán.",
  "Join our Discord": "Tham gia Discord của chúng tôi",
  "Join our Discord first": "Hãy tham gia Discord của chúng tôi trước",
- "Leave both unchecked and your tip stays private.": "Không chọn ô nào thì khoản ủng hộ của bạn được giữ riêng tư.",
+ "If you check nothing, your tip stays private.": "Không chọn ô nào thì khoản ủng hộ của bạn được giữ riêng tư.",
  "One moment": "Chờ một chút",
  "Optional": "Không bắt buộc",
  "Show my name, my words and {amount} on the tip page": "Hiển thị tên, lời nhắn của tôi và {amount} trên trang ủng hộ",

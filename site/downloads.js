@@ -24,6 +24,16 @@
     try { return JSON.parse(document.getElementById('page-words')?.textContent || '{}'); } catch { return {}; }
   })();
   const t = (text, values = {}) => (words[text] || text).replace(/\{(\w+)\}/g, (all, name) => name in values ? values[name] : all);
+  // How each card image is written, from ZyperOS Installer's own table
+  // (mk/site_devices.py writes #image-writers): which need the Installer, and
+  // which have closed files, so the page asks before they download
+  let writers = {};
+  try {
+    writers = JSON.parse(document.getElementById('image-writers')?.textContent || '{}');
+  } catch (error) {
+    writers = {};
+  }
+  const writer = id => writers[id] || { installer: true, closed: false, names: [] };
   let pending = false;
 
   function releaseFiles(release) {
@@ -60,20 +70,50 @@
     return files;
   }
   // A button for each device's card image the release has and the page
-  // doesn't, after the last one
+  // doesn't, at the end of its group's images: the Installer's (marked when
+  // it has closed files) or the one for any writer, before SHA256SUMS
   function addImageLinks(files) {
-    const images = () => [...panel.querySelectorAll('[data-download^="image-"]')];
-    const template = images()[0];
+    const template = panel.querySelector('[data-download^="image-"]');
+    const chip = panel.querySelector('.image-chip');
     if (!template) return;
     for (const key of [...files.keys()].sort()) {
       if (!key.startsWith('image-') || panel.querySelector(`[data-download="${key}"]`)) continue;
       const id = key.slice('image-'.length);
+      const how = writer(id);
+      const group = panel.querySelector(`[data-image-group="${how.installer ? 'installer' : 'any'}"]`);
+      if (!group) continue;
       const link = template.cloneNode(true);
       link.dataset.download = key;
       link.querySelector('strong').textContent = t('{name} card image', { name: deviceNames[id] || id });
-      const all = images();
-      all[all.length - 1].after(link);
+      link.querySelector('.image-chip')?.remove();
+      if (how.closed && chip) link.querySelector('strong').after(chip.cloneNode(true));
+      const images = group.querySelectorAll('[data-download^="image-"]');
+      if (images.length) images[images.length - 1].after(link);
+      else group.prepend(link);
     }
+  }
+  // Before a card image with closed files downloads: it needs ZyperOS
+  // Installer, which also writes a downloaded image. Download the image goes
+  // on to the file; a modified click (a new tab, save as) is not asked
+  const ask = document.getElementById('image-ask');
+  if (ask && typeof ask.showModal === 'function') {
+    const title = ask.querySelector('[data-ask-title]');
+    const image = ask.querySelector('[data-ask-image]');
+    panel.addEventListener('click', event => {
+      const link = event.target.closest('[data-download^="image-"]');
+      if (!link || !link.href || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const id = link.dataset.download.slice('image-'.length);
+      if (!writer(id).closed) return;
+      event.preventDefault();
+      title.textContent = t('{name} needs ZyperOS Installer', { name: deviceNames[id] || writer(id).names[0] || id });
+      image.href = link.href;
+      if (link.hasAttribute('download')) image.setAttribute('download', link.getAttribute('download'));
+      else image.removeAttribute('download');
+      ask.showModal();
+    });
+    ask.addEventListener('click', event => {
+      if (event.target === ask || event.target.closest('[data-ask-get], [data-ask-image]')) ask.close();
+    });
   }
   function applyRelease(release, files) {
     addImageLinks(files);

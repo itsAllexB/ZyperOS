@@ -66,5 +66,5 @@ async function personBy(env, where, binds, viaSession = false) {
 
 // Only paths of the Board itself: never a way to send someone elsewhere
 export function safeReturn(v) {
-  return typeof v === "string" && /^\/board(?:[/?#]|$)/.test(v) && !v.includes("//") && !v.includes("\\") ? v : "/board";
+  return typeof v === "string" && /^\/(?:board(?:[/?#]|$)|tips\/thanks(?:[?#]|$))/.test(v) && !v.includes("//") && !v.includes("\\") ? v : "/board";
 }
