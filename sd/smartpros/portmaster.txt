@@ -36,6 +36,9 @@ export SDL_KMSDRM_REQUIRE_DRM_MASTER=0
 # the Pixel 2 are Mesa's; this GPU's driver is ARM's, whose libGLESv2 carries
 # GBM itself, untried here.
 export SEATD_VTBOUND=0
+# Its Crusty opens "libudev.so", which this system has only as libudev.so.1,
+# and with none its udev calls called themselves for ever (found on a Pixel 2)
+export CRUSTY_LIBUDEV=/usr/lib/libudev.so.1
 
 # What device_info.txt guesses, put right: the chip by PortMaster's own name
 # for the A523's family, a527, which device_info.txt gives the Mali GPU

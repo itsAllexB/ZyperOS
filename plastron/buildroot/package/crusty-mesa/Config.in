@@ -1,0 +1,10 @@
+config BR2_PACKAGE_CRUSTY_MESA
+	bool "crusty-mesa"
+	depends on BR2_PACKAGE_MESA3D_PX2
+	depends on BR2_PACKAGE_LIBUDEV_ZERO
+	help
+	  A small library that lets PortMaster's Westonpack runtime draw
+	  with Mesa: its Crusty, made for Mali's own driver, loads it as
+	  its libudev (CRUSTY_LIBUDEV, ZyperOS's sd/<device>/
+	  portmaster.txt), and is told which libraries are Mesa's. With
+	  libudev-zero under it for the udev calls.

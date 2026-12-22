@@ -1,0 +1,24 @@
+gbm: keep libgbm's calls to itself
+
+libgbm's gbm_bo_get_stride() calls gbm_bo_get_stride_for_plane(), through the
+symbol, so a library loaded before it with functions of the same names gets
+that call. PortMaster's Westonpack preloads one, Crusty, whose
+gbm_bo_get_stride_for_plane() is its gbm_bo_get_stride(), which passes the
+call on to libgbm's: the two called each other until the stack ran out. Mali's
+own libgbm makes no such call. Bound to itself, as Mesa already binds others of
+its libraries (ld_args_bsymbolic).
+
+Upstream: N/A, for a program that takes libgbm's place
+Signed-off-by: Tarik Caramanico <tarikbc@users.noreply.github.com>
+
+--- a/src/gbm/meson.build
++++ b/src/gbm/meson.build
+@@ -26,7 +26,7 @@
+   files_gbm,
+   include_directories : incs_gbm,
+   c_args : [args_gbm],
+-  link_args : [ld_args_gc_sections],
++  link_args : [ld_args_gc_sections, ld_args_bsymbolic],
+   link_with : [libloader],
+   dependencies : [dep_libdrm, idep_xmlconfig],
+   gnu_symbol_visibility : 'hidden',

@@ -200,7 +200,7 @@ for b in $P/board/*/ports-libs.txt; do
 	[ "$b" = "$LIST" ] && continue
 	grep -v '^[[:space:]]*#' "$b" | while read -r so pkg opt who; do
 		[ -n "$so" ] || continue
-		case $so in lib*.so | lib*.so.*) ;; *) echo "  FAIL '$so' in $b is no soname" ;; esac
+		case $so in lib*.so | lib*.so.* | zyperos/lib*.so) ;; *) echo "  FAIL '$so' in $b is no soname" ;; esac
 		case $opt in - | BR2_PACKAGE_*) ;; *) echo "  FAIL $so: '$opt' is neither an option nor -" ;; esac
 		[ -n "$who" ] || echo "  FAIL $so: no word of what loads it"
 		grep -q "^$so " "$LIST" && echo "  FAIL $so is in both $LIST and $b"
@@ -709,7 +709,7 @@ fi
 BL=$P/board/px2/ports-libs.txt
 cp -R "$D/full" "$D/board"
 grep -v '^[[:space:]]*#' "$BL" | awk 'NF { print $1 }' > "$D/boardnames"
-while read -r so; do : > "$D/board/usr/lib/$so"; done < "$D/boardnames"
+while read -r so; do mkdir -p "$(dirname "$D/board/usr/lib/$so")"; : > "$D/board/usr/lib/$so"; done < "$D/boardnames"
 nb=$(($(wc -l < "$D/names") + $(wc -l < "$D/boardnames")))
 if out=$(sh "$LIBS" "$D/board" "$BL" 2>&1) && printf '%s\n' "$out" | grep -q "all $nb libraries"; then
 	ok "with the Pixel 2's own list: all $nb there passes"

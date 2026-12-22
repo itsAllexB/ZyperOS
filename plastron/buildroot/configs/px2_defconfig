@@ -71,6 +71,9 @@ BR2_PACKAGE_JACKSWITCH=y
 # ZyperOS's equalizer for ports: a LADSPA plugin alsa-lib's ladspa PCM runs
 # (launch.sh, while the equalizer is on)
 BR2_PACKAGE_ZYPEROS_EQ=y
+# PortMaster's Westonpack ports, drawn with Mesa (portmaster.txt's
+# CRUSTY_LIBUDEV)
+BR2_PACKAGE_CRUSTY_MESA=y
 # The USB port a host for a USB-C DAC, a device for a computer, by the ID pin
 BR2_PACKAGE_USBROLE=y
 BR2_PACKAGE_USBDRIVE=y

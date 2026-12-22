@@ -20,6 +20,7 @@ export SDL_KMSDRM_REQUIRE_DRM_MASTER=0
 export SEATD_VTBOUND=0
 export WRAPPED_PRELOAD_MALI=/usr/lib/libgbm.so.1
 export CRUSTY_GLES=2
+export CRUSTY_LIBUDEV=/usr/lib/zyperos/libcrusty-mesa.so
 
 pm_device() {
   DEVICE_NAME="BatleXP G350"

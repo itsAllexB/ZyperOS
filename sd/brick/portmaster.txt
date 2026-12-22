@@ -17,6 +17,9 @@ CUR_TTY=/dev/null
 # either: sd/pixel2/portmaster.txt). The Pixel 2's two other Westonpack
 # settings are its Mesa's; the Brick's GPU is PowerVR's, untried here.
 export SEATD_VTBOUND=0
+# Its Crusty opens "libudev.so", which this system has only as libudev.so.1,
+# and with none its udev calls called themselves for ever (found on a Pixel 2)
+export CRUSTY_LIBUDEV=/usr/lib/libudev.so.1
 
 # The pad's name for PortMaster's helpers (get_controls' param_device)
 PM_PARAM_DEVICE="trimui-brick"

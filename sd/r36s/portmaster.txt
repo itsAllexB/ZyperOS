@@ -108,6 +108,12 @@ export WRAPPED_PRELOAD_MALI=/usr/lib/libgbm.so.1
 # - Crusty then asked EGL for a context Mesa refused (EGL_BAD_MATCH); asked
 #   for GLES 2, all GL4ES needs, the game ran.
 export CRUSTY_GLES=2
+# - Its `drm` way (Alice In Clicheland: drm gl kiosk system), 2026-12-22:
+#   Crusty, under weston, opens "libudev.so", which this system has only as
+#   libudev.so.1, and with no libudev its udev calls called themselves for
+#   ever, one core busy and no picture. This names it one, plastron's
+#   crusty-mesa, which also tells Crusty which libraries are Mesa's.
+export CRUSTY_LIBUDEV=/usr/lib/zyperos/libcrusty-mesa.so
 
 # What device_info.txt guesses, put right. Its chip and memory: the RK3326
 # with 1 GB on the boards ZyperOS runs on (docs/devices/r36s.md, "Which

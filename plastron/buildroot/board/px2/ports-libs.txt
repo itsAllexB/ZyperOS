@@ -14,3 +14,4 @@ libEGL.so           libglvnd     BR2_PACKAGE_LIBGLVND    Westonpack's Crusty, wh
 libGLESv2.so        libglvnd     BR2_PACKAGE_LIBGLVND    Westonpack's Crusty, under weston and seatd
 libGLESv1_CM.so.1   libglvnd     BR2_PACKAGE_LIBGLVND    SDL, for Return to Castle Wolfenstein (iortcw), an OpenGL ES 1.1 port (without it: "Couldn't get a visual")
 libOpenGL.so.0      libglvnd     BR2_PACKAGE_LIBGLVND    SDL, for a port that asks for a desktop OpenGL context (without it SDL2's KMSDRM window gave it OpenGL ES 2.0)
+zyperos/libcrusty-mesa.so crusty-mesa BR2_PACKAGE_CRUSTY_MESA Westonpack's Crusty under weston, as its libudev (portmaster.txt's CRUSTY_LIBUDEV): without it Mesa gets Crusty's pretend display ("failed to initialize egl")

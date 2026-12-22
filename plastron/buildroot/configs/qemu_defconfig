@@ -76,6 +76,9 @@ BR2_PACKAGE_GAUGE=y
 # ZyperOS's equalizer for ports: a LADSPA plugin alsa-lib's ladspa PCM runs
 # (launch.sh, while the equalizer is on)
 BR2_PACKAGE_ZYPEROS_EQ=y
+# PortMaster's Westonpack ports, drawn with Mesa (portmaster.txt's
+# CRUSTY_LIBUDEV)
+BR2_PACKAGE_CRUSTY_MESA=y
 
 # Sound: ALSA, on virtio-snd
 BR2_PACKAGE_ALSA_LIB=y
