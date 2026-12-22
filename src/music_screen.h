@@ -2,6 +2,7 @@
 #ifndef ZYPEROS_MUSIC_SCREEN_H
 #define ZYPEROS_MUSIC_SCREEN_H
 
+#include "lyrrun.h"
 #include "app.h"
 
 /* MP4's music pages (src/music_screen.c, DESIGN.md 11.92) */
@@ -27,6 +28,14 @@ mp4_exit music_lyrics(app *a);
  * and written beside each song (src/lyrrun.h), behind a panel that counts
  * them; B stops it */
 void music_lyrics_get(app *a);
+/* Get Lyrics' three halves for a run that is not that screen's (Downloads'
+ * music lane, src/musicdl.h): the songs to ask about (the caller's to
+ * free; NULL none), with the list of the songs asked about lately opened;
+ * what a step settled (a song with no words remembered, the Lyrics page
+ * told of words that came); and the end, the list kept and let go */
+lyrrun_job *music_lyrics_jobs(int *count);
+void music_lyrics_took(const lyrrun_status *st);
+void music_lyrics_end(bool asked_any);
 /* MENU > Downloads' Music row: Album Art and Get Lyrics in a list, each
  * its own run (DESIGN.md 11.53) */
 void music_downloads(app *a);

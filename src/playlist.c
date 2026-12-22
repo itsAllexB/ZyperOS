@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <strings.h>
 #include <sys/stat.h>
 
@@ -139,6 +140,52 @@ bool pl_remove(pl_list *l, int i)
 	memmove(&l->songs[i], &l->songs[i + 1], (size_t)(l->n - 1 - i) * sizeof *l->songs);
 	l->n--;
 	return true;
+}
+
+bool pl_move(pl_list *l, int from, int to)
+{
+	char *song;
+
+	if (from < 0 || to < 0 || from >= l->n || to >= l->n || from == to) return false;
+	song = l->songs[from];
+	if (from < to) memmove(&l->songs[from], &l->songs[from + 1], (size_t)(to - from) * sizeof *l->songs);
+	else           memmove(&l->songs[to + 1], &l->songs[to], (size_t)(from - to) * sizeof *l->songs);
+	l->songs[to] = song;
+	return true;
+}
+
+bool pl_exists(const char *card, const char *name)
+{
+	char path[PL_PATH];
+
+	snprintf(path, sizeof path, "%s/" PL_DIR "/%s" PL_EXT, card, name);
+	if (access(path, F_OK) == 0) return true;
+	snprintf(path, sizeof path, "%s/" PL_DIR "/%s.m3u", card, name);
+	return access(path, F_OK) == 0;
+}
+
+bool pl_delete(const char *card, const char *name)
+{
+	char path[PL_PATH];
+	bool any;
+
+	snprintf(path, sizeof path, "%s/" PL_DIR "/%s" PL_EXT, card, name);
+	any = unlink(path) == 0;
+	snprintf(path, sizeof path, "%s/" PL_DIR "/%s.m3u", card, name);
+	if (unlink(path) == 0) any = true;
+	return any;
+}
+
+bool pl_rename(const char *card, const char *from, const char *to)
+{
+	pl_list l;
+	bool ok;
+
+	if (!pl_name_ok(to) || pl_exists(card, to) || !pl_read(card, from, &l)) return false;
+	ok = pl_write(card, to, &l);
+	pl_free(&l);
+	if (ok) pl_delete(card, from);
+	return ok;
 }
 
 bool pl_name_ok(const char *name)

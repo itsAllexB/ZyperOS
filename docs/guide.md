@@ -877,7 +877,7 @@ behind it.
 |---|---|
 | **Download** | first, so **A**, **A** from MENU gets everything: every kind that is in it, the servers at the same time. Its value says how much and how long (`186 MB · about 12 min`), `Nothing to fetch`, `Needs Wi-Fi`, or how far a download has got (`Downloading · 41%`); over the keys, what it adds and what the card has (`186 MB to fetch · 11.2 GB free`), in red when the card would keep less than 200 MB, and then **A** says `Not enough room on the card` |
 | **Covers**, **Videos**, **Names and Details**, **Achievements**, **Cheats** | each kind with its mark and what is still missing (`41 missing`, `63 to fetch`, `199 to look up`, `150 to download`, `640 to check`), `Complete`, `Ready offline`, `Off` or `Link your account`. **LEFT** and **RIGHT** take a kind in or out of **Download**, and its size and time change at once. Over the keys, where it comes from and its room on the card. **A** opens the kind's own page, below |
-| **Music** | on a card with music, the last row: **A** opens **Album Art** and **Get Lyrics**, which get covers and lyrics for the songs in MP4 (see MP4). It is one row down from Cheats: the rows scroll |
+| **Music** | on a card with music, the last row, one down from Cheats (the rows scroll): album covers and lyrics for the songs in MP4. **Download** gets them with everything else; **Left/Right** turns that off. Its value says how many albums and songs there are to look up. **A** opens **Album Art** and **Get Lyrics** to run one by itself (see MP4) |
 | **Y** Systems | a table: a row per system, a column per kind. A cell says what is missing, a tick when nothing is, or a dash when it is off for that system. **A** switches the cell, **X** deletes its videos or achievement sets (after a question), **Y** opens the system's games |
 | **START** Settings | **SteamGridDB**'s key; **Video Snaps**; **Names and Details** (`On` or `Off`, the same as its row); and **On the Card**, each kind's room, where **A** deletes every video snap or every achievement set, after a question. The ScreenScraper and RetroAchievements accounts are rows of **MENU > Connections** |
 
@@ -2662,6 +2662,9 @@ row for them, and one with no music at all opens on their shelf as before).
 - **Playlists** has **Favorites**, three lists ZyperOS keeps by itself
   (**Recently Added**, **Recently Played**, **Most Played**, fifty songs
   each), your own playlists, and **New Playlist**, which asks for a name.
+  **X** on one of your own playlists renames or deletes it (its songs stay
+  on the card), and on a playlist's page a song's More has **Move Up** and
+  **Move Down**.
   With songs in the card's **Menu Music** folder, a **Menu Music** row plays
   them here too, so they need not be on the card twice.
 - **Artists** lists who the card's albums are by. An artist opens **All
@@ -2865,7 +2868,8 @@ the song. The top bar of Now Playing shows the two pages: Up for Lyrics,
 Down for Up Next.
 
 **Get Lyrics**, in MENU anywhere in MP4, finds the words of the songs that
-have none, over Wi-Fi. It asks LRCLIB, a free lyrics database that needs no
+have none, over Wi-Fi. MENU > Downloads' **Download** gets them too, and
+album covers, with everything else it downloads. It asks LRCLIB, a free lyrics database that needs no
 account, by each song's title and artist, and saves what it finds beside the
 song as a `.lrc` file, with a time for each line where LRCLIB has them. So
 the words are on the card from then on, with no Wi-Fi, and a computer's

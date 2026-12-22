@@ -8,6 +8,7 @@
 #include "i18n.h"
 #include "covercolor.h"
 #include "mp4art.h"
+#include "musicdl.h"
 #include "mp4c.h"
 #include "mp4idx.h"
 #include "music_screen.h"
@@ -1151,6 +1152,12 @@ void xfer_after_write(const char *abs)
 /* Album Art, from MP4's menu: MusicBrainz and the Cover Art Archive, for the
  * albums mp4art_jobs chooses. The covers change on the shelf behind the panel
  * as they arrive. B stops. */
+/* Album Art's two halves for a run that is not this screen's (Downloads'
+ * music lane, src/musicdl.h): the albums to ask about, and a cover that
+ * arrived */
+int mp4_art_jobs(mp4art_job *jobs, int max) { return mp4art_jobs(jobs, max); }
+void mp4_art_landed(app *a, int al, const char *rg) { album_art_landed(a, al, rg); }
+
 void album_art_screen(app *a)
 {
 	mp4art_job *jobs;
@@ -1167,6 +1174,9 @@ void album_art_screen(app *a)
 		timed_message(a, T(S_MP4_ART_TITLE), &row, 1, 0, ZYPEROS_ACCENT);
 		return;
 	}
+	/* Downloads' music lane is getting the covers behind the screens
+	 * (src/musicdl.h): its run is the one, and this panel's would end it */
+	if (musicdl_running()) { uisound_play(DS_SOUND_DENY); return; }
 	jobs = calloc((size_t)(g_mp4.nalbums > 0 ? g_mp4.nalbums : 1), sizeof *jobs);
 	if (!jobs) return;
 	n = mp4art_jobs(jobs, g_mp4.nalbums);

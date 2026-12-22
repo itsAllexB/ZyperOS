@@ -633,6 +633,12 @@ EXTRA = {
     # its Music row under the cursor, on a card with songs: the rows under Download gone up by one
     # (Covers out, the mark of more over them), what the row gets over the keys
     "downloads-music": ("demo", "PS1", ["--downloads", "40"]),
+    # ...its lane going (how far it has got in the row's value), and a run of the music lane alone,
+    # the song it asks about where a game's name stands
+    "downloads-music-running": ("demo", "PS1", ["--downloads", "42"]),
+    # ...and Music turned off (Left or Right on its row): Off, the row dim
+    "downloads-music-off": ("demo", "PS1", ["--downloads", "40"]),
+    "downloads-music-run": ("demo", "PS1", ["--downloads", "43"]),
     "downloads-running": ("demo", "PS1", ["--downloads", "1"]),
     "downloads-done": ("demo", "PS1", ["--downloads", "2"]),
     "downloads-offline": ("demo", "PS1", ["--downloads", "3"]),
@@ -805,7 +811,7 @@ CONFIRM_QUESTIONS = (
     "pico8-reset", "game-reset", "splore-wifi", "cheats-crash", "cheats-first", "hotkeys-swap",
     "hotkeys-reset-game", "hotkeys-reset-system", "hotkeys-reset-every", "storage-unused-art",
     "storage-old-states", "storage-ds-copies", "storage-system-snaps", "storage-media-folder", "storage-media-file",
-    "storage-orphan-port", "game-delete", "port-delete", "update-rollback", "collection-delete",
+    "storage-orphan-port", "game-delete", "port-delete", "update-rollback", "collection-delete", "playlist-delete",
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
@@ -913,6 +919,7 @@ SHOT_SETTINGS = {**R.SHOT_SETTINGS,
                  "screens-scanlines-shelf": {"launcher_shader": "scanlines"},
                  "screens-lcd-menu": {"launcher_shader": "lcd", "launcher_strength": "50"},
                  "menu-saver-off": {"saver": "0"},
+                 "downloads-music-off": {"dl.off.music": "1"},
                  "mp4-grid": {"view.MP4": "grid"},
                  "mp4-list": {"view.MP4": "list"}}
 
@@ -943,7 +950,8 @@ _NOW = ["--nowplaying", "0", "0", "83"]
 _FAVS = ("Music/Playlists/Favorites.m3u8",
          "#EXTM3U\n../Demo Library/First Light/01 First Light.mp3\n../Demo Library/First Light/02 Open Road.mp3\n"
          "../Demo Library/First Light/03 Home Again.mp3\n")
-_ROAD = ("Music/Playlists/Road Trip.m3u8", "#EXTM3U\n../Demo Library/First Light/02 Open Road.mp3\n")
+_ROAD = ("Music/Playlists/Road Trip.m3u8", "#EXTM3U\n../Demo Library/First Light/02 Open Road.mp3\n"
+         "../Demo Library/First Light/01 First Light.mp3\n../Demo Library/First Light/03 Home Again.mp3\n")
 _WORDS = ("Music/Demo Library/First Light/01 First Light.lrc",
           "[00:08.00]Kettle on, the street is still\n[01:20.00]Blue behind the window sill\n"
           "[01:26.00]Nobody up but the birds and me\n[01:32.00]First light over the factory\n")
@@ -970,6 +978,9 @@ for _name, _args, _files in (
         ("music-lyrics-none", ["--music", "lyrics"] + _NOW, None),
         ("music-more", ["--music", "more", "0"], None),
         ("music-more-list", ["--music", "more", "2"], [_FAVS, _ROAD]),
+        # ...its cursor on Move Down, under the fold, and X on the playlist itself: Rename and Delete
+        ("music-more-list-down", ["--music", "more", "2", "6"], [_FAVS, _ROAD]),
+        ("music-playlist-more", ["--music", "playlist-more"], [_ROAD]),
         ("music-search", ["--music", "search"], None)):
     EXTRA.setdefault(_name, ("media", "MP4", _args))
     if _files:

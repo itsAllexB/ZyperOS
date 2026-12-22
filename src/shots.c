@@ -1276,6 +1276,7 @@ static void shot_ask_text(cq_id q, const char *item, char *out, size_t n)
 	/* a test build's first start: its version */
 	case CQ_TEST_START: cq_text(q, out, n, item ? item : "1.1.2-rc.3"); break;
 	case CQ_COLLECT_DELETE: cq_text(q, out, n, item ? item : "Couch Co-op"); break;
+	case CQ_PLAYLIST_DELETE: cq_text(q, out, n, item ? item : "Road Trip"); break;
 	case CQ_DL_DELETE_VIDEOS: cq_text(q, out, n, mb525); break;
 	case CQ_DL_DELETE_SETS: cq_text(q, out, n, mb38); break;
 	case CQ_DL_SYS_VIDEOS: cq_text(q, out, n, item ? item : "Game Boy", mb525); break;

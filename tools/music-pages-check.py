@@ -19,7 +19,8 @@ whatever system SELECT was pressed on. Y on a song makes it a favorite,
 written to Music/Playlists/Favorites.m3u8 as a line a computer's player
 reads, and Playlists lists the favorites with that song. B from page to page
 leaves MP4 to the home. Playlists has Menu Music where the card's Menu Music
-folder has songs, and A on it plays them.
+folder has songs, and A on it plays them. A song's More on a playlist's page moves it up, and X on one
+of the card's own playlists deletes it after a question.
 
 Every wait is for an event, never a time: a string drawn (src/ui.c's "fit:
 drawn: "), a screen's foot the same in two shots or the same as its earlier
@@ -266,6 +267,44 @@ def run(desk, tmp, card):
                 key('select')          # Now Playing closes: the playlists
                 ok = waited(foot_of('lists'), 'SELECT: the playlists again')
             if ok:
+                # Road Trip, one of the card's own, the row over Menu Music: its second song moved
+                # up by its More, then the playlist deleted by X on its row, its songs untouched
+                road = card / 'Music/Playlists/Road Trip.m3u8'
+                key('up')
+                key('a')
+                ok = waited(lambda: drawn('Playlists / Road Trip'), 'A on Road Trip: its page')
+            if ok:
+                key('down')
+                key('x')
+                ok = waited(lambda: drawn('Move Up'), 'X on its second song: More, with Move Up')
+                check(ok and not drawn('Move Down'), 'a playlist\'s last song can move up, and not down')
+            if ok:
+                for _ in range(5):     # Play Next, Add to Up Next, Add to Playlist, Favorite, Remove: Move Up
+                    key('down')
+                key('a')
+                ok = waited(lambda: road.read_text().split('\n')[1].endswith('02 Open Road.mp3'),
+                            'Move Up: the song first in the playlist\'s file')
+            check(ok, 'Move Up in a song\'s More moves it a place up in its playlist')
+            if ok:
+                key('b')
+                # Its foot has X More here, the row being one of the card's own
+                ok = waited(on_screen('lists-own'), 'B: the playlists again')
+            if ok:
+                key('x')
+                ok = waited(lambda: drawn('Delete Playlist') and drawn('Rename Playlist'), 'X on Road Trip: Rename and Delete')
+            if ok:
+                key('down')
+                key('a')
+                ok = waited(lambda: drawn('Delete Road Trip? Its songs stay on the card.'), 'Delete Playlist asks first')
+            if ok:
+                key('right')           # from Cancel to Delete
+                key('a')
+                ok = waited(lambda: not road.exists(), 'Delete: the playlist\'s file gone')
+            check(ok and (card / 'Music/Demo Library/First Light/02 Open Road.mp3').exists(),
+                  'X on a playlist of the card\'s own deletes it after a question, and never a song')
+            if ok:
+                ok = waited(on_screen('lists2'), 'the playlists again, without it')
+            if ok:
                 key('b')
                 ok = waited(on_screen('library'), 'B: the Library')
             if ok:
@@ -328,6 +367,10 @@ def main():
         desk.card_sounds(card)
         quit_check.no_song_popup(card)
         # The first song's words, as a computer's player keeps them: a line a time
+        # A playlist of the card's own, as a computer's player writes one
+        (card / 'Music/Playlists').mkdir(parents=True, exist_ok=True)
+        (card / 'Music/Playlists/Road Trip.m3u8').write_text(
+            '#EXTM3U\n../Demo Library/First Light/01 First Light.mp3\n../Demo Library/First Light/02 Open Road.mp3\n')
         # Two songs for the menus, in the folder of their own
         (card / 'Menu Music').mkdir(exist_ok=True)
         for tune in ('Tune A.mp3', 'Tune B.mp3'):

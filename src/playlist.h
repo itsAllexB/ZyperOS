@@ -42,6 +42,18 @@ int  pl_find(const pl_list *l, const char *song);
 /* At its end; false when it is in it already or there was no memory */
 bool pl_add(pl_list *l, const char *song);
 bool pl_remove(pl_list *l, int i);
+/* The song at `from` to place `to`, the songs between a place along; false
+ * for a place that is not in the list, or the same one */
+bool pl_move(pl_list *l, int from, int to);
+/* Whether the card has a playlist of this name (.m3u8 or .m3u) */
+bool pl_exists(const char *card, const char *name);
+/* The playlist's file taken away (its .m3u too), never a song; false when
+ * it had none */
+bool pl_delete(const char *card, const char *name);
+/* The playlist under another name: written whole as `to`, then `from`
+ * taken away. False when `to` is no name a playlist can have, is one the
+ * card has already, or could not be written: `from` stands then. */
+bool pl_rename(const char *card, const char *from, const char *to);
 
 /* The card's playlists by name, the favorites left out, up to `max`: how
  * many. In name order, case aside. */

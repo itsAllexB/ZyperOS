@@ -331,6 +331,29 @@ def main():
         check(f'mp4: resumed {SONG} at 20.0, paused' in log and row(card) == f'paused\tall\t20.0\t{SONG}',
               'Shuffle All again from that song, paused')
 
+        # A list (a playlist, Menu Music's folder, an album with a song put in): its songs
+        # are in a file of their own beside the row, and the start plays that list again,
+        # a song from outside the library with it
+        print('a list\'s song:')
+        tune = 'Menu Music/Tune A.mp3'
+        (card / 'Menu Music').mkdir(exist_ok=True)
+        shutil.copy(card / SONG, card / tune)
+        (card / 'Music/.media').mkdir(parents=True, exist_ok=True)
+        (card / 'Music/.media/resume-queue').write_text(
+            'ZMQ1\nid\t1.1.000000001\nstate\tplaying\nat\t20.0\nmode\t0\nseed\t1\nbook\t0\nvideos\t0\n'
+            f'names\t1\nall\t0\nspeed\t1.00\nroot\t{card}\nartist\t\nalbum\t\nn\t2\npos\t0\norder\t0 1\n'
+            f'track\t{tune}\ntrack\t{SONG}\n')
+        row(card, f'playing\tlist\t20.0\t{tune}', True)
+        log = start(desk, tmp, card, 'list', NOW, settle=says(f'paused\tlist\t20.0\t{tune}'))
+        check(f'mp4: resumed {tune} at 20.0 in its list, paused' in log and row(card) == f'paused\tlist\t20.0\t{tune}',
+              'the list again from that song, paused, a song of the Menu Music folder too')
+        # ...and with the file gone, the song's album, as before lists were kept
+        (card / 'Music/.media/resume-queue').unlink()
+        row(card, f'playing\tlist\t20.0\t{SONG}', True)
+        log = start(desk, tmp, card, 'list-gone', NOW, settle=says(f'paused\talbum\t20.0\t{SONG}'))
+        check(f'mp4: resumed {SONG} at 20.0, paused' in log and row(card) == f'paused\talbum\t20.0\t{SONG}',
+              'a list whose file is gone comes back as the song\'s album')
+
         # The home drawn is the start over: a resume comes before it
         print('nothing to resume:')
         row(card, f'paused\talbum\t83.4\t{SONG}', True)

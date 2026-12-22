@@ -1159,3 +1159,68 @@ ja = 検索
 it = Ricerca
 vi = Tìm kiếm
 ko = 검색
+
+[mp4.pl_rename]
+note = A row of the list X opens on one of the card's own playlists (MP4, Playlists), and the on-screen keyboard's title for its new name. Title Case
+en = Rename Playlist
+zh-Hans = 重命名播放列表
+es = Renombrar lista
+pt-BR = Renomear Playlist
+fr = Renommer la playlist
+de = Playlist umbenennen
+ja = プレイリスト名を変更
+it = Rinomina playlist
+vi = Đổi tên danh sách phát
+ko = 재생목록 이름 변경
+
+[mp4.pl_delete]
+note = A row of the list X opens on one of the card's own playlists: delete that playlist (its file), never its songs. Also the heading of the question it asks. Title Case
+en = Delete Playlist
+zh-Hans = 删除播放列表
+es = Borrar lista
+pt-BR = Apagar Playlist
+fr = Supprimer la playlist
+de = Playlist löschen
+ja = プレイリストを削除
+it = Elimina playlist
+vi = Xóa danh sách phát
+ko = 재생목록 삭제
+
+[mp4.pl_delete_ask]
+note = The question Delete Playlist asks, over its two answers (Delete, Cancel); %s is the playlist's name. Says the songs stay.
+en = Delete %s? Its songs stay on the card.
+zh-Hans = 删除“%s”？其中的歌曲会留在存储卡上。
+es = ¿Borrar %s? Sus canciones se quedan en la tarjeta.
+pt-BR = Apagar %s? As músicas dela ficam no cartão.
+fr = Supprimer %s ? Ses morceaux restent sur la carte.
+de = %s löschen? Die Songs bleiben auf der Karte.
+ja = 「%s」を削除しますか？曲はカードに残ります。
+it = Eliminare %s? I suoi brani restano sulla scheda.
+vi = Xóa %s? Bài hát vẫn còn trên thẻ nhớ.
+ko = %s 재생목록을 삭제할까요? 노래는 카드에 남습니다.
+
+[mp4.more_up]
+note = A row of a song's More list on a playlist's page: move the song one place up in that playlist. Title Case
+en = Move Up
+zh-Hans = 上移
+es = Subir
+pt-BR = Mover para Cima
+fr = Monter
+de = Nach oben
+ja = 上へ移動
+it = Sposta su
+vi = Chuyển lên
+ko = 위로 이동
+
+[mp4.more_down]
+note = A row of a song's More list on a playlist's page: move the song one place down in that playlist. Title Case
+en = Move Down
+zh-Hans = 下移
+es = Bajar
+pt-BR = Mover para Baixo
+fr = Descendre
+de = Nach unten
+ja = 下へ移動
+it = Sposta giù
+vi = Chuyển xuống
+ko = 아래로 이동

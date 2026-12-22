@@ -6,6 +6,7 @@
  * what MP4 is open over, an album's tracks, MP4's shelf, Album Art, and
  * album covers sent from the web page. The screens are src/mp4_screen.c;
  * Now Playing is src/nowplaying_screen.c. */
+#include "mp4art.h"
 #include "app.h"
 #include "panel.h"
 
@@ -27,5 +28,12 @@ char *albums_wanted(size_t *len, char *why, size_t wn);
 char *album_pick(int id, const char *json, size_t n, size_t *len,
                  char *why, size_t wn);
 void xfer_after_write(const char *abs);
+
+/* Album Art's albums to ask about (every one with no cover, or one too
+ * small), up to `max`: how many; and a cover that arrived for album `al`
+ * from release group `rg`, remembered and shown. For Downloads' music lane
+ * (src/musicdl.h). */
+int  mp4_art_jobs(mp4art_job *jobs, int max);
+void mp4_art_landed(app *a, int al, const char *rg);
 
 #endif

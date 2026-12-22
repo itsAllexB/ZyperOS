@@ -116,6 +116,36 @@ static void names(void)
 	}
 }
 
+/* A playlist's songs put in another order, and the playlist under another
+ * name or gone, its songs untouched */
+static void edits(const char *card)
+{
+	pl_list l = { 0 }, back = { 0 };
+	char names[8][PL_NAME];
+
+	CHECK(pl_add(&l, "Music/A/one.mp3") && pl_add(&l, "Music/A/two.mp3") && pl_add(&l, "Music/B/three.mp3") &&
+	      pl_add(&l, "Music/B/four.mp3"), "a list of four");
+	CHECK(pl_move(&l, 0, 2) && !strcmp(l.songs[0], "Music/A/two.mp3") && !strcmp(l.songs[1], "Music/B/three.mp3") &&
+	      !strcmp(l.songs[2], "Music/A/one.mp3") && !strcmp(l.songs[3], "Music/B/four.mp3"), "a song moved down two places");
+	CHECK(pl_move(&l, 3, 0) && !strcmp(l.songs[0], "Music/B/four.mp3") && !strcmp(l.songs[1], "Music/A/two.mp3") &&
+	      !strcmp(l.songs[3], "Music/A/one.mp3") && l.n == 4, "the last song moved to the top");
+	CHECK(!pl_move(&l, 1, 1) && !pl_move(&l, -1, 2) && !pl_move(&l, 0, 4), "a move to nowhere was made");
+	CHECK(pl_write(card, "Mix", &l) && pl_exists(card, "Mix") && !pl_exists(card, "Mixed"), "the list written");
+	CHECK(pl_write(card, "Other", &l), "a second list");
+	CHECK(!pl_rename(card, "Mix", "Other") && pl_exists(card, "Mix"), "renamed over a playlist the card has");
+	CHECK(!pl_rename(card, "Mix", "a/b") && !pl_rename(card, "Mix", "") && !pl_rename(card, "Mix", PL_FAVORITES) &&
+	      pl_exists(card, "Mix"), "renamed to a name no playlist can have");
+	CHECK(!pl_rename(card, "None", "Else") && !pl_exists(card, "Else"), "a playlist that is not there was renamed");
+	CHECK(pl_rename(card, "Mix", "Long Drive") && !pl_exists(card, "Mix") && pl_read(card, "Long Drive", &back) &&
+	      back.n == 4 && !strcmp(back.songs[0], "Music/B/four.mp3") && !strcmp(back.songs[3], "Music/A/one.mp3"),
+	      "a playlist renamed keeps its songs in their order");
+	pl_free(&back);
+	CHECK(pl_delete(card, "Long Drive") && !pl_exists(card, "Long Drive") && !pl_delete(card, "Long Drive") &&
+	      pl_exists(card, "Other"), "a playlist deleted, and no other");
+	CHECK(pl_delete(card, "Other") && pl_names(card, names, 8) >= 0, "the second one deleted");
+	pl_free(&l);
+}
+
 int main(void)
 {
 	char card[128], cmd[300];
@@ -126,10 +156,11 @@ int main(void)
 	lines();
 	files(card);
 	names();
+	edits(card);
 	snprintf(cmd, sizeof cmd, "rm -rf '%s'", card);
 	if (system(cmd)) return 2;
 	if (fails) { fprintf(stderr, "playlist-check: %d failed\n", fails); return 1; }
 	printf("playlist-check: a line as a song and a song as its line, a list written and read back, a computer's "
-	       ".m3u, the favorites apart, the names a playlist can have\n");
+	       ".m3u, the favorites apart, the names a playlist can have, a song moved, a playlist renamed and deleted\n");
 	return 0;
 }
