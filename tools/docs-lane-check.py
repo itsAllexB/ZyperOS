@@ -24,7 +24,8 @@
   and a folder that is no docs though its parent is (site/releases)
 - a tool that lists files by a pattern (git ls-files '*.py', ROOT's
   rglob('*.py')) reads every docs file the pattern takes, unless its
-  check is on their row; one whose pattern takes no docs file does not,
+  check is on their row, and one that lists them all (git ls-files, -z)
+  reads every one; one whose pattern takes no docs file does not,
   nor one whose listing is of another folder ((ROOT / 'src').rglob)
 - a row whose checks are "-" is docs that no check reads
 - a check the list names must be a make target the Makefile or mk/ has
@@ -108,6 +109,9 @@ CASES = {
     'tools/release.py': (b'import os\np = os.path.join(ROOT, "site", "releases", f"{t}.md")\n', False),
     'site/gen.py': (b'x = 1\n', False),
     'tools/pyall.py': (b"import subprocess\nout = subprocess.run(['git', 'ls-files', '*.py'], capture_output=True)\n", True),
+    'tools/lsall.py': (b"import subprocess\nout = subprocess.run(['git', 'ls-files'], capture_output=True)\n", True),
+    'tools/lsallz.py': (b'import subprocess\nsubprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"],\n    check=True)\n', True),
+    'tools/lsone.py': (b"import subprocess\nsubprocess.run(['git', 'ls-files', '--error-unmatch', 'src/x.c'])\n", False),
     'tools/rgl.py': (b"for f in ROOT.rglob('*.py'):\n    open(f)\n", True),
     'tools/txtall.py': (b"for f in ROOT.rglob('*.tsv'):\n    open(f)\n", False),
     'tools/scoped.py': (b"for f in sorted((ROOT / 'src').rglob('*.py')):\n    open(f)\n", False),

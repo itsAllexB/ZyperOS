@@ -2,57 +2,59 @@
 # checks that do read them. A pull request that changes only these merges
 # with `tools/merge-train.py --docs N`, at any time. make check-docs-lane
 # holds the list to that: a path some other check or tool reads leaves it.
-README.md	check-bgm-tracks
-docs/**	-
+# check-writer-names reads every text file git tracks and check-design-files
+# every picture, font, model and sound, so every row names both
+README.md	check-bgm-tracks check-design-files check-writer-names
+docs/**	check-design-files check-writer-names
 # read by the gate's own checks and tools, so firmware
 not	docs/building.md
 not	docs/releases/**
 not	docs/porting.md
 not	docs/simulator.md
 not	docs/updates.md
-not	docs/design/**
-site/**	check-blog check-site-devices check-installer
-mk/site.sh	check-blog check-site-devices
-mk/site_header.py	check-blog check-site-devices py-compile check-db-close
-mk/blog.py	check-blog py-compile check-db-close
-mk/site_devices.py	check-site-devices py-compile check-db-close
-res/readme/**	check-blog check-site-devices check-installer
+# check-installer reads the site's list of handhelds, its 3D and the README
+# shots the installer's page takes (installer/tools/design-files.py --check)
+site/**	check-blog check-site-devices check-fix-page check-download-images check-installer check-design-files check-writer-names
+# what builds the site: check-blog, check-site-devices and check-fix-page each build it whole
+mk/site.sh	check-blog check-site-devices check-fix-page check-design-files check-writer-names
+mk/site_header.py	check-blog check-site-devices check-fix-page check-design-files check-writer-names py-compile check-db-close
+mk/site_i18n.py	check-blog check-site-devices check-fix-page check-design-files check-writer-names py-compile check-db-close
+mk/blog.py	check-blog check-site-devices check-fix-page check-design-files check-writer-names py-compile check-db-close
+mk/blog_i18n.py	check-blog check-site-devices check-fix-page check-design-files check-writer-names py-compile check-db-close
+# check-download-images and check-release-labels import it (image_writers)
+mk/site_devices.py	check-blog check-site-devices check-fix-page check-download-images check-release-labels check-design-files check-writer-names py-compile check-db-close
+res/readme/**	check-blog check-site-devices check-installer check-design-files check-writer-names
 # File Transfer's page shows it, and check-portal reads it
 not	res/readme/zyper-photo.jpg
-# the installers' icons are drawn from it (installer/tools/icons.sh)
-not	res/readme/icon.svg
-discord/**	node-check py-compile check-db-close
-portal/**	check-board node-check
-# tools/designdef.py writes it, and make check-design compares it
+discord/**	node-check check-design-files check-writer-names py-compile check-db-close
+portal/**	check-board node-check check-design-files check-writer-names
+# design/tools/designdef.py writes it, and make check-design compares it
 not	portal/public/board/board.css
-video/**	node-check py-compile check-db-close
-installer/ui/3d/**	check-installer
-android/app/src/main/assets/3d/**	check-installer
+video/**	node-check check-design-files check-writer-names py-compile check-db-close
 # check-db-close reads every Python file git tracks (git ls-files '*.py')
 # Tools that write docs files and read only what they draw from
-allow	tools/board-art.py	draws the Board's art and the README's step pictures
-allow	tools/board-og.html	the Board's link picture, drawn in a browser
-allow	tools/designdef.py	writes the Board's tokens (the one it compares is not docs)
-allow	tools/genzyper.py	draws Zyper's stills for the README and the site
-allow	tools/site-art.sh	draws the site's and the Board's art
+allow	design/tools/board-art.py	draws the Board's art and its emails' pictures
+allow	design/tools/site-art.sh	draws the site's icons and link picture
 allow	tools/site-music.py	writes the site's music section
 allow	tools/site-og.html	the site's link picture, drawn in a browser
 allow	tools/site-og-handheld.html	each handheld's link picture, drawn in a browser
 allow	tools/site-og-handhelds.sh	draws each handheld's link picture
-allow	tools/site-pixel-icons.py	draws the site's pixel icons
+allow	design/tools/site-pixel-icons.py	draws the site's pixel icons
 allow	tools/build-brick-model.py	renders the Brick from its README shots for the site
 allow	tools/build-brickpro-model.py	renders the Brick Pro from its README shots for the site
 allow	tools/build-g350-model.py	renders the G350 from its README shots for the site
-allow	tools/build-pixel2-model.py	renders the Pixel 2 from its README shots for the site
+allow	design/tools/build-pixel2-model.py	renders the Pixel 2 from its README shots for the site
 allow	tools/build-r36s-model.py	renders the R36S from its README shots for the site
 allow	tools/build-rg35xxsp-model.py	renders the RG35XX SP from its README shots for the site
 allow	tools/build-rgb20s-model.py	renders the RGB20S from its README shots for the site
-allow	tools/build-smartpro-model.py	renders the Smart Pro from its README shots for the site
+allow	design/tools/build-smartpro-model.py	renders the Smart Pro from its README shots for the site
 allow	tools/readme-art.py	draws the README's banner, numbers and buttons
 allow	tools/readme-art.html	the README's banner, numbers and buttons, drawn in a browser
-# check-installer runs it (installer/tools/check-design.sh): the site's,
-# the README's and the installers' 3D rows name that check
-allow	installer/tools/site-3d.py	copies the site's 3D handhelds into the installers, or checks the copy
+# check-installer runs it (installer/tools/check-design.sh): the site's and
+# the README's rows name that check
+allow	installer/tools/design-files.py	copies the page's files into the installer's build, or says which is missing
+# The Android app's build, which no check of the gate runs: it takes site/devices.json as it is
+allow	android/app/build.gradle.kts	copies the site's list of handhelds into the app
 # The lane's own runner: it runs the Board's check (npm ci in the scratch tree's portal/)
 allow	tools/merge-train.py	runs the docs lane's checks in a scratch tree (--docs)
 # Name a docs/ of their own project, or of a scratch folder: not the repository's
@@ -64,9 +66,12 @@ allow	plastron/buildroot/package/mesa3d-px2/mesa3d-px2.hash	Mesa's own docs/lice
 allow	plastron/buildroot/package/mesa3d-px2/mesa3d-px2.mk	Mesa's own docs/license.rst
 allow	installer/src-tauri/vendor/fatfs/Cargo.toml	the vendored crate's own README.md
 allow	installer/ui/vendor/three/package.json	the vendored package's own README.md and docs
-allow	res/system-art/original/groups/arcade.json	an image prompt's words ("video/audio ports")
+allow	design/systems/original/groups/arcade.json	an image prompt's words ("video/audio ports")
 allow	tools/merge-train-check.py	makes a docs/ in a scratch repository of its own
 allow	tools/closedcheck-check.sh	makes a site/ in a scratch folder of its own ($T)
 # Name docs paths without reading them
+allow	.github/workflows/android.yml	starts the Android app's workflow when site/devices.json changes
+allow	.github/workflows/installer.yml	starts the installer's workflow when the site's 3D files change
+allow	.github/codeql/codeql-config.yml	leaves the Board's vendored player out of CodeQL
 allow	tools/release.sh	lists docs/* among the changes that need no new image
 allow	tools/qemu-run.sh	names docs/qemu.md in what it prints

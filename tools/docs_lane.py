@@ -26,7 +26,7 @@ patch), that names a docs file in its code (not in a comment or a
 docstring), unless it is a script
 one of that row's checks runs or an "allow" line names it, and every such
 file that lists files by a pattern (git ls-files '*.py', rglob('*.py'))
-taking a docs file of that row. A path is seen
+taking a docs file of that row, or lists them all (git ls-files). A path is seen
 from the root, after ./ or ../, after a root ($ROOT/, $(TOP)/, {ROOT}/),
 as a quoted folder ("site", ROOT / "site") and as its quoted parts ("res",
 "readme"). A path some firmware check reads is not docs: take it off the
@@ -59,6 +59,8 @@ MARKUP = (".html", ".htm", ".svg", ".xml", ".vue")
 # rglob('*.py'), glob('**/*.py')) reads every docs file the pattern takes
 LISTINGS = (r"ls-files\b[^\n]*?[\"'](\*\.\w+)[\"']", r"\.rglob\(\s*[\"'](\*\.\w+)[\"']",
             r"(?<!r)glob\(\s*[\"']\*\*/(\*\.\w+)[\"']")
+# git ls-files with no pattern: every file git tracks
+WHOLE = re.compile(r"[\"']ls-files[\"'](?:\s*,\s*[\"']-z[\"'])?\s*\]")
 # a listing of one folder: (ROOT / 'src').rglob(...)
 SCOPE = re.compile(r"\(\s*\w+\s*/\s*[\"']([\w./-]+)[\"']\s*\)\s*$")
 # read by people, not by a build: prose, and patches (their paths are their
@@ -254,8 +256,8 @@ def names(text, glob, docs):
 
 def listings(text):
     """What text lists by a pattern: (the folder, or None for the whole
-    repository, the suffix)"""
-    out = set()
+    repository, the suffix, "" for every file)"""
+    out = {(None, "")} if WHOLE.search(text) else set()
     for r in LISTINGS:
         for m in re.finditer(r, text):
             scope = None if r.startswith("ls-files") else SCOPE.search(text[max(0, m.start() - 160):m.start()])
