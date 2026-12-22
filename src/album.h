@@ -30,4 +30,21 @@ typedef struct {
  * copies, and .DS_Store in each folder). */
 bool alb_listed(const char *name);
 
+/* The heading a picture is under on the Library (DESIGN.md 11.68): a day
+ * each for the last 30 (Today, Yesterday, the weekday for the five before,
+ * then "December 12"), then a month each of this year, then a year each.
+ * By the calendar's days alone, as src/shotname.h keeps a time: never
+ * through a time zone. A picture later than now is under Today. */
+typedef enum { ALB_H_TODAY, ALB_H_YESTERDAY, ALB_H_WEEKDAY, ALB_H_DAY, ALB_H_MONTH, ALB_H_YEAR } alb_head_kind;
+typedef struct {
+	alb_head_kind kind;
+	int year, mon, day;
+	int wday;          /* 0 Sunday */
+	long key;          /* the same for two pictures under one heading; a later heading's is larger */
+} alb_head;
+/* `when` and `now` as shot_secs keeps them */
+void alb_head_of(long when, long now, alb_head *out);
+/* The days a heading of its own goes back */
+#define ALB_HEAD_DAYS 30
+
 #endif
