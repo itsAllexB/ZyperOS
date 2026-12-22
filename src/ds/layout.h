@@ -137,5 +137,28 @@
 #define DS_LOOK_COVER           192
 #define DS_LOOK_RECORD          448
 #define DS_LOOK_TAPE_H          608
+#define DS_ALBUM_SIDE           64
+#define DS_ALBUM_TABS_Y         36
+#define DS_ALBUM_TABS_H         60
+#define DS_ALBUM_TOP            108
+#define DS_ALBUM_FOOT_ROOM      160
+#define DS_ALBUM_TILE           174
+#define DS_ALBUM_GAP            6
+#define DS_ALBUM_HEAD_H         50
+#define DS_ALBUM_PART_GAP       12
+#define DS_ALBUM_FLAT_TOP       14
+#define DS_ALBUM_FOOT           14
+#define DS_ALBUM_OVER           56
+#define DS_ALBUM_UNDER          12
+#define DS_ALBUM_PILL_AFTER     8
+#define DS_ALBUM_CARD_W         206
+#define DS_ALBUM_CARD_H         154
+#define DS_ALBUM_CARD_GAP       24
+#define DS_ALBUM_CARD_NAME      64
+#define DS_ALBUM_CARD_UNDER     60
+#define DS_ALBUM_INFO_UP        152
+#define DS_ALBUM_BAND_H         158
+#define DS_ALBUM_STRIP          56
+#define DS_ALBUM_STRIP_ON       78
 
 #endif

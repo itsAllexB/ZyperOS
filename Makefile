@@ -579,11 +579,20 @@ build-native/shotname-check: tools/shotname-check.c src/shotname.c src/shotname.
 check-album: build-native/album-check
 	@./build-native/album-check
 
-build-native/album-check: tools/album-check.c src/album.c src/album.h src/shotname.c src/shotname.h \
-                          src/db.c src/db.h src/atomic.c src/atomic.h FORCE
+build-native/album-check: tools/album-check.c src/album.c src/album.h src/albumgrid.c src/albumgrid.h \
+                          src/shotname.c src/shotname.h src/db.c src/db.h src/atomic.c src/atomic.h FORCE
 	@mkdir -p build-native
-	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/album-check.c src/album.c src/shotname.c \
-	      src/atomic.c src/db.c -lsqlite3
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/album-check.c src/album.c src/albumgrid.c \
+	      src/shotname.c src/atomic.c src/db.c -lsqlite3
+
+# A picture made small for Album, off the frame (src/albumfit.h)
+check-albumfit: build-native/albumfit-check
+	@./build-native/albumfit-check
+
+build-native/albumfit-check: tools/albumfit-check.c src/albumfit.c src/albumfit.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags sdl2) -o $@ tools/albumfit-check.c \
+	      src/albumfit.c $$(pkg-config --libs sdl2)
 
 # Collections on the card (src/collect.h): the lists read in their every
 # form and kept as written, added to and taken from, made, renamed and
@@ -3320,7 +3329,7 @@ build-native/rahash-check: tools/rahash-check.c $(RAHASH_SRC) src/rahashjob.c sr
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(LZMA_CFLAGS) \
 	      -o $@ tools/rahash-check.c $(RAHASH_SRC) $(CARD2IO_SRC) -lz $(LZMA_LIBS) -lpthread
 
-.PHONY: check-noticeq check-badges check-badge-shots check-radl check-dlq check-dl-recent check-dl-look check-dl-empty check-cheatsdl check-cheats check-rasubmit check-lowbatt check-battempty check-powerhold check-homesys check-collect check-shotname check-album check-heat check-charging
+.PHONY: check-noticeq check-badges check-badge-shots check-radl check-dlq check-dl-recent check-dl-look check-dl-empty check-cheatsdl check-cheats check-rasubmit check-lowbatt check-battempty check-powerhold check-homesys check-collect check-shotname check-album check-albumfit check-heat check-charging
 
 # The pop-ups over a game, one after another (src/noticeq.h)
 check-noticeq: build-native/noticeq-check

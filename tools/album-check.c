@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include "../src/album.h"
+#include "../src/albumgrid.h"
 #include "../src/db.h"
 #include "../src/shotname.h"
 
@@ -317,6 +318,90 @@ static void favorites_and_deleted(void)
 	db_close(lib);
 }
 
+static bool cell_is(const alb_layout *l, int i, int x, int y, int w, int h, int row, int col)
+{
+	const alb_cell *c = &l->cell[i];
+
+	return c->x == x && c->y == y && c->w == w && c->h == h && c->row == row && c->col == col;
+}
+
+static void grid(void)
+{
+	static const long KEYS[] = { 1, 1, 1, 1, 1, 1, 2 };
+	alb_layout l = { 0 }, big = { 0 };
+	long *k;
+	int first, last, w, h;
+
+	/* The Library on a 1024 x 768 canvas: five in a row, 174 wide, 6 apart */
+	ck(alb_lay_photos(KEYS, 7, false, 1024, 768, &l) && l.n == 7 && l.cols == 5 && l.nhead == 2 && l.view_h == 500,
+	   "seven pictures under two headings, five in a row");
+	ck(cell_is(&l, 0, 65, 50, 174, 174, 0, 0) && l.cell[1].x == 245 && l.cell[4].x == 785 && l.head[0].y == 0 && l.head[0].item == 0,
+	   "the first row under its heading");
+	ck(cell_is(&l, 5, 65, 230, 174, 174, 1, 0), "the sixth starts a second row");
+	ck(l.head[1].y == 416 && l.head[1].item == 6 && cell_is(&l, 6, 65, 466, 174, 174, 2, 0) && l.height == 654,
+	   "the next heading after a part's last row, its picture under it");
+	ck(alb_move(&l, 4, 1, 0) == 5 && alb_move(&l, 0, -1, 0) == -1 && alb_move(&l, 6, 1, 0) == -1,
+	   "Right goes on to the next row, and the ends are ends");
+	ck(alb_move(&l, 4, 0, 1) == 5 && alb_move(&l, 5, 0, 1) == 6 && alb_move(&l, 6, 0, 1) == -1 && alb_move(&l, 6, 0, -1) == 5 &&
+	   alb_move(&l, 5, 0, -1) == 0 && alb_move(&l, 2, 0, -1) == -1,
+	   "Down and Up keep the column, or take the last of a shorter row");
+	ck(alb_aim(&l, 6, 0) == 152 && alb_aim(&l, 0, 152) == 0 && alb_aim(&l, 5, 0) == 0 && alb_aim(&l, 5, 152) == 152,
+	   "the scroll moves only as far as it must");
+	ck(alb_head_at(&l, 0) == -1 && alb_head_at(&l, 60) == 0 && alb_head_at(&l, 430) == 1,
+	   "the heading that has scrolled away");
+	alb_window(&l, 0, &first, &last);
+	ck(first == 0 && last == 6, "every cell near the window is in it");
+	alb_lay_free(&l);
+
+	/* An album: no headings */
+	ck(alb_lay_photos(KEYS, 7, true, 1024, 768, &l) && l.nhead == 0 && cell_is(&l, 0, 65, 14, 174, 174, 0, 0) &&
+	   cell_is(&l, 5, 65, 194, 174, 174, 1, 0) && alb_head_at(&l, 300) == -1, "a grid with no headings");
+	alb_lay_free(&l);
+	ck(alb_lay_photos(KEYS, 2, false, 1024, 768, &l) && alb_aim(&l, 1, 77) == 0, "a grid shorter than the window never scrolls");
+	alb_lay_free(&l);
+	ck(alb_lay_photos(NULL, 0, false, 1024, 768, &l) && l.n == 0 && alb_move(&l, 0, 1, 0) == -1, "nothing to lay out is no error");
+	alb_lay_free(&l);
+
+	/* A wider canvas (1368 x 768) fills its width with more of them */
+	ck(alb_lay_photos(KEYS, 7, true, 1368, 768, &l) && l.cols == 7 && cell_is(&l, 0, 64, 14, 172, 172, 0, 0) && l.cell[6].x == 64 + 6 * 178,
+	   "a wide screen has seven in a row");
+	alb_lay_free(&l);
+	/* A taller one (1024 x 1024) has a taller window */
+	ck(alb_lay_photos(KEYS, 7, false, 1024, 1024, &l) && l.view_h == 756 && alb_aim(&l, 6, 0) == 0, "a square screen has a taller window");
+	alb_lay_free(&l);
+
+	/* The albums: four in a row, 206 x 154, 24 apart, a name under each */
+	ck(alb_lay_albums(6, 1024, 768, &l) && l.cols == 4 && l.albums && cell_is(&l, 0, 64, 14, 206, 154, 0, 0) &&
+	   l.cell[3].x == 754 && cell_is(&l, 4, 64, 232, 206, 154, 1, 0), "six albums, four in a row");
+	ck(alb_move(&l, 3, 1, 0) == 4 && alb_move(&l, 1, 0, 1) == 5 && alb_move(&l, 3, 0, 1) == 5, "and their moves");
+	alb_lay_free(&l);
+	ck(alb_lay_albums(13, 1024, 768, &l) && alb_aim(&l, 12, 0) == l.cell[12].y + 154 + 60 - 500, "an album keeps the room of its name under it");
+	alb_lay_free(&l);
+
+	/* Many: only the cells near the window */
+	k = calloc(500, sizeof *k);
+	ck(alb_lay_photos(k, 500, true, 1024, 768, &big), "500 pictures");
+	alb_window(&big, 5000, &first, &last);
+	ck(first > 0 && last < 499 && last - first <= 45 && big.cell[first].y + 174 >= 5000 - 174 && big.cell[last].y <= 5500 + 174,
+	   "only the cells within a picture of the window");
+	alb_lay_free(&big);
+	free(k);
+
+	/* A picture in a room */
+	alb_fit(256, 224, 640, 480, true, &w, &h);
+	ck(w == 512 && h == 448, "a Super Nintendo shot on the Pixel 2: twice its size");
+	alb_fit(160, 144, 1024, 768, true, &w, &h);
+	ck(w == 800 && h == 720, "a Game Boy shot on the Brick: five times");
+	alb_fit(4000, 3000, 640, 480, false, &w, &h);
+	ck(w == 640 && h == 480, "a photo is fitted");
+	alb_fit(3000, 4000, 640, 480, false, &w, &h);
+	ck(w == 360 && h == 480, "a tall one by its height");
+	alb_fit(800, 600, 640, 480, true, &w, &h);
+	ck(w == 640 && h == 480, "a shot larger than the screen is fitted too");
+	alb_fit(0, 0, 640, 480, true, &w, &h);
+	ck(w == 0 && h == 0, "and a picture of no size is nothing");
+}
+
 static void many(void)
 {
 	char rel[256];
@@ -350,6 +435,7 @@ int main(void)
 	days();
 	scan();
 	favorites_and_deleted();
+	grid();
 	many();
 	printf("album: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
