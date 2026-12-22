@@ -30,7 +30,7 @@ Zyper's own, from `design/tools/zyperdef.py`, so the things beside him match him
 |---|---|---|
 | `glyphs/` | small icons in the text's color: bug, idea, bell, find, term, check... | the Board's `px()` |
 | `toys/` | the pack's toys and marks: bone, ball, frisbee, lock... | the Board's pack page |
-| `things/` | colored things: a laptop, the five steps of a Board item | `design/tools/board-art.py` scenes |
+| `things/` | colored things: a laptop, the five steps of a Board item, Album's own albums (`album-*`) | `design/tools/board-art.py` scenes; the launcher's `src/pixelart.h` (`make design`) |
 
 Zyper himself is not here. His head is a shape that the launcher poses (the
 tilt, the tongue, a blink), so `design/tools/zyperdef.py` stays his definition, and

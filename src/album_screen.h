@@ -20,9 +20,10 @@
 #include <stdbool.h>
 
 /* The art workers' private places for Album's pictures (src/texload.h): a
- * tile's, idx the cell; and the viewer's */
+ * tile's, idx the cell; the viewer's; and a game's cover */
 #define ALBUM_TILE_SYS (-210)
 #define ALBUM_VIEW_SYS (-211)
+#define ALBUM_COVER_SYS (-212)   /* a game's cover, small in its album's corner; idx the album */
 
 /* The home's A on the group */
 void album_screen(app *a);

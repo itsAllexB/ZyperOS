@@ -1,7 +1,7 @@
 # Original ZyperOS system art
 
 The set contains 61 designs: 50 systems and shelves, PortMaster, two generic folders, and eight card folders.
-Four of them, Recents, Collections, Screenshots and the SG-1000, are placeholders drawn by scripts (see Placeholders).
+Four of them, Recents, Collections, Album and the SG-1000, are placeholders drawn by scripts (see Placeholders).
 Every animated design has a 256 × 256 atlas and a separate still image.
 The folders also have standalone PNGs for their actual display sizes.
 
@@ -111,9 +111,9 @@ Its name is not `collections.py`, which would hide Python's own `collections` mo
 /usr/bin/python3 design/systems/original/placeholders/collections-card.py design/systems/original/animations
 ```
 
-Screenshots (`SCREENSHOTS`), the home's group of the Screenshot hotkey's pictures, is another, made the same way.
-`placeholders/screenshots-card.py` draws it on the same grid: a camera, its lens ringed in ZyperOS's lime.
-Its two poses, 400 ms each, fire the camera's flash.
+Album (`SCREENSHOTS`, the key of the Screenshots group it was until 1.1.3), the home's group of the card's pictures, is another, made the same way.
+`placeholders/screenshots-card.py` draws it on the same grid: two prints, the one in front a day outside with its caption in ZyperOS's lime.
+Its two poses, 400 ms each, lift the sun a cell.
 
 ```sh
 /usr/bin/python3 design/systems/original/placeholders/screenshots-card.py design/systems/original/animations

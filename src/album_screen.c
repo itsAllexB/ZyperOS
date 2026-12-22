@@ -25,6 +25,7 @@
 #include "library.h"
 #include "menumotion.h"
 #include "panel.h"
+#include "pixelart.h"
 #include "shotname.h"
 #include "stats.h"
 #include "texload.h"
@@ -38,6 +39,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 
 /* The longer side a tile's picture is read at: more than a tile is on any
@@ -49,6 +51,11 @@
 /* A tile's and an album's corners, and the size of the words on them */
 #define TILE_RADIUS 6
 #define CARD_RADIUS 10
+/* A game's cover in its album's corner: the side it is read at, and drawn at */
+#define COVER_SIDE 96
+#define COVER_DRAWN 40
+/* A cell of the pixel art on an album with no picture to show, in units (draw_album_art makes it whole pixels) */
+#define ART_CELL 8
 
 static int g_pending;
 
@@ -278,11 +285,19 @@ static void tex_free(album_state *st)
 {
 	for (int i = 0; i < st->ntex; i++)
 		if (st->tex[i].t) SDL_DestroyTexture(st->tex[i].t);
+	for (int i = 0; st->cov && i < st->ntex; i++)
+		if (st->cov[i].t) SDL_DestroyTexture(st->cov[i].t);
+	free(st->cov);
+	st->cov = NULL;
 	free(st->tex);
 	st->tex = NULL;
 	st->ntex = 0;
 	st->win_first = 0;
 	st->win_last = -1;
+	for (int i = 0; i < 3; i++) {
+		if (st->art[i]) SDL_DestroyTexture(st->art[i]);
+		st->art[i] = NULL;
+	}
 	if (st->view.t) SDL_DestroyTexture(st->view.t);
 	memset(&st->view, 0, sizeof st->view);
 	st->view_for = -1;
@@ -356,6 +371,7 @@ static void list_build(album_state *st, int cur, int top)
 	if (st->lay.n > 0) {
 		st->tex = calloc((size_t)st->lay.n, sizeof *st->tex);
 		st->ntex = st->tex ? st->lay.n : 0;
+		if (st->ntex && !pictures(st)) st->cov = calloc((size_t)st->lay.n, sizeof *st->cov);
 	}
 	st->cur = cur < 0 ? 0 : cur >= st->lay.n ? st->lay.n - 1 : cur;
 	if (st->cur < 0) st->cur = 0;
@@ -445,8 +461,8 @@ SDL_Texture *album_load_now(SDL_Renderer *r, const char *path, int max_side, int
 static const alb_item *cell_item(const album_state *st, int i)
 {
 	if (pictures(st)) return album_at(st, i);
-	if (st->al[i].first < 0) return NULL;
-	return st->al[i].kind == ALB_A_DELETED ? &st->del[st->al[i].first] : &st->it[st->al[i].first];
+	if (st->al[i].first < 0 || st->al[i].kind == ALB_A_DELETED) return NULL;
+	return &st->it[st->al[i].first];
 }
 
 static void album_got(void *ctx, texload_got *g)
@@ -470,6 +486,17 @@ static void album_got(void *ctx, texload_got *g)
 			}
 		}
 	}
+	if (g->sys == ALBUM_COVER_SYS) {
+		album_tex *x = st->cov && g->idx >= 0 && g->idx < st->ntex ? &st->cov[g->idx] : NULL;
+
+		if (g_pending > 0) g_pending--;
+		if (x && !x->t && g->surf) {
+			x->t = SDL_CreateTextureFromSurface(st->a->r, g->surf);
+			x->w = g->surf->w;
+			x->h = g->surf->h;
+		}
+		if (x) x->failed = !x->t;
+	}
 	if (g->sys == ALBUM_VIEW_SYS && g->idx == st->view_for && !st->view.t) {
 		if (g->surf) {
 			st->view.t = SDL_CreateTextureFromSurface(st->a->r, g->surf);
@@ -487,6 +514,31 @@ static void album_got(void *ctx, texload_got *g)
 void album_tick(album_state *st)
 {
 	texload_deliver(theme_index(), album_got, st);
+}
+
+/* The box art of the game an album is of; false for an album that is no
+ * game's, a game no longer on the card, or one with no cover */
+static bool cover_path(album_state *st, const alb_album *al, char *out, size_t n)
+{
+	app *a = st->a;
+	const game_list *gl;
+	struct stat sb;
+	char key[256];
+	size_t plen = strlen(al->game);
+
+	if (al->kind != ALB_A_GAME || al->owner < 0 || al->owner >= sys_kept(a)) return false;
+	gl = sys_games_c(&a->view[al->owner]);
+	for (int k = 0; k < gl->count; k++) {
+		const game_entry *g = &gl->items[k];
+		const system_cfg *s = &a->sys.systems[al->owner];
+
+		if (g->folder) continue;
+		shot_game_part(g->name, key, sizeof key);
+		if (strlen(key) != plen || memcmp(key, al->game, plen)) continue;
+		box_art_path(game_roms_root(s, g), game_folder(s, g), g->name, out, n);
+		return stat(out, &sb) == 0 && sb.st_size > 0;
+	}
+	return false;
 }
 
 /* The cells near the window get their pictures, the nearest to the focus
@@ -527,6 +579,23 @@ static void textures(album_state *st, int top)
 				x->asked = true;
 				g_pending++;
 			}
+		}
+	}
+	/* A game's album has the game's cover small in its corner, as the
+	 * shelf's card of a screenshot had: its own box art, where it has one */
+	for (int i = first; st->cov && i <= last && i < st->ntex; i++) {
+		album_tex *x = &st->cov[i];
+		char path[1536];
+
+		if (x->t || x->asked || x->failed) continue;
+		if (!cover_path(st, &st->al[i], path, sizeof path)) { x->failed = true; continue; }
+		if (!texload_running()) {
+			x->t = album_load_now(st->a->r, path, COVER_SIDE, &x->w, &x->h);
+			x->failed = !x->t;
+			x->asked = true;
+		} else if (g_pending < ASK_MAX && texload_want_fit(ALBUM_COVER_SYS, i, path, COVER_SIDE)) {
+			x->asked = true;
+			g_pending++;
 		}
 	}
 }
@@ -616,6 +685,85 @@ static void draw_tabs(album_state *st)
 	ui_button(r, "R1", x + bw / 2, cy, 32, UI_BUTTON_PLAIN);
 }
 
+/* A sprite of design/pixel (src/pixelart.h) as a texture, a texel a cell,
+ * with the one cell of outline round it that design/tools/pixelart.py's
+ * outlined() adds for every other place that draws one */
+static SDL_Texture *sprite_tex(SDL_Renderer *r, const char *const *rows, int w, int h)
+{
+	static const int D[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+	SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, w + 2, h + 2, 32, SDL_PIXELFORMAT_RGBA32);
+	SDL_Texture *t;
+
+	if (!s) return NULL;
+	SDL_FillRect(s, NULL, SDL_MapRGBA(s->format, 0, 0, 0, 0));
+	for (int y = -1; y <= h; y++)
+		for (int x = -1; x <= w; x++) {
+			char c = y >= 0 && y < h && x >= 0 && x < w ? rows[y][x] : '.';
+			long rgb = -1;
+
+			if (c == '.') {
+				bool edge = false;
+
+				for (int k = 0; k < 4 && !edge; k++) {
+					int nx = x + D[k][0], ny = y + D[k][1];
+					char o = ny >= 0 && ny < h && nx >= 0 && nx < w ? rows[ny][nx] : '.';
+
+					edge = o != '.' && o != 'k';
+				}
+				if (!edge) continue;
+				c = 'k';
+			}
+			for (size_t k = 0; k < sizeof PIXEL_PALETTE / sizeof *PIXEL_PALETTE; k++)
+				if (PIXEL_PALETTE[k].letter == c) rgb = PIXEL_PALETTE[k].rgb;
+			if (rgb < 0) continue;
+			SDL_FillRect(s, &(SDL_Rect){ x + 1, y + 1, 1, 1 },
+			             SDL_MapRGBA(s->format, (Uint8)(rgb >> 16), (Uint8)(rgb >> 8), (Uint8)rgb, 255));
+		}
+	t = SDL_CreateTextureFromSurface(r, s);
+	SDL_FreeSurface(s);
+	if (t) {
+		SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+		SDL_SetTextureScaleMode(t, SDL_ScaleModeNearest);
+	}
+	return t;
+}
+
+/* An album with no picture of its own to show: its art, on its plate. A cell
+ * is a whole number of the panel's pixels, and the sprite starts on one (5
+ * of them a cell on the Pixel 2, 8 on the Brick), so no edge is blurred. */
+static void draw_album_art(album_state *st, SDL_Renderer *r, const alb_album *al, const SDL_Rect *q)
+{
+	const float k = ds_focus_k();
+	const char *const *rows;
+	int w, h, at, px = (int)((float)ART_CELL * k);
+	SDL_FRect dst;
+
+	switch (al->kind) {
+	case ALB_A_FAV:
+		at = 0, rows = PIXEL_THINGS_ALBUM_FAVORITES;
+		w = PIXEL_THINGS_ALBUM_FAVORITES_W, h = PIXEL_THINGS_ALBUM_FAVORITES_H;
+		break;
+	case ALB_A_PICS:
+		at = 1, rows = PIXEL_THINGS_ALBUM_PICTURES;
+		w = PIXEL_THINGS_ALBUM_PICTURES_W, h = PIXEL_THINGS_ALBUM_PICTURES_H;
+		break;
+	case ALB_A_DELETED:
+		at = 2, rows = PIXEL_THINGS_ALBUM_DELETED;
+		w = PIXEL_THINGS_ALBUM_DELETED_W, h = PIXEL_THINGS_ALBUM_DELETED_H;
+		break;
+	default:
+		return;
+	}
+	if (!st->art[at]) st->art[at] = sprite_tex(r, rows, w, h);
+	if (!st->art[at]) return;
+	if (px < 1) px = 1;
+	dst.w = (float)((w + 2) * px) / k;
+	dst.h = (float)((h + 2) * px) / k;
+	dst.x = (float)((int)lroundf((float)(q->x + q->w / 2) * k) - (w + 2) * px / 2) / k;
+	dst.y = (float)((int)lroundf((float)(q->y + q->h / 2) * k) - (h + 2) * px / 2) / k;
+	SDL_RenderCopyF(r, st->art[at], NULL, &dst);
+}
+
 /* The few words on a picture: a pill at one of its corners */
 static void draw_pill(SDL_Renderer *r, const char *s, int right, int top)
 {
@@ -648,8 +796,12 @@ static void draw_cells(album_state *st, int top)
 		const album_tex *x = st->ntex ? &st->tex[i] : NULL;
 		SDL_Rect q = { c->x, c->y + oy, c->w, c->h };
 
-		if (x && x->t) draw_cut(r, x, &q);
-		else ui_round_rect(r, &q, pics ? TILE_RADIUS : CARD_RADIUS, ui_col(theme()->raised, 255));
+		if (x && x->t) {
+			draw_cut(r, x, &q);
+		} else {
+			ui_round_rect(r, &q, pics ? TILE_RADIUS : CARD_RADIUS, ui_col(theme()->raised, 255));
+			if (!pics) draw_album_art(st, r, &st->al[i], &q);
+		}
 		if (pics) {
 			const alb_item *it = album_at(st, i);
 
@@ -664,6 +816,12 @@ static void draw_cells(album_state *st, int top)
 			const alb_album *al = &st->al[i];
 			char name[160];
 
+			if (st->cov && st->cov[i].t && x && x->t) {
+				SDL_Rect cq = { q.x + 8, q.y + q.h - 8 - COVER_DRAWN, COVER_DRAWN, COVER_DRAWN };
+
+				ui_round_rect(r, &(SDL_Rect){ cq.x - 2, cq.y - 2, cq.w + 4, cq.h + 4 }, 4, (SDL_Color){ 255, 255, 255, 255 });
+				draw_cut(r, &st->cov[i], &cq);
+			}
 			if (al->count) {
 				snprintf(s, sizeof s, "%d", al->count);
 				draw_pill(r, s, q.x + q.w - 8, q.y + q.h - 40);

@@ -1537,6 +1537,8 @@ for (_folder, _game, _ago, _clock, _wh, _sky, _ground, _hue) in (
          (100, 180, 120), (60, 110, 60), (240, 120, 60))):
     _day = (_dt.date.today() - _dt.timedelta(days=_ago)).isoformat()
     _ALBUM["Screenshots/%s/%s %s %s.png" % (_folder, _game, _day, _clock)] = scene_png(*_wh, _sky, _ground, _hue)
+# Super Metroid's own cover, small in its album's corner
+_ALBUM["Roms/SNES/.media/Super Metroid (USA).png"] = scene_png(300, 420, (120, 30, 40), (30, 20, 40), (250, 200, 60))
 _ALBUM["Pictures/World Map.png"] = scene_png(480, 360, (70, 120, 200), (200, 180, 120), (60, 160, 90))
 _ALBUM["Pictures/trip/Lighthouse.png"] = scene_png(360, 480, (240, 170, 90), (40, 60, 110), (250, 240, 200))
 for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "library-scrolled"),

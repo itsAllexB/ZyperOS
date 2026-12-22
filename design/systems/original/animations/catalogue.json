@@ -5731,8 +5731,8 @@
     },
     {
       "key": "SCREENSHOTS",
-      "name": "Screenshots",
-      "description": "The camera's flash fires (a placeholder drawn by script)",
+      "name": "Album",
+      "description": "The sun rises a cell over the print in front (a placeholder drawn by script)",
       "cell": 256,
       "cols": 2,
       "rows": 1,
@@ -5743,10 +5743,10 @@
       "placeholder": true,
       "expected_poses": 2,
       "motion_bounds": [
-        8,
-        56,
-        112,
-        88
+        128,
+        96,
+        16,
+        24
       ],
       "frames": [
         {
@@ -5767,15 +5767,15 @@
         "placeholders/screenshots-card.py"
       ],
       "input_sha256": {
-        "placeholders/screenshots-card.py": "d643210ec63d5ae5287721e5a8133cc20a69ee1dfac8027a56dab5679c978a03"
+        "placeholders/screenshots-card.py": "4f80bdb57ee80fe6ad0b109e5e92caa7a1f1ab6f8596cf755fd7c76d14cb6692"
       },
       "renderer_sha256": {
-        "placeholders/screenshots-card.py": "d643210ec63d5ae5287721e5a8133cc20a69ee1dfac8027a56dab5679c978a03"
+        "placeholders/screenshots-card.py": "4f80bdb57ee80fe6ad0b109e5e92caa7a1f1ab6f8596cf755fd7c76d14cb6692"
       },
       "atlas": "SCREENSHOTS.png",
       "still": "SCREENSHOTS-still.png",
-      "atlas_sha256": "3b8cd2b6149e480ff1eb03f02503c3f112253b3a4451324c0827fa8f21189f50",
-      "still_sha256": "b00c819d3ba430ecfde22f29a1344246f0a8c7c1761749f767a694b5bd8b9efb"
+      "atlas_sha256": "651830a3b6e67a6cd7ffa48a83d4cf8c1f0a7ede6d3b7aa02e366118e81f7a0c",
+      "still_sha256": "57440714d46bbece6f87e99b06942704236b2805a5a99028af5c64c06ac71b42"
     },
     {
       "key": "SCUMMVM",

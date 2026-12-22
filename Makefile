@@ -2345,6 +2345,8 @@ check-portkeys-flow:
 # `make design` writes them; this only compares.
 check-design:
 	@python3 design/tools/designdef.py --check
+	@python3 design/tools/pixelart.py c $(PIXELART_C) | cmp -s - src/pixelart.h || \
+		{ echo "check-design: src/pixelart.h is not what design/pixel/ makes now; run make design" >&2; exit 1; }
 
 # The ZyperOS Board (portal/), its Worker's tests in workerd. It needs Node 22
 # or newer and portal/node_modules (cd portal && npm install); without them it
@@ -2546,8 +2548,13 @@ cjk-font:
 	@[ -n "$(CJK_SRC)" ] || { echo "cjk-font: CJK_SRC=DIR, the folder of NotoSansSC-Regular.otf and -Bold.otf" >&2; exit 1; }
 	python3 design/tools/cjkfont.py $(CJK_SRC)
 
+# The sprites of design/pixel/ that the launcher draws itself, in
+# src/pixelart.h: Album's own albums with no picture to show
+PIXELART_C := things/album-favorites things/album-pictures things/album-deleted
+
 design:
 	python3 design/tools/designdef.py
+	python3 design/tools/pixelart.py c $(PIXELART_C) > src/pixelart.h
 	@py='$(PYART)'; [ -n "$$py" ] || { echo "design: Pillow 9.1+ is required for design/export; set PYART" >&2; exit 1; }; \
 	"$$py" -B design/tools/export.py
 
