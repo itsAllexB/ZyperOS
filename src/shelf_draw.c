@@ -401,7 +401,7 @@ static void draw_systems(app *a)
 		 * starts empty and grows one at a time, but any system with a single
 		 * ROM has always said it. Screenshots counts its pictures. */
 		if (shots_shelf(a, a->sys_cursor))
-			snprintf(line, sizeof line, TN(S_SHELF_SCREENSHOTS, gc), gc);
+			snprintf(line, sizeof line, TN(S_ALBUM_COUNT, gc), gc);
 		else if (gc > 0)
 			snprintf(line, sizeof line, TN(S_SHELF_GAMES, gc), gc);
 		else snprintf(line, sizeof line, "%s", T(S_SHELF_NO_GAMES));

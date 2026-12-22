@@ -299,24 +299,26 @@ obor.mkdir(parents=True)
 for f, when in OPENBOR_SHOTS:
     Image.new('RGB', (320, 240), (200, 60, 40)).save(obor / f)
     os.utime(obor / f, (when, when))
-run(env, '--set', 'startup_system=Screenshots')
-log = run(env, '--shot', str(OUT / 'shots-shelf.png'), '--screen', 'games', '--shelf-press', 'a,right,a',
-          '--status', STATUS)
-assert shots_on(log) == 5, 'the SNES off the home, its shot, or OpenBOR\'s, not on Screenshots:\n' + log[-800:]
-assert 'shelf-press: a -> top [Saves/openbor/ScreenShots/Streets Demo - 0000.png] 1/5' in log and \
-    'shelf-press: right -> top [Screenshots/SNES/Chrono Trigger (USA) 2026-11-20 09.12.40.png] 2/5' in log, \
-    'Screenshots is not newest first, OpenBOR\'s by its file\'s time, or A did not open a shot:\n' + log[-800:]
+log = run(env, '--shot', str(OUT / 'shots-home.png'), '--screen', 'systems', '--status', STATUS)
+assert shots_on(log) == 5, 'the SNES off the home, its shot, or OpenBOR\'s, not in the group:\n' + log[-800:]
+# Album's page reads them (DESIGN.md 11.68): the newest first, OpenBOR's by
+# its file's time, and a file the hotkey did not name left out
+log = run(env, '--shot', str(OUT / 'album-library.png'), '--album', 'library', '--status', STATUS)
+assert 'album: 5 pictures, first [Saves/openbor/ScreenShots/Streets Demo - 0000.png] ' \
+       'second [Screenshots/SNES/Chrono Trigger (USA) 2026-11-20 09.12.40.png]' in log, \
+    'Album is not newest first, or OpenBOR\'s is not by its file\'s time:\n' + log[-800:]
 args = base / 'root/diatom-args.txt'
-assert not args.exists() or '--rom' not in args.read_text(), 'A in the viewer started a game'
+assert not args.exists() or '--rom' not in args.read_text(), 'a shot of Album started a game'
+# X deletes at once, and the picture is kept: it moves to .album/deleted
 for n in (4, 3, 2, 1, 0):
-    log = run(env, '--shot', str(OUT / f'shots-delete-{n}.png'), '--screen', 'games', '--shots-delete-now',
-              '--status', STATUS)
-    assert 'shots: deleted' in log, 'Delete Screenshot deleted nothing:\n' + log[-800:]
+    log = run(env, '--shot', str(OUT / f'album-delete-{n}.png'), '--album', 'delete-now', '--status', STATUS)
+    assert 'album: deleted [' in log, 'Delete deleted nothing:\n' + log[-800:]
     left = list((base / 'Screenshots').rglob('* 2026-*.png')) + list(obor.glob('* - 0*.png'))
-    assert len(left) == n, f'{n} shots should be left, not {len(left)}'
+    kept = [p for p in (base / '.album/deleted').rglob('*.png')]
+    assert len(left) == n and len(kept) == 5 - n, f'{n} shots should be left and {5 - n} kept, not {len(left)} and {len(kept)}'
 log = run(env, '--shot', str(OUT / 'shots-gone.png'), '--screen', 'systems', '--status', STATUS)
 assert shots_on(log) == 0 and (base / 'Screenshots/SNES/ScreenShot - 0000.png').exists(), \
-    'the last shot deleted, Screenshots is still on the home, or another file went:\n' + log[-800:]
+    'the last picture deleted, Album is still on the home, or another file went:\n' + log[-800:]
 base, env = card('shots-off', 'SHOT')
 (base / 'Screenshots' / SHOTS[0]).parent.mkdir(parents=True, exist_ok=True)
 Image.new('RGB', (256, 224), (40, 90, 160)).save(base / 'Screenshots' / SHOTS[0])
@@ -325,4 +327,4 @@ assert shots_on(log) == 0, 'Screenshots turned off is on the home:\n' + log[-800
 
 print('ok: a system off the home keeps its games on Favorites, Recents and Collections, the groups as they were, '
       'and they start and resume there on its own core; off the home and off the groups, nowhere; its shots, and '
-      'OpenBOR\'s, on Screenshots, opened and deleted from there')
+      'OpenBOR\'s, in Album, read newest first and deleted from there into Recently Deleted')

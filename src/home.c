@@ -108,7 +108,7 @@ const char *home_label(const char *key, const char *canonical)
     if (key && !strcmp(key, "FAV")) return T(S_HOME_FAVORITES);
     if (key && !strcmp(key, "RECENT")) return T(S_HOME_RECENTS);
     if (key && !strcmp(key, "COLL")) return T(S_HOME_COLLECTIONS);
-    if (key && !strcmp(key, "SHOT")) return T(S_HOME_SCREENSHOTS);
+    if (key && !strcmp(key, "SHOT")) return T(S_ALBUM_NAME);
     for (unsigned i = 0; key && i < sizeof labels / sizeof *labels; i++)
         if (!strcmp(key, labels[i].key)) return labels[i].name;
     /* Unknown long names use their tag at the same readable size. */

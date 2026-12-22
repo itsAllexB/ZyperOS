@@ -1076,6 +1076,17 @@ void album_shot(app *a)
 	if (!made) {
 		made = true;
 		album_open(&st, a);
+		/* What the page read, for the checks that run a shot of it */
+		fprintf(stderr, "album: %d pictures, first [%s] second [%s]\n", st.n, st.n > 0 ? st.it[0].path : "",
+		        st.n > 1 ? st.it[1].path : "");
+		/* delete-now: X on the first picture, as the page does it */
+		if (!strcmp(name, "delete-now") && st.n > 0) {
+			char was[256];
+
+			snprintf(was, sizeof was, "%s", st.it[0].path);
+			if (alb_delete(db_lib(), P_CARD, &st.it[0], now_secs() / 86400)) fprintf(stderr, "album: deleted [%s]\n", was);
+			album_reload(&st, 0);
+		}
 		if (!strcmp(name, "albums")) {
 			st.tab = ALBUM_TAB_ALBUMS;
 			list_build(&st, 0, 0);

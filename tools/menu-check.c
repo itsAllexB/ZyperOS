@@ -4074,15 +4074,15 @@ static void homesys_rows(void)
 	n = sys_menu_homesys_rows(&hu, rows, ids);
 	ck(n == 8 && !strcmp(rows[1].label, "Recents") && !rows[2].label && !strcmp(ids[1], "RECENT") &&
 	   !strcmp(rows[3].label, "PlayStation"), "no collection: Favorites, Recents, a rule, the systems");
-	/* A shot on the card (DESIGN.md 11.68): Screenshots' row after
+	/* A picture on the card (DESIGN.md 11.68): Album's row after
 	 * Collections, as Collections' after Recents */
 	hu.coll = true;
 	hu.shots = true;
 	homesys_parse("SHOT");
 	n = sys_menu_homesys_rows(&hu, rows, ids);
-	ck(n == 10 && !strcmp(rows[3].label, "Screenshots") && !strcmp(ids[3], "SHOT") && rows[3].live &&
+	ck(n == 10 && !strcmp(rows[3].label, "Album") && !strcmp(ids[3], "SHOT") && rows[3].live &&
 	   !strcmp(val(&rows[3]), "Off") && !rows[4].label && !strcmp(rows[5].label, "PlayStation"),
-	   "a shot on the card: Screenshots after Collections, Off as the word says");
+	   "a picture on the card: Album after Collections, Off as the word says");
 	homesys_parse("");
 }
 

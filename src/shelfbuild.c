@@ -1088,7 +1088,7 @@ static void build_shots_shelf(app *a)
 	for (i = 0; i < n; i++)
 		if (owner[i] == SHOT_LAUNCHER) owner[i] = at;
 		else if (owner[i] >= at) owner[i]++;
-	if (!group_fill(a, at, T(S_LIBRARY_SCREENSHOTS), HOMESYS_SHOT, "SCREENSHOTS.png", items, owner, n))
+	if (!group_fill(a, at, T(S_ALBUM_NAME), HOMESYS_SHOT, "SCREENSHOTS.png", items, owner, n))
 		return;
 	a->view[at].sort = sort_index("added");
 	fprintf(stderr, "scan: %-16s %d screenshot%s\n", "Screenshots", n, n == 1 ? "" : "s");
@@ -1286,7 +1286,7 @@ void shelf_groups_rename(app *a)
 	if ((i = group_at(a, HOMESYS_COLL)) >= 0)
 		snprintf(a->sys.systems[i].name, sizeof a->sys.systems[i].name, "%s", T(S_LIBRARY_COLLECTIONS));
 	if ((i = group_at(a, HOMESYS_SHOT)) >= 0)
-		snprintf(a->sys.systems[i].name, sizeof a->sys.systems[i].name, "%s", T(S_LIBRARY_SCREENSHOTS));
+		snprintf(a->sys.systems[i].name, sizeof a->sys.systems[i].name, "%s", T(S_ALBUM_NAME));
 }
 
 /* MP4's shelf: a card per album, and which album each card is. Built in the

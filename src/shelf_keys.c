@@ -9,6 +9,7 @@
 #include "shelf_draw.h"
 #include "shelfbuild.h"
 #include "shots_screen.h"
+#include "album_screen.h"
 #include "sys_menu.h"
 #include "uisound.h"
 
@@ -112,6 +113,17 @@ static int home_letter_at(const app *a, int dir)
 	return home_letter_jump(keys, n, a->sys_cursor, dir);
 }
 
+/* A on Album's card: its page (src/album_screen.h), then the group read
+ * again, since the page can delete its pictures and restore them */
+static void album_from_home(app *a)
+{
+	uisound_play(DS_SOUND_ACCEPT);
+	album_screen(a);
+	if (a->running) refresh_shots_shelf(a);
+	plat_input_flush();
+	memset(&a->in, 0, sizeof a->in);
+}
+
 void update_systems(app *a)
 {
 	int n = a->sys.count;
@@ -201,6 +213,7 @@ void update_systems(app *a)
 		if (sb != IN_NONE) step_sound(a, sb, was, a->sys_cursor);
 		if (a->in.pressed[IN_ACCEPT]) {
 			if (is_mp4(&a->sys.systems[a->sys_cursor])) mp4_open(a, NULL, NULL);
+			else if (shots_shelf(a, a->sys_cursor)) album_from_home(a);
 			else { uisound_play(DS_SOUND_ACCEPT); enter_system(a); }
 		}
 		home_select(&a->home, a->sys_cursor, n, dir, plat_now_ms());
@@ -229,6 +242,7 @@ void update_systems(app *a)
 	/* MP4's card opens MP4, the one SELECT opens - see update_games. */
 	if (a->in.pressed[IN_ACCEPT]) {
 		if (is_mp4(&a->sys.systems[a->sys_cursor])) mp4_open(a, NULL, NULL);
+		else if (shots_shelf(a, a->sys_cursor)) album_from_home(a);
 		else { uisound_play(DS_SOUND_ACCEPT); enter_system(a); }
 	}
 	home_select(&a->home, a->sys_cursor, n, dir, plat_now_ms());
@@ -430,6 +444,14 @@ void update_games(app *a)
 	if (is_mp4(&a->sys.systems[a->sys_cursor])) {
 		a->screen = SCREEN_SYSTEMS;
 		mp4_open(a, NULL, NULL);
+		return;
+	}
+	/* Album has one door too (DESIGN.md 11.68): whatever lands the main loop
+	 * on its group's shelf - a jump to it, a screen put back at a start -
+	 * opens its page, which comes back to its card on the home */
+	if (shots_shelf(a, a->sys_cursor)) {
+		a->screen = SCREEN_SYSTEMS;
+		album_from_home(a);
 		return;
 	}
 	/* The Video view's band (src/videoview.h): any press, or a button

@@ -40,19 +40,6 @@ it = Raccolte
 vi = Bộ sưu tập
 ko = 모음
 
-[library.screenshots]
-note = The name of the group of the Screenshot hotkey's pictures (Screenshots/<System>/ on the card), where a system's name goes over the shelf and on MENU > Display > Home Systems (after Collections). tight: as short as a system's name
-en = Screenshots
-zh-Hans = 截图
-es = Capturas
-pt-BR = Capturas
-fr = Captures
-de = Screenshots
-ja = スクショ
-it = Screenshot
-vi = Ảnh chụp
-ko = 스크린샷
-
 [library.scanning]
 note = A wait panel under MP4's name while its music, books and videos are read again (its menu's Rescan Folder), and under Home Systems while the shelves are built again
 en = Scanning...

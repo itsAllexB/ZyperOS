@@ -80,19 +80,6 @@ it = Raccolte
 vi = Bộ sưu tập
 ko = 모음
 
-[home.screenshots]
-note = The Screenshots group's name on the home: the Screenshot hotkey's pictures (after Collections). tight: a Grid tile's name under a 104-unit picture
-en = Screenshots
-zh-Hans = 截图
-es = Capturas
-pt-BR = Capturas
-fr = Captures
-de = Screenshots
-ja = スクショ
-it = Screenshot
-vi = Ảnh chụp
-ko = 스크린샷
-
 [home.system]
 note = A system's name on the home when it has none of its own
 en = System
