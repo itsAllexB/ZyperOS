@@ -29,9 +29,6 @@
 #define AWAKE_MS (30u * 60u * 1000u)
 /* The words' slab, as the screensaver's (src/saver_screen.c) */
 #define SLAB_IN 48
-#define SLAB_PAD_X 28
-#define SLAB_PAD_Y 14
-#define SLAB_GAP 12
 
 /* One picture of it: its texture, and its words */
 typedef struct {
@@ -161,8 +158,8 @@ static void draw_words(show *w, const slide *d, float part)
 {
 	SDL_Renderer *r = w->st->a->r;
 	TTF_Font *fl = ui_font(UI_F_LABEL), *fm = ui_font(UI_F_META);
-	int line_l = ui_font_line(UI_F_LABEL), line_m = ui_font_line(UI_F_META), h = SLAB_PAD_Y * 2 + line_l + SLAB_GAP + line_m;
-	int most = ZYPEROS_SCREEN_W - 2 * SLAB_IN - 2 * SLAB_PAD_X, wn, wf, y = ZYPEROS_SCREEN_H - SLAB_IN - h;
+	int line_l = ui_font_line(UI_F_LABEL), line_m = ui_font_line(UI_F_META), h = DS_ALBUM_SLAB_PAD_Y * 2 + line_l + DS_ALBUM_SLAB_GAP + line_m;
+	int most = ZYPEROS_SCREEN_W - 2 * SLAB_IN - 2 * DS_ALBUM_SLAB_PAD_X, wn, wf, y = ZYPEROS_SCREEN_H - SLAB_IN - h;
 	char name[192], facts[224];
 	SDL_Rect q;
 
@@ -171,10 +168,10 @@ static void draw_words(show *w, const slide *d, float part)
 	ui_fit_text(fm, d->facts, facts, sizeof facts, most);
 	wn = ui_text_width(fl, name);
 	wf = ui_text_width(fm, facts);
-	q = (SDL_Rect){ SLAB_IN, y, (wn > wf ? wn : wf) + 2 * SLAB_PAD_X, h };
+	q = (SDL_Rect){ SLAB_IN, y, (wn > wf ? wn : wf) + 2 * DS_ALBUM_SLAB_PAD_X, h };
 	ui_round_rect(r, &q, DS_RADIUS_PANEL < h / 2 ? DS_RADIUS_PANEL : h / 2, ui_col(theme()->surface, (Uint8)lroundf(255 * 0.85f * part)));
-	ui_text(r, fl, name, q.x + SLAB_PAD_X, ui_line_y(UI_F_LABEL, y + SLAB_PAD_Y), -1, ui_fade(UI_TEXT, part));
-	ui_text(r, fm, facts, q.x + SLAB_PAD_X, ui_line_y(UI_F_META, y + SLAB_PAD_Y + line_l + SLAB_GAP), -1, ui_fade(UI_TEXT_DIM, part));
+	ui_text(r, fl, name, q.x + DS_ALBUM_SLAB_PAD_X, ui_line_y(UI_F_LABEL, y + DS_ALBUM_SLAB_PAD_Y), -1, ui_fade(UI_TEXT, part));
+	ui_text(r, fm, facts, q.x + DS_ALBUM_SLAB_PAD_X, ui_line_y(UI_F_META, y + DS_ALBUM_SLAB_PAD_Y + line_l + DS_ALBUM_SLAB_GAP), -1, ui_fade(UI_TEXT_DIM, part));
 }
 
 static void draw(show *w, unsigned now)

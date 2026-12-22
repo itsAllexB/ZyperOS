@@ -161,6 +161,16 @@
 #define DS_ALBUM_CARD_UNDER     60
 #define DS_ALBUM_INFO_UP        152
 #define DS_ALBUM_BAND_H         158
+#define DS_ALBUM_BAR_IN         24
+#define DS_ALBUM_NAME_H         96
+#define DS_ALBUM_NAME_PAD       22
+#define DS_ALBUM_NAME_AT        30
+#define DS_ALBUM_FACTS_AT       70
+#define DS_ALBUM_COUNT_H        54
+#define DS_ALBUM_SHEET_ROW      60
+#define DS_ALBUM_SLAB_PAD_X     28
+#define DS_ALBUM_SLAB_PAD_Y     14
+#define DS_ALBUM_SLAB_GAP       12
 #define DS_ALBUM_STRIP          56
 #define DS_ALBUM_STRIP_ON       78
 

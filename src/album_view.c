@@ -34,7 +34,6 @@
 /* How far a step's picture slides in, and a sheet rises */
 #define SLIDE 110
 #define RISE 90
-#define ROW_H 60
 
 enum { ROW_PLAY, ROW_COVER, ROW_FAV, ROW_SHOW, ROW_DELETE, ROW_RESTORE, ROW_FOREVER };
 
@@ -255,6 +254,7 @@ static void draw_bars(viewer *v)
 	TTF_Font *title = ui_face_at(32, true), *meta = page_font(PAGE_META);
 	const alb_item *it = album_at(st, v->i);
 	int W = ZYPEROS_SCREEN_W, H = ZYPEROS_SCREEN_H, band = H - DS_ALBUM_BAND_H, nf = 0, nw, fw, cw, x;
+	const int in = DS_ALBUM_BAR_IN;
 	SDL_Color plate = ui_col(theme()->surface, 237);
 	char name[192], place[48], zoom[24];
 	key_hint hints[5];
@@ -263,20 +263,20 @@ static void draw_bars(viewer *v)
 	ui_fit_text(title, v->name, name, sizeof name, W - 340);
 	nw = ui_text_width(title, name) + (it->fav && !st->list_del ? 38 : 0);
 	fw = ui_text_width(meta, v->facts);
-	cw = (nw > fw ? nw : fw) + 44;
-	ui_round_rect(r, &(SDL_Rect){ 24, 24, cw, 96 }, 18, plate);
-	x = 46;
+	cw = (nw > fw ? nw : fw) + 2 * DS_ALBUM_NAME_PAD;
+	ui_round_rect(r, &(SDL_Rect){ in, in, cw, DS_ALBUM_NAME_H }, 18, plate);
+	x = in + DS_ALBUM_NAME_PAD;
 	if (it->fav && !st->list_del) {
-		draw_heart(r, (float)x + 12, 54, 12, ui_col(theme()->favorite, 255));
+		draw_heart(r, (float)x + 12, (float)(in + DS_ALBUM_NAME_AT), 12, ui_col(theme()->favorite, 255));
 		x += 38;
 	}
-	ui_text(r, title, name, x, ui_cap_y(title, 54), -1, UI_TEXT);
-	ui_text(r, meta, v->facts, 46, ui_cap_y(meta, 94), -1, UI_TEXT_DIM);
+	ui_text(r, title, name, x, ui_cap_y(title, in + DS_ALBUM_NAME_AT), -1, UI_TEXT);
+	ui_text(r, meta, v->facts, in + DS_ALBUM_NAME_PAD, ui_cap_y(meta, in + DS_ALBUM_FACTS_AT), -1, UI_TEXT_DIM);
 	/* Its place among those in sight */
 	snprintf(place, sizeof place, "%d / %d", v->i + 1, st->nlist);
 	fw = ui_text_width(meta, place);
-	ui_round_rect(r, &(SDL_Rect){ W - 24 - fw - 40, 24, fw + 40, 54 }, 18, plate);
-	ui_text(r, meta, place, W - 44, ui_cap_y(meta, 51), 1, UI_TEXT_DIM);
+	ui_round_rect(r, &(SDL_Rect){ W - in - fw - 40, in, fw + 40, DS_ALBUM_COUNT_H }, 18, plate);
+	ui_text(r, meta, place, W - in - 20, ui_cap_y(meta, in + DS_ALBUM_COUNT_H / 2), 1, UI_TEXT_DIM);
 
 	/* The band: the strip of pictures either side, the one on screen larger */
 	ui_round_rect(r, &(SDL_Rect){ 0, band, W, DS_ALBUM_BAND_H }, 0, plate);
@@ -312,7 +312,7 @@ static void draw_sheet(viewer *v, unsigned now)
 	TTF_Font *title = ui_face_at(37, true), *meta = page_font(PAGE_META), *rowf = ui_face_at(37, false);
 	const alb_item *it = album_at(st, v->i);
 	int W = ZYPEROS_SCREEN_W, H = ZYPEROS_SCREEN_H, x = DS_ALBUM_SIDE, w = W - 2 * DS_ALBUM_SIDE;
-	int h = 26 + 46 + 38 + 38 + 26 + v->nrows * ROW_H + 18, y = H - h + (int)lroundf((float)RISE * (1 - part(v->sheet_at, now, DS_MS_MOVE)));
+	int h = 26 + 46 + 38 + 38 + 26 + v->nrows * DS_ALBUM_SHEET_ROW + 18, y = H - h + (int)lroundf((float)RISE * (1 - part(v->sheet_at, now, DS_MS_MOVE)));
 	char name[192], line[320];
 
 	ui_scrim(r, 0);
@@ -329,11 +329,11 @@ static void draw_sheet(viewer *v, unsigned now)
 	ui_text(r, meta, line, x + 40, ui_cap_y(meta, y + 26 + 46 + 38 + 19), -1, UI_TEXT_DIM);
 	ui_round_rect(r, &(SDL_Rect){ x + 40, y + 26 + 46 + 38 + 38 + 12, w - 80, 2 }, 0, ui_col(theme()->edge, 255));
 	for (int k = 0; k < v->nrows; k++) {
-		int ry = y + 26 + 46 + 38 + 38 + 26 + k * ROW_H;
+		int ry = y + 26 + 46 + 38 + 38 + 26 + k * DS_ALBUM_SHEET_ROW;
 		bool on = k == v->sel;
 
-		if (on) ui_round_rect(r, &(SDL_Rect){ x + 26, ry, w - 52, ROW_H }, DS_RADIUS_ROW, ui_col(theme()->accent, 255));
-		ui_text(r, rowf, row_word(v, v->rows[k]), x + 40, ui_cap_y(rowf, ry + ROW_H / 2), -1,
+		if (on) ui_round_rect(r, &(SDL_Rect){ x + 26, ry, w - 52, DS_ALBUM_SHEET_ROW }, DS_RADIUS_ROW, ui_col(theme()->accent, 255));
+		ui_text(r, rowf, row_word(v, v->rows[k]), x + 40, ui_cap_y(rowf, ry + DS_ALBUM_SHEET_ROW / 2), -1,
 		        on ? ui_col(theme()->on_accent, v->dead[k] ? 140 : 255) : v->dead[k] ? UI_TEXT_DIM : UI_TEXT_SOFT);
 	}
 }

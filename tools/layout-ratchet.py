@@ -33,7 +33,7 @@ SRC = os.path.join(ROOT, "src")
 BASE = os.path.join(ROOT, "tools", "layout-ratchet.txt")
 
 # Generated, or the engine itself: never typed by a screen
-SKIP = {"design.h", "ds/layout.h", "ds/flex.c", "ds/flex.h", "hudglyphs.h", "i18n_tables.c", "i18n_ids.h"}
+SKIP = {"design.h", "pixelart.h", "ds/layout.h", "ds/flex.c", "ds/flex.h", "hudglyphs.h", "i18n_tables.c", "i18n_ids.h"}
 SKIP_RE = re.compile(r"(_data\.h|_glyphs?\.h|^i18n_)")
 # Drawings: their numbers are the shape of a picture (a handheld in
 # millimeters, Zyper's face, MP4's cassette, its pixel tape and record), not places on a screen, and no

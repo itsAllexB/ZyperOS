@@ -678,6 +678,16 @@ its own says why beside it.
 | **album-card-under** | 60 | ...kept in sight under the focused one as the grid scrolls |
 | **album-info-up** | 152 | Album: the line about the focused picture, its top this far over the canvas's foot (616 on a 768 canvas) |
 | **album-band-h** | 158 | Album's viewer: the band at the foot, the strip of pictures over the keys |
+| **album-bar-in** | 24 | Album's viewer: its name's card and its count, this far in from the corners |
+| **album-name-h** | 96 | ...the card, the name over its system and day |
+| **album-name-pad** | 22 | ...the words in from its sides |
+| **album-name-at** | 30 | ...the name's middle from its top |
+| **album-facts-at** | 70 | ...and the facts' |
+| **album-count-h** | 54 | ...the count, 3 / 86 |
+| **album-sheet-row** | 60 | Album's viewer: a row of a picture's sheet |
+| **album-slab-pad-x** | 28 | Album's slideshow: the words' slab, in from its sides, as the screensaver's |
+| **album-slab-pad-y** | 14 | ...from its top and its foot |
+| **album-slab-gap** | 12 | ...between its two lines |
 | **album-strip** | 56 | ...a picture in the strip, a square |
 | **album-strip-on** | 78 | ...the one on the screen |
 <!-- /generated:layout -->
