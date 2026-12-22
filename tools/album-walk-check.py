@@ -20,6 +20,12 @@ Pictures/. The home starts on Album's group. Then:
     is back, and the album is empty;
   - B, then B again, and the home is back.
 
+Delete reads the card no second time: the page reads it once, as it opens.
+
+Then a second card, with fifteen photos of 12 megapixels in Pictures/, slow
+to read: A opens the page and MENU opens its menu before they are in. The
+pictures in sight are all read while the menu is up, as they are with none.
+
 Every wait is for an event, never a time or a count of frames
 (tools/deskwalk.py): the screen and the focus desk's `state` says.
 
@@ -68,6 +74,51 @@ SHOTS = ['SNES/Super Metroid (USA) 2026-11-20 09.12.40.png',
          'SNES/A Game Since Deleted (USA) 2026-11-16 17.20.48.png']
 
 
+def under_menu(binary, desk, rs, dw, tmp):
+    """Photos slow to read, and the page's menu opened before they are in"""
+    from PIL import Image
+
+    card = tmp / 'card-photos'
+    rs.demo_card(card, None, {'artwork': {}})
+    desk.card_sounds(card)
+    (card / 'Pictures').mkdir(exist_ok=True)
+    photo = tmp / 'photo.jpg'
+    Image.linear_gradient('L').resize((4000, 3000)).convert('RGB').save(photo, quality=85)
+    for k in range(15):
+        f = card / f'Pictures/Photo {k:02d}.jpg'
+        f.write_bytes(photo.read_bytes())
+        os.utime(f, (1790000000 + k * 60, 1790000000 + k * 60))
+    env = desk.card_env(card, None)
+    subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([str(binary), '--set', 'startup_system=Album'], env=env, check=True, stdout=subprocess.DEVNULL)
+    sock = Path(tempfile.gettempdir()) / f'zyalbum-menu-{os.getpid()}.sock'
+    sock.unlink(missing_ok=True)
+    log = tmp / 'pixel2-photos.log'
+    e = dict(env, ZYPEROS_DESK_SOCK=str(sock), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
+             ZYPEROS_DESK_FORCE='1')
+    e.pop('ZYPEROS_HEADLESS', None)
+    proc = subprocess.Popen([str(binary), '--device', 'pixel2'], env=e, stdout=open(log, 'w'),
+                            stderr=subprocess.STDOUT)
+    w = dw.Walk(sock, proc, log)
+    read = 'album: in sight read'
+    try:
+        check(w.up('systems'), 'photos: the home is up, on Album')
+        check(w.step('a', 'Album Library', 'Pictures/Photo 14.jpg'), 'A opens its page, on the newest photo')
+        if read in w.text():
+            print('  note the photos were read before MENU was pressed: nothing to see under the menu')
+        check(w.step('menu', 'Album'), 'MENU opens its menu')
+        check(dw.until(lambda: proc.poll() is not None or read in w.text()) and read in w.text(),
+              'the photos in sight are read with the menu up')
+        check(w.step('b', 'Album Library', 'Pictures/Photo 14.jpg'), 'B closes the menu')
+        check(w.step('b', 'systems'), 'B: the home')
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        sock.unlink(missing_ok=True)
+    return log
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--binary', default=str(ROOT / 'build-native/zyperos'))
@@ -113,6 +164,7 @@ def main():
         check(w.step('menu', 'Album Sheet'), 'MENU opens its sheet')
         check(w.step('b', 'Album Viewer', shot[2]), 'B closes the sheet')
         check(w.step('x', 'Album Viewer', shot[3]), 'X deletes it at once, and the next takes its place')
+        check(w.text().count('album: read the card') == 1, 'and the card is read no second time for it')
         check(gone.is_file() and not (card / shot[2]).exists(), 'its file is in .album/deleted, under its own path')
         lst = card / '.album/deleted.txt'
         check(lst.is_file() and lst.read_text().rstrip('\n').endswith('\t' + shot[2]), 'and the list has its line')
@@ -138,10 +190,12 @@ def main():
             proc.kill()
         proc.wait()
         sock.unlink(missing_ok=True)
+    log2 = under_menu(binary, desk, rs, dw, tmp)
     if fails:
-        print(f'check-album-walk: {len(fails)} failed (log {log})')
+        print(f'check-album-walk: {len(fails)} failed (logs {log}, {log2})')
         return 1
-    print('ok: Album by its keys: the Library, the viewer and its sheet, Delete into Recently Deleted, and Restore')
+    print('ok: Album by its keys: the Library, the viewer and its sheet, Delete into Recently Deleted, and Restore; '
+          'photos read under its menu')
     return 0
 
 

@@ -211,6 +211,9 @@ static void model_free(album_state *st)
 	st->n = st->ndel = st->nal = 0;
 }
 
+static void deleted_read(album_state *st);
+static void albums_build(album_state *st);
+
 /* The card's pictures read (alb_scan), each system's folder its own: never
  * a group's, never MP4's. How many; *out the caller's to free. */
 static int card_scan(app *a, alb_item **out)
@@ -250,11 +253,26 @@ static void model_read(album_state *st)
 	model_free(st);
 	alb_purge(P_CARD, today, clock_is_set(time(NULL)));
 	st->n = card_scan(a, &st->it);
+	fprintf(stderr, "album: read the card, %d pictures\n", st->n);
 	alb_fav_load(db_lib(), st->it, st->n);
-	st->ndel = alb_deleted(P_CARD, today, &st->del);
+	deleted_read(st);
+	albums_build(st);
+}
+
+/* Recently Deleted read again: its list, a small file, and no folder */
+static void deleted_read(album_state *st)
+{
+	free(st->del);
+	st->del = NULL;
+	st->ndel = alb_deleted(P_CARD, now_secs() / 86400, &st->del);
 	if (st->ndel < 0) st->ndel = 0;
 	for (int i = 0; i < st->ndel; i++)
-		if (st->del[i].kind == ALB_SHOT) st->del[i].owner = (short)owner_of(a, st->del[i].path);
+		if (st->del[i].kind == ALB_SHOT) st->del[i].owner = (short)owner_of(st->a, st->del[i].path);
+}
+
+/* The albums and their names, from the pictures in memory */
+static void albums_build(album_state *st)
+{
 	st->nal = alb_albums(st->it, st->n, st->del, st->ndel, st->al, ALBUM_ALBUMS);
 	for (int i = 0; i < st->nal; i++) {
 		const alb_album *al = &st->al[i];
@@ -296,6 +314,7 @@ static void tex_free(album_state *st)
 	st->ntex = 0;
 	st->win_first = 0;
 	st->win_last = -1;
+	st->said_read = false;
 	for (int i = 0; i < 3; i++) {
 		if (st->art[i]) SDL_DestroyTexture(st->art[i]);
 		st->art[i] = NULL;
@@ -382,14 +401,69 @@ static void list_build(album_state *st, int cur, int top)
 	ring_rest(st);
 }
 
-void album_reload(album_state *st, int cur)
+/* The pictures the list has read, kept across a change of it: a picture
+ * that is still in the list keeps its texture, so a Delete leaves the others
+ * on the screen and reads nothing again. */
+typedef struct {
+	int was;                /* its place in the list before */
+	char path[256];
+	album_tex x;
+} kept_tex;
+
+/* Takes them out of the list, which then frees none of them */
+static int tex_keep(album_state *st, kept_tex **out)
+{
+	kept_tex *k;
+	int n = 0;
+
+	*out = NULL;
+	if (!pictures(st) || !st->tex) return 0;
+	for (int i = 0; i < st->ntex && i < st->nlist; i++) n += st->tex[i].t != NULL;
+	if (!n || !(k = malloc((size_t)n * sizeof *k))) return 0;
+	n = 0;
+	for (int i = 0; i < st->ntex && i < st->nlist; i++) {
+		if (!st->tex[i].t) continue;
+		k[n].was = i;
+		snprintf(k[n].path, sizeof k[n].path, "%s", album_at(st, i)->path);
+		k[n++].x = st->tex[i];
+		memset(&st->tex[i], 0, sizeof st->tex[i]);
+	}
+	*out = k;
+	return n;
+}
+
+/* ...and puts each back where its picture is now: one place gone or come
+ * moves the rest by one at most. One whose picture left is freed. */
+static void tex_back(album_state *st, kept_tex *k, int n)
+{
+	for (int j = 0; j < n; j++) {
+		int to = -1;
+
+		for (int d = -1; pictures(st) && st->tex && d <= 1 && to < 0; d++) {
+			int i = k[j].was + d;
+
+			if (i >= 0 && i < st->ntex && i < st->nlist && !st->tex[i].t && !strcmp(album_at(st, i)->path, k[j].path)) to = i;
+		}
+		if (to < 0) {
+			SDL_DestroyTexture(k[j].x.t);
+		} else {
+			st->tex[to] = k[j].x;
+			st->tex[to].asked = true;
+		}
+	}
+	free(k);
+}
+
+/* The albums and the list again after the model changed, the focus on place
+ * `cur` or the last one before it */
+static void list_again(album_state *st, int cur)
 {
 	int open_kind = st->open >= 0 ? (int)st->al[st->open].kind : -1;
 	short owner = st->open >= 0 ? st->al[st->open].owner : -1;
 	char game[128] = "";
 
 	if (st->open >= 0) snprintf(game, sizeof game, "%s", st->al[st->open].game);
-	model_read(st);
+	albums_build(st);
 	/* The album that was open, where it is now: a game's can have moved,
 	 * or gone with its last picture */
 	if (open_kind >= 0) {
@@ -402,6 +476,35 @@ void album_reload(album_state *st, int cur)
 		}
 	}
 	list_build(st, cur, st->top_to);
+}
+
+void album_reload(album_state *st, int cur)
+{
+	kept_tex *k;
+	int n = tex_keep(st, &k);
+
+	model_read(st);
+	list_again(st, cur);
+	tex_back(st, k, n);
+}
+
+/* The picture at place `at` left the list in sight (deleted, deleted
+ * forever, or no favorite any more in Favorites): the model changed in
+ * memory, the card not read. `gone` when it left the card's pictures too. */
+static void album_left(album_state *st, int at, bool gone)
+{
+	kept_tex *k;
+	int n = tex_keep(st, &k);
+
+	if (gone && !st->list_del) {
+		int i = st->list[at];
+
+		memmove(&st->it[i], &st->it[i + 1], (size_t)(st->n - i - 1) * sizeof *st->it);
+		st->n--;
+	}
+	if (gone) deleted_read(st);
+	list_again(st, at);
+	tex_back(st, k, n);
 }
 
 /* ---- motion ------------------------------------------------------------- */
@@ -511,6 +614,34 @@ static void album_got(void *ctx, texload_got *g)
 		if (g->card) ui_card_free(g->surf);
 		else SDL_FreeSurface(g->surf);
 	}
+	/* Every picture in sight read, said once a list: for the checks */
+	if (!st->said_read && st->win_last >= st->win_first) {
+		bool all = true;
+
+		for (int i = st->win_first; all && i <= st->win_last && i < st->ntex; i++)
+			all = st->tex[i].t || st->tex[i].failed;
+		if (all) {
+			st->said_read = true;
+			fprintf(stderr, "album: in sight read\n");
+		}
+	}
+}
+
+/* The page that is open, for a picture that comes while a menu, a question
+ * or a message is over it: those draw the page under them through the
+ * shelf's own pass, which takes what the workers made (shelf_put) */
+static album_state *g_page;
+
+bool album_put(texload_got *g)
+{
+	if (g->sys != ALBUM_TILE_SYS && g->sys != ALBUM_VIEW_SYS && g->sys != ALBUM_COVER_SYS) return false;
+	if (g_page) {
+		album_got(g_page, g);
+	} else if (g->surf) {
+		if (g->card) ui_card_free(g->surf);
+		else SDL_FreeSurface(g->surf);
+	}
+	return true;
 }
 
 void album_tick(album_state *st)
@@ -1032,7 +1163,7 @@ bool album_do_delete(album_state *st, int at)
 	if (!alb_delete(db_lib(), P_CARD, album_at(st, at), now_secs() / 86400)) { said_failed(st); return false; }
 	uisound_play(DS_SOUND_ACCEPT);
 	ds_pop_say(-1, T(S_ALBUM_MOVED), plat_now_ms());
-	album_reload(st, at);
+	album_left(st, at, true);
 	return true;
 }
 
@@ -1052,7 +1183,7 @@ bool album_do_forever(album_state *st, int at)
 	uisound_play(DS_SOUND_ACCEPT);
 	if (!confirm_ask(a, CQ_ALBUM_FOREVER, T(S_ALBUM_FOREVER_ASK)) || !a->running) return false;
 	if (!alb_forever(P_CARD, album_at(st, at))) { said_failed(st); return false; }
-	album_reload(st, at);
+	album_left(st, at, true);
 	return true;
 }
 
@@ -1063,7 +1194,7 @@ bool album_do_fav(album_state *st, int at)
 	if (st->list_del || !alb_fav_set(db_lib(), it, !it->fav)) { uisound_play(DS_SOUND_DENY); return false; }
 	uisound_play(DS_SOUND_ACCEPT);
 	/* In Favorites, one that is no favorite any more leaves the album */
-	if (st->open >= 0 && st->al[st->open].kind == ALB_A_FAV) album_reload(st, at);
+	if (st->open >= 0 && st->al[st->open].kind == ALB_A_FAV) album_left(st, at, false);
 	else st->nal = alb_albums(st->it, st->n, st->del, st->ndel, st->al, ALBUM_ALBUMS);
 	return true;
 }
@@ -1207,6 +1338,7 @@ void album_screen(app *a)
 
 	if (!st) return;
 	album_open(st, a);
+	g_page = st;
 	base = panel_base();
 	g_base_page = album_base;
 	g_base_ctx = st;
@@ -1240,6 +1372,7 @@ void album_screen(app *a)
 		int shelf = st->play_shelf, game = st->play_game;
 		bool covers = st->covers_changed;
 
+		g_page = NULL;
 		album_close(st);
 		free(st);
 		/* The shelves' cards were made from the covers there were */

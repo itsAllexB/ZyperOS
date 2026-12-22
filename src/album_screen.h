@@ -16,6 +16,7 @@
  * 4. X deletes at once, and the picture stays 30 days in Recently Deleted
  *    (ALB_KEEP_DAYS, src/album.h). */
 #include "app.h"
+#include "texload.h"
 
 #include <stdbool.h>
 
@@ -27,6 +28,11 @@
 
 /* The home's A on the group */
 void album_screen(app *a);
+/* A picture the workers made for the page, the viewer or an album's corner
+ * (texload_deliver's result): true when it was Album's, taken or freed. The
+ * shelf's own pass gives it every result it gets, since a menu over the page
+ * draws through that pass. */
+bool album_put(texload_got *g);
 /* How many pictures the card has that Album lists, and in *deleted how
  * many Recently Deleted holds: a read of its folders' names, for the home's
  * group (src/shelfbuild.c) */

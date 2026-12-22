@@ -47,6 +47,7 @@ typedef struct album_state {
 	album_tex *cov;               /* the Albums tab: a game's cover for its album's corner, one an album */
 	SDL_Texture *art[3];          /* the pixel art of Favorites, Pictures and Recently Deleted, made when first drawn */
 	int win_first, win_last;      /* the cells that had a texture's turn last frame */
+	bool said_read;               /* "in sight read" was logged for this list */
 
 	int cur;                      /* the focused cell */
 	int top_from, top_to;         /* the scroll, gliding */
