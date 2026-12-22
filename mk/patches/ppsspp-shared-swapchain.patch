@@ -24,6 +24,10 @@ the core is as upstream:
   again whenever they are made again): each image's dma-buf, sync index,
   VkImage, DRM modifier, offset and pitch.
 
+The shared images are made once, as the game starts, so on Vulkan a new
+Rendering Resolution or 16:9 crop waits for the game's next start, as the
+option's own text says; upstream would draw the new size into the old images.
+
 With shared images, libretro_vulkan.cpp makes each swapchain image with
 VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT and the LINEAR modifier, exportable
 as a dma-buf (VkExternalMemoryImageCreateInfo, VkExportMemoryAllocateInfo,
@@ -140,7 +144,23 @@ index c3f22a2fec..14a547b34d 100644
     libretro_set_core_options(environ_cb, &option_categories);
     struct retro_core_options_update_display_callback update_display_cb;
     update_display_cb.callback = set_variable_visibility;
-@@ -1584,6 +1608,8 @@ namespace Libretro
+@@ -1160,6 +1184,15 @@
+          (g_Config.iFrameSkip == 0) &&
+          !g_Config.bRenderDuplicateFrames;
+ 
++   // The frontend's shared images are made once, as the game starts, at that
++   // size: a new resolution or crop waits for the next start, as the
++   // resolution's own text says ("Core restart required with Vulkan")
++   if (gpu && ctx && ctx->GetGPUCore() == GPUCORE_VULKAN)
++   {
++      g_Config.iInternalResolution = iInternalResolution_prev;
++      g_Config.bDisplayCropTo16x9 = bDisplayCropTo16x9_prev;
++   }
++
+    bool updateAvInfo = false;
+    bool updateGeometry = false;
+    bool resetHWContext = false;
+@@ -1584,6 +1617,8 @@ namespace Libretro
  
  } // namespace Libretro
  
@@ -149,7 +169,7 @@ index c3f22a2fec..14a547b34d 100644
  static void retro_check_backend(void)
  {
     struct retro_variable var = {0};
-@@ -1602,6 +1628,22 @@ static void retro_check_backend(void)
+@@ -1602,6 +1637,22 @@ static void retro_check_backend(void)
        else if (!strcmp(var.value, "none"))
           backend = RETRO_HW_CONTEXT_NONE;
     }

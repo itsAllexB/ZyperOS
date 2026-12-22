@@ -29,7 +29,7 @@ static int gpu_take_slot(EGLSyncKHR *done)
 		clock_gettime(CLOCK_MONOTONIC, &until);   /* g_idle's clock, set at init */
 		until.tv_nsec += 200 * 1000000L;
 		if (until.tv_nsec >= 1000000000L) { until.tv_sec++; until.tv_nsec -= 1000000000L; }
-		while (g_thread_running && g_gpu_blitted != g_gpu_seq)
+		while (g_thread_running && mailbox_turn_wait(g_gpu_shared && g_vk_fast, g_gpu_blitted, g_gpu_seq))
 			if (pthread_cond_timedwait(&g_idle, &g_mx, &until) == ETIMEDOUT) break;
 
 		{
@@ -46,6 +46,11 @@ static int gpu_take_slot(EGLSyncKHR *done)
 		g_gpu_done[i] = EGL_NO_SYNC_KHR;
 	}
 	i = g_gpu_drawing;
+	if (g_gpu_shared) {             /* a frame held in it is not shown now */
+		int fd = vk_turn_given(&g_vk_turn, i);
+
+		if (fd >= 0) close(fd);
+	}
 	pthread_mutex_unlock(&g_mx);
 	return i;
 }
@@ -53,10 +58,9 @@ static int gpu_take_slot(EGLSyncKHR *done)
 /* The frame in slot i, w x h at the texture's corner, handed to the thread
  * with its end (`fence`, or a sync file `fence_fd`): present_gpu's own last
  * step, which a Vulkan core's frame takes from the core's thread when the
- * core presents it (port/vk_gpu.h). The slot is the core's until here, so
- * its frame is written outside the lock. */
-static void gpu_publish(int i, int w, int h, diatom_rect dst, diatom_filter filter, int strength,
-                        const diatom_plane *planes, int nplanes, EGLSyncKHR fence, int fence_fd)
+ * core presents it (port/vk_gpu.h). Under g_mx, the caller's. */
+static void gpu_publish_locked(int i, int w, int h, diatom_rect dst, diatom_filter filter, int strength,
+                               const diatom_plane *planes, int nplanes, EGLSyncKHR fence, int fence_fd)
 {
 	mailbox_frame *f = &g_frames[i];
 	static int lw = -1, lh = -1;
@@ -85,7 +89,6 @@ static void gpu_publish(int i, int w, int h, diatom_rect dst, diatom_filter filt
 	f->nplanes = nplanes;
 	if (nplanes) memcpy(f->planes, planes, sizeof planes[0] * (size_t)nplanes);
 
-	pthread_mutex_lock(&g_mx);
 	f->seq = g_gpu_seq + 1;
 	g_gpu_last = i;
 	if (g_pending >= 0 && g_pending != i) drop_fence(g_pending);
@@ -94,6 +97,13 @@ static void gpu_publish(int i, int w, int h, diatom_rect dst, diatom_filter filt
 	g_gpu_drawing = -1;
 	g_gpu_seq++;
 	pthread_cond_signal(&g_cv);
+}
+
+static void gpu_publish(int i, int w, int h, diatom_rect dst, diatom_filter filter, int strength,
+                        const diatom_plane *planes, int nplanes, EGLSyncKHR fence, int fence_fd)
+{
+	pthread_mutex_lock(&g_mx);
+	gpu_publish_locked(i, w, h, dst, filter, strength, planes, nplanes, fence, fence_fd);
 	pthread_mutex_unlock(&g_mx);
 }
 
@@ -228,11 +238,12 @@ void diatom_port_gpu_end(void)
 	if (g_front >= 0 && g_frames[g_front].gpu) g_front = -1;
 	for (i = 0; i < MAILBOX_FRAMES; i++) {
 		g_frames[i].gpu = false;
-		vk_gpu_close(&g_gpu_drawn_fd[i]);
+		vk_gpu_close(&g_vk_turn.drawn_fd[i]);
 	}
 	g_gpu_drawing = -1;
 	vk_gpu_close(&g_gpu_read_fd);
-	g_vk_look.set = false;
+	vk_turn_stop(&g_vk_turn);
+	g_vk_fast = false;
 	pthread_mutex_unlock(&g_mx);
 	g_gpu_last = -1;
 	if (g_gpu_throttle != EGL_NO_SYNC_KHR) {

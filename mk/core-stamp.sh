@@ -18,9 +18,12 @@
 # tools/release.sh before its long build, refuse a core whose stamp is missing
 # or names other patches, or another core, than the ones here now.
 #
-#   sh mk/core-stamp.sh write NAME [VENDOR]   the stamp for VENDOR/cores/NAME_libretro.so,
+#   sh mk/core-stamp.sh write NAME [VENDOR [CPU...]]
+#                                             the stamp for VENDOR/cores/NAME_libretro.so,
 #                                              from the patches in mk/patches now (the
-#                                              build scripts, after their build)
+#                                              build scripts, after their build); with
+#                                              CPUs, only for those CPUs' cores, so one
+#                                              not built again keeps its old stamp
 #   sh mk/core-stamp.sh check [VENDOR]        every patched core in VENDOR against its
 #                                              stamp; 1, and what to run, if one is stale
 #   sh mk/core-stamp.sh adopt NAME... [-v VENDOR]
@@ -135,7 +138,17 @@ write)
 	name=${1:-}
 	vendor=${2:-$ROOT/vendor}
 	[ -n "$(field "$name" 1)" ] || die "$name is not a core ZyperOS patches (mk/core-stamp.sh CORES)"
-	sos=$(copies "$name" "$vendor")
+	[ $# -gt 2 ] && shift 2 || shift $#
+	if [ $# -gt 0 ]; then
+		sos=
+		for cpu in "$@"; do
+			so=$vendor/cores-$cpu/${name}_libretro.so
+			[ -f "$so" ] || die "no $so"
+			sos="$sos $so"
+		done
+	else
+		sos=$(copies "$name" "$vendor")
+	fi
 	[ -n "$sos" ] || die "no $vendor/cores/${name}_libretro.so (nor a CPU's in $vendor/cores-*/)"
 	for so in $sos; do
 		expected "$name" "$so" > "${so%.so}.stamp"

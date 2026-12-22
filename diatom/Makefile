@@ -246,7 +246,7 @@ MAILBOX_TEST := $(BUILD)/mailbox-test
 check-mailbox: $(MAILBOX_TEST)
 	@./$(MAILBOX_TEST)
 
-$(MAILBOX_TEST): test/mailbox_test.c port/mailbox_pick.h
+$(MAILBOX_TEST): test/mailbox_test.c port/mailbox_pick.h port/vk_turn.h
 	@mkdir -p $(BUILD)
 	$(CC) -std=gnu11 -Wall -Wextra -O1 -g $(BOUNDS_SAN) -o $@ test/mailbox_test.c
 

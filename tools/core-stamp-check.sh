@@ -123,6 +123,21 @@ $S write ppsspp "$V" > /dev/null 2>&1 &&
 	ok "write stamps each CPU's build of a core" || bad "write did not stamp each CPU's build"
 $S check "$V" > "$D/out" 2>&1 && ok "and each of them passes" ||
 	bad "stamped CPU builds fail: $(cat "$D/out")"
+# A patch changed and only one CPU's core built again (build-ppsspp.sh --cpu):
+# the others' stamps stay as they were, so the check names them
+cp "$D/root/mk/patches/ppsspp-serialize-size.patch" "$D/ppsspp.keep"
+echo "# changed" >> "$D/root/mk/patches/ppsspp-serialize-size.patch"
+echo "made-up ppsspp, A35, new" > "$V/cores-cortex-a35/ppsspp_libretro.so"
+$S write ppsspp "$V" cortex-a35 > /dev/null 2>&1 || bad "write for one CPU"
+if $S check "$V" > "$D/out" 2>&1; then
+	bad "an A53 core of the old patches passes after a build for the A35 alone"
+elif grep -q 'cores-cortex-a35/' "$D/out"; then
+	bad "the A35 core just built fails: $(cat "$D/out")"
+else
+	ok "a build for one CPU leaves the others' old cores failing"
+fi
+mv "$D/ppsspp.keep" "$D/root/mk/patches/ppsspp-serialize-size.patch"
+$S write ppsspp "$V" > /dev/null 2>&1
 echo "made-up ppsspp, A53, built again by hand" > "$V/cores-cortex-a53/ppsspp_libretro.so"
 if $S check "$V" > "$D/out" 2>&1; then
 	bad "a CPU's build changed after its stamp passes"

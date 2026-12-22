@@ -329,12 +329,15 @@ typedef struct {
  * drawn:  that frame is drawn once sync_fd (a sync file) signals; any
  *         thread, the fd the port's. present_gpu then shows it as any GPU
  *         frame.
+ * fast:   the host fast-forwards, or no longer: the slot is then given
+ *         without waiting for the last frame to reach the panel.
  * image_check: the boot's check, its GL half: image 0 imported in a context
  *         of the port's own, read after the GPU waited for sync_fd, its
  *         first pixel `rgba` (R in the low byte); the fds stay the caller's. */
 bool diatom_port_gpu_images(const diatom_gpu_images *imgs);
 int  diatom_port_gpu_slot(void);
 void diatom_port_gpu_drawn(int slot, int sync_fd);
+void diatom_port_gpu_fast(bool on);
 bool diatom_port_gpu_image_check(const diatom_gpu_images *imgs, int sync_fd, uint32_t rgba,
                                  char *why, size_t n);
 /* The Vulkan driver's opt-ins this handheld needs, set (on) while the host

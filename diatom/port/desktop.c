@@ -1179,6 +1179,7 @@ bool diatom_port_gpu_images(const diatom_gpu_images *imgs)
 	return false;
 }
 int  diatom_port_gpu_slot(void) { return -1; }
+void diatom_port_gpu_fast(bool on) { (void)on; }
 void diatom_port_vk_env(bool on) { (void)on; }
 void diatom_port_gpu_drawn(int slot, int sync_fd) { (void)slot; if (sync_fd >= 0) close(sync_fd); }
 bool diatom_port_gpu_image_check(const diatom_gpu_images *imgs, int sync_fd, uint32_t rgba,

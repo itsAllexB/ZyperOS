@@ -41,17 +41,14 @@ typedef void (*vk_gpu_target_tex_fn)(GLenum, void *);
 #define VK_GPU_ENV NULL
 #endif
 
-static bool                    g_gpu_shared;     /* the core draws with Vulkan, into these */
 static void                   *g_gpu_eglimg[MAILBOX_FRAMES];
 static int                     g_gpu_img_fd[MAILBOX_FRAMES] = { -1, -1, -1 };
-static int                     g_gpu_drawn_fd[MAILBOX_FRAMES] = { -1, -1, -1 };   /* under g_mx */
 static int                     g_gpu_read_fd = -1;   /* the last presented frame's end, for gpu_read; under g_mx */
 /* How the core's frames are shown, as the host's last present_gpu said:
  * the frame's size, where it goes, its filter and the planes. The core's
- * own thread publishes each frame with these when it presents it. Under
- * g_mx. */
+ * own thread publishes each frame with these when it presents it, while
+ * g_vk_turn says they are shown. Under g_mx. */
 static struct {
-	bool          set;
 	int           w, h;
 	diatom_rect   dst;
 	diatom_filter filter;
@@ -225,37 +222,41 @@ int diatom_port_gpu_slot(void)
 	return i;
 }
 
+/* The host fast-forwards, or no longer (mailbox_turn_wait) */
+void diatom_port_gpu_fast(bool on)
+{
+	pthread_mutex_lock(&g_mx);
+	if (g_vk_fast != on) {
+		g_vk_fast = on;
+		pthread_cond_broadcast(&g_idle);
+	}
+	pthread_mutex_unlock(&g_mx);
+}
+
 /* The slot being drawn, handed to the thread once its frame is drawn (its
  * sync file came) and the host has said how frames are shown. Either one
  * may come first: the core presents from its own thread, at its own time
  * (PPSSPP's render thread, a frame or two behind its emulation). */
 static void vk_gpu_publish_drawn(void)
 {
-	diatom_plane planes[DIATOM_PLANES_MAX];
-	diatom_rect dst;
-	diatom_filter filter;
-	int i, fd, w, h, strength, nplanes;
+	int i, fd;
 
 	pthread_mutex_lock(&g_mx);
 	i = g_gpu_drawing;
-	if (i < 0 || g_gpu_drawn_fd[i] < 0 || !g_vk_look.set) {
+	if (!vk_turn_ready(&g_vk_turn, i)) {
 		pthread_mutex_unlock(&g_mx);
 		return;
 	}
-	fd = g_gpu_drawn_fd[i];
-	g_gpu_drawn_fd[i] = -1;
-	w = g_vk_look.w < g_gpu_w ? g_vk_look.w : g_gpu_w;
-	h = g_vk_look.h < g_gpu_h ? g_vk_look.h : g_gpu_h;
-	dst = g_vk_look.dst;
-	filter = g_vk_look.filter;
-	strength = g_vk_look.strength;
-	nplanes = g_vk_look.nplanes;
-	if (nplanes) memcpy(planes, g_vk_look.planes, sizeof planes[0] * (size_t)nplanes);
+	fd = vk_turn_given(&g_vk_turn, i);
 	/* For gpu_read, which reads the last frame once it is drawn */
 	vk_gpu_close(&g_gpu_read_fd);
 	g_gpu_read_fd = dup(fd);
+	/* Under the one lock: the host's thread and the core's both come here */
+	gpu_publish_locked(i, g_vk_look.w < g_gpu_w ? g_vk_look.w : g_gpu_w,
+	                   g_vk_look.h < g_gpu_h ? g_vk_look.h : g_gpu_h,
+	                   g_vk_look.dst, g_vk_look.filter, g_vk_look.strength,
+	                   g_vk_look.planes, g_vk_look.nplanes, EGL_NO_SYNC_KHR, fd);
 	pthread_mutex_unlock(&g_mx);
-	gpu_publish(i, w, h, dst, filter, strength, planes, nplanes, EGL_NO_SYNC_KHR, fd);
 }
 
 /* How the core's frames are shown, from the host's present_gpu (its
@@ -270,7 +271,7 @@ static void vk_gpu_look(int w, int h, diatom_rect dst, diatom_filter filter)
 	g_vk_look.strength = g_strength;
 	g_vk_look.nplanes = g_nplanes;
 	if (g_nplanes) memcpy(g_vk_look.planes, g_planes, sizeof g_planes[0] * (size_t)g_nplanes);
-	g_vk_look.set = true;
+	g_vk_turn.shown = true;
 	pthread_mutex_unlock(&g_mx);
 	vk_gpu_publish_drawn();          /* a frame drawn before the first look */
 }
@@ -290,8 +291,8 @@ void diatom_port_gpu_drawn(int slot, int sync_fd)
 		told = true;
 		port_logf(DIATOM_LOG_WARN, PORT_NAME ": the Vulkan core drew slot %d, given %d", slot, g_gpu_drawing);
 	}
-	vk_gpu_close(&g_gpu_drawn_fd[slot]);
-	g_gpu_drawn_fd[slot] = sync_fd;
+	vk_gpu_close(&g_vk_turn.drawn_fd[slot]);
+	g_vk_turn.drawn_fd[slot] = sync_fd;
 	pthread_mutex_unlock(&g_mx);
 	vk_gpu_publish_drawn();
 }

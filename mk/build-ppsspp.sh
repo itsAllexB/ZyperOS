@@ -250,4 +250,6 @@ mkdir -p "$ROOT/vendor/ppsspp"
 ( cd "$SRC/assets" && find . -type f ! -name .git | LC_ALL=C sort |
 	while IFS= read -r f; do mkdir -p "$ROOT/vendor/ppsspp/${f%/*}"; cp "$f" "$ROOT/vendor/ppsspp/$f"; done )
 echo "$PIN" > "$ROOT/vendor/ppsspp/.pin"
-sh "$ROOT/mk/core-stamp.sh" write ppsspp
+# Only what was built now: the other CPUs' cores keep the stamp of theirs
+# shellcheck disable=SC2086
+sh "$ROOT/mk/core-stamp.sh" write ppsspp "$ROOT/vendor" $CPUS

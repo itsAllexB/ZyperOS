@@ -505,6 +505,11 @@ void PORT_FN(present_stop)(diatom_park park)
 	bool was_presenting;
 
 	if (!g_thread_running) return;
+	/* A Vulkan core's frame that comes from its own thread after this is
+	 * held: shown, it would take the display back from the launcher */
+	pthread_mutex_lock(&g_mx);
+	vk_turn_stop(&g_vk_turn);
+	pthread_mutex_unlock(&g_mx);
 	drain();
 
 	pthread_mutex_lock(&g_mx);

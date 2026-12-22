@@ -18,6 +18,7 @@ static int  g_panel_w, g_panel_h;
 static int  g_surface_w, g_surface_h;
 static bool g_turned;
 
+#include "vk_turn.h"
 #include <poll.h>   /* a Vulkan frame's sync file, where EGL would not take it */
 
 /* Frames handed over by present(). Three, with the Brick's roles: front is
@@ -141,6 +142,11 @@ static EGLSyncKHR g_gpu_throttle = EGL_NO_SYNC_KHR;
  * last one the thread has drawn to the panel, by present_gpu's count. Under
  * g_mx. */
 static unsigned   g_gpu_seq, g_gpu_blitted;
+/* A Vulkan core's frames (port/vk_gpu.h): shared images, their turn, and
+ * whether the host fast-forwards. The last two under g_mx. */
+static bool       g_gpu_shared;
+static vk_turn    g_vk_turn = VK_TURN_INIT;
+static bool       g_vk_fast;
 
 static PFNEGLCREATESYNCKHRPROC     p_create_sync;
 static PFNEGLDESTROYSYNCKHRPROC    p_destroy_sync;

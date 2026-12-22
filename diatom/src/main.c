@@ -3756,6 +3756,7 @@ static int run_session_inner(const diatom_session *sn)
 			const bool gpu_top = fast || (diatom_hw_active() && full) || (held && full);
 
 			diatom_port_fast_clock(gpu_top || (sn->late_skip && full), gpu_top);
+			if (diatom_hw_active()) diatom_port_gpu_fast(fast);
 		}
 		if (!fast && power_fast) {
 			diatom_port_power(g_power_level);
