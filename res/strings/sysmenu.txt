@@ -2320,12 +2320,12 @@ ko = 영상
 note = A MENU row under sysmenu.screensaver: what the screensaver shows. Its values are sysmenu.saver_videos and album.name.
 en = Screensaver Shows
 zh-Hans = 屏幕保护显示
-es = El protector muestra
+es = Mostrar
 pt-BR = Protetor mostra
 fr = La veille affiche
 de = Schoner zeigt
-ja = スクリーンセーバーの内容
-it = Salvaschermo mostra
+ja = 表示する内容
+it = Mostra
 vi = Màn hình chờ hiện
 ko = 화면 보호기 내용
 
