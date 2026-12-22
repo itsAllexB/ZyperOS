@@ -1,5 +1,7 @@
-# The GitHub Actions the workflows use, pinned to a commit: Dependabot moves
-# the pins to each action's new release, one grouped PR a month.
+# What the workflows and the build images pin: the GitHub Actions (to a
+# commit), the Docker images (to a digest) and the Python packages of the
+# checks (to their hashes). Dependabot moves the pins to each new release,
+# one grouped PR a month for each.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -12,3 +14,21 @@ updates:
           - "*"
     commit-message:
       prefix: "Actions"
+  - package-ecosystem: docker
+    directories:
+      - /installer/tools
+      - /tools
+    schedule:
+      interval: monthly
+    groups:
+      images:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "Images"
+  - package-ecosystem: pip
+    directory: /.github
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "Checks"

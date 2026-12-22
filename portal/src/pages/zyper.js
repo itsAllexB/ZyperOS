@@ -4,7 +4,7 @@
 // (something went wrong), "shut" shuts his eyes (a code being typed).
 import { html } from "../http.js";
 
-export function zyper(state = "", size = "") {
+export function zyper(state = "", size = "", carry = "") {
   return html`<div class="${["zy", state, size].filter(Boolean).join(" ")}" aria-hidden="true">
-<img class="rest" src="/board/zyper.svg" alt=""><img class="shut" src="/board/zyper-shut.svg" alt=""><img class="wrong" src="/board/zyper-wrong.svg" alt=""><img class="land" src="/board/zyper-land.svg" alt=""></div>`;
+<img class="rest" src="/board/zyper.svg" alt=""><img class="shut" src="/board/zyper-shut.svg" alt=""><img class="wrong" src="/board/zyper-wrong.svg" alt=""><img class="land" src="/board/zyper-land.svg" alt="">${carry ? html`<img class="carry" src="${`/board/${carry}.svg`}" alt="">` : ""}</div>`;
 }

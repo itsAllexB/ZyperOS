@@ -6,12 +6,13 @@ If you find a way to misuse any of that, please tell me privately first.
 
 ## How to report
 
-Use GitHub's private report: the **Security** tab of this repository, then
-**Report a vulnerability**. Only I see it, and we can talk it through there
-until a fix is out.
+Use GitHub's private report:
+[Report a vulnerability](https://github.com/tarikbc/ZyperOS/security/advisories/new)
+(also under the **Security** tab of this repository). Only I see it, and we
+can talk it through there until a fix is out.
 
-Please do not post it on the ZyperOS Board, on Discord or in a pull request
-before a fix is released.
+Please do not disclose it in public, on the ZyperOS Board, on Discord or in
+a pull request, before a fix is released.
 
 A good report says:
 

@@ -1,0 +1,90 @@
+{
+ "{n} comments": {
+  "one": "1 comment",
+  "other": "{n} comments"
+ },
+ "{n} developers are interested": {
+  "one": "1 developer is interested",
+  "other": "{n} developers are interested"
+ },
+ "{n} votes": {
+  "one": "1 vote",
+  "other": "{n} votes"
+ },
+ "{n} requests": {
+  "one": "1 request",
+  "other": "{n} requests"
+ },
+ "{n} requests for \"{q}\"": {
+  "one": "1 request for \"{q}\"",
+  "other": "{n} requests for \"{q}\""
+ },
+ "{n} log files": {
+  "one": "1 log file",
+  "other": "{n} log files"
+ },
+ "added {n} log files": {
+  "one": "added a log file",
+  "other": "added {n} log files"
+ },
+ "added {n} pictures": {
+  "one": "added a picture",
+  "other": "added {n} pictures"
+ },
+ "added {n} videos": {
+  "one": "added a video",
+  "other": "added {n} videos"
+ },
+ "{n} people say it works": {
+  "one": "1 person says it works",
+  "other": "{n} people say it works"
+ },
+ "Logs open for developers whose GitHub account is {days} days old, or once a maintainer lets you in. Yours is {n} days old.": {
+  "one": "Logs open for developers whose GitHub account is {days} days old, or once a maintainer lets you in. Yours is 1 day old.",
+  "other": "Logs open for developers whose GitHub account is {days} days old, or once a maintainer lets you in. Yours is {n} days old."
+ },
+ "problems: each becomes a bug": {
+  "one": "problem: it becomes a bug",
+  "other": "problems: each becomes a bug"
+ },
+ "{n} testers so far.": {
+  "one": "1 tester so far.",
+  "other": "{n} testers so far."
+ },
+ "{n} minutes": {
+  "one": "1 minute",
+  "other": "{n} minutes"
+ },
+ "{n} hours": {
+  "one": "1 hour",
+  "other": "{n} hours"
+ },
+ "{n} days": {
+  "one": "1 day",
+  "other": "{n} days"
+ },
+ "{n} years": {
+  "one": "1 year",
+  "other": "{n} years"
+ },
+ "{n} posts today": {
+  "one": "1 post today",
+  "other": "{n} posts today"
+ },
+ "{n} changes wait for your OK. Approve runs it now, with every check; you can edit the words first.": {
+  "one": "1 change waits for your OK. Approve runs it now, with every check; you can edit the words first.",
+  "other": "{n} changes wait for your OK. Approve runs it now, with every check; you can edit the words first."
+ },
+ "{n} shout-outs wait (one a day for each person).": {
+  "one": "1 shout-out waits (one a day for each person).",
+  "other": "{n} shout-outs wait (one a day for each person)."
+ },
+ "{n} posts wait for ZyperBot (the oldest has waited {age}).": {
+  "one": "1 post waits for ZyperBot (the oldest has waited {age}).",
+  "other": "{n} posts wait for ZyperBot (the oldest has waited {age})."
+ },
+ "No answer after {n} days.": {
+  "one": "No answer after 1 day.",
+  "other": "No answer after {n} days."
+ }
+}

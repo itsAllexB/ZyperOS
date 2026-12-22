@@ -11,7 +11,8 @@ load, any sideways scroll, a name under the hero's handheld that does not fit,
 the hero's words over its handhelds, a card or a poster missing for a
 handheld, or a choice the page does not follow: R1 in the hero's legend must
 bring each handheld to the middle of the fan with its title and "In testing"
-for a test handheld, and put it in Player 2's demo and in the music section,
+for a test handheld, and put it in Player 2's demo (drawn there: its poster,
+or its own model once loaded) and in the music section,
 its captures in the tour in its screen's shape, its own words wherever the
 page has them (no element or mark for another handheld shown), and its id in
 the address (?device=, none for the first); and ?device=<id> must open the
@@ -78,6 +79,12 @@ CHECK = r"""(async () => {
     const r = button.getBoundingClientRect();
     if ([...button.querySelectorAll('*')].some(c => c.getBoundingClientRect().right > r.right + 0.5)) P.push(`a button's content runs out of it: ${button.textContent.trim()}`);
   }
+  // Player 2's handheld loads its model once the section is near: look at it
+  // once, so each choice below must move that model to the chosen handheld
+  document.querySelector('#player-two').scrollIntoView({ block: 'center' });
+  await wait(1500);
+  scrollTo(0, 0);
+  await wait(300);
   const next = document.querySelector('.hero-next');
   const middle = () => items.find(el => el.dataset.o === '0')?.dataset.model;
   let at = order.findIndex(d => d.id === middle());
@@ -108,6 +115,11 @@ CHECK = r"""(async () => {
       const own = [...document.querySelectorAll(selector)].filter(e => getComputedStyle(e).display !== 'none');
       if (own.length !== 1 || own[0].dataset.for !== d.id) P.push(`${d.id}: ${what} shows ${own.map(e => e.dataset.for).join(',') || 'nothing'}`);
     }
+    // ... and draws it there: its poster, or its own model once ready
+    const p2 = document.querySelector(`.p2-device[data-model="${d.id}"]`);
+    const p2Poster = p2 && getComputedStyle(p2.querySelector('.p2-model-poster')).visibility === 'visible';
+    const p2Model = p2 && document.querySelector('.p2-handheld').dataset.p2Model === 'ready' && !p2.querySelector('[data-p2-model-view]').hasAttribute('aria-hidden');
+    if (!p2Poster && !p2Model) P.push(`${d.id}: Player 2 draws no handheld (no poster, and its model is not the one loaded)`);
     const frame = document.querySelector('#tour-image').getBoundingClientRect();
     if (Math.abs(frame.width / frame.height - d.screen[0] / d.screen[1]) > 0.02) P.push(`${d.id}: the tour's frame is ${frame.width}x${frame.height}, not its screen's shape ${d.screen.join('x')}`);
   }
@@ -145,7 +157,7 @@ def serve(folder):
             if path == "/board/community.json":
                 body, kind = COMMUNITY, "application/json"
             elif path.startswith("/board/") and path.endswith(".png"):
-                body, kind = (ROOT / "res/readme/board-card.png").read_bytes(), "image/png"
+                body, kind = (ROOT / "design/brand/board-card.png").read_bytes(), "image/png"
             else:
                 return super().do_GET()
             self.send_response(200)

@@ -15,12 +15,17 @@
   const screens = canvases.map(canvas => canvas.getContext('2d'));
   const handheld = section.querySelector('.p2-handheld');
   const handheldScreen = section.querySelector('[data-p2-screen="handheld"]');
-  // The handheld the hero picked (site/devices.json, in #device-data): each
-  // one has its poster and canvas here (mk/site_devices.py), the chosen one
-  // shown. Its model loads the first time it is chosen while the section is
-  // in view; one that fails leaves its poster and the plain game screen.
+  // The handheld the page follows (<html data-device>, set by landing.js from
+  // the hero, ?device= or #<id>, or the last visit; site/devices.json, in
+  // #device-data): each one has its poster and canvas here
+  // (mk/site_devices.py), the chosen one shown. Its model loads the first time
+  // it is chosen while the section is in view; one that fails leaves its
+  // poster and the plain game screen.
   const deviceList = JSON.parse(document.querySelector('#device-data')?.textContent || '{"devices":[]}').devices;
-  const chosen = () => document.querySelector('input[name="device"]:checked')?.value || deviceList[0]?.id;
+  const chosen = () => {
+    const id = document.documentElement.dataset.device;
+    return deviceList.some(d => d.id === id) ? id : deviceList[0]?.id;
+  };
   const views = new Map();
   let modelView = null, modelWanted = false;
   const frame = document.createElement('canvas');
@@ -218,7 +223,8 @@
       handheld.dataset.p2Model = 'ready';
     } catch { modelFallback(id); }
   }
-  document.querySelectorAll('input[name="device"]').forEach(input => input.addEventListener('change', () => { if (modelWanted) loadModel(); }));
+  new MutationObserver(() => { if (modelWanted) loadModel(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-device'] });
 
   function press(source, input) {
     const alreadyHeld = inputIs(input);

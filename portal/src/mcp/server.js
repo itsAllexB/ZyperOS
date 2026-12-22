@@ -9,6 +9,7 @@ import { currentPerson } from "../auth/session.js";
 import { TOOLS, NOTE } from "./tools.js";
 import { answerElicit } from "./approve.js";
 import { EVENTS_EXT, eventsList, eventsPoll, eventsStream } from "./events.js";
+import { unlimited } from "../limits.js";
 
 const MAX_BODY = 256 * 1024;
 const VERSIONS = ["2025-06-18", "2025-11-25", "2025-03-26"];
@@ -88,10 +89,10 @@ export const mcp = {
     const p = msg.params || {};
     const name = String(client || "a tool").slice(0, 60);
     // Every call counts toward the minute's limit; changes also toward the
-    // hour's, except a maintainer's (their public changes wait as drafts for
-    // their own OK, and a review can make many)
+    // hour's. A maintainer's tools have neither: their public changes wait as
+    // drafts for their own OK
     const t0 = TOOLS.find(x => msg.method === "tools/call" && x.name === p.name);
-    const busy = await limit(env, `${person.id}:${(ctx.auth && ctx.auth.clientId) || name}`, !!(t0 && t0.scope !== "read") && !person.roles.has("maint"));
+    const busy = unlimited(person) ? null : await limit(env, `${person.id}:${(ctx.auth && ctx.auth.clientId) || name}`, !!(t0 && t0.scope !== "read"));
     if (busy) return msg.method === "tools/call" ? reply(msg.id, { isError: true, content: [{ type: "text", text: busy }] }) : fail(msg.id, -32002, busy);
     const meta = (p && typeof p._meta === "object" && p._meta) || {};
     if (meta["io.modelcontextprotocol/protocolVersion"] !== undefined || msg.method === "server/discover" || MODERN.includes(req.headers.get("mcp-protocol-version")))

@@ -5,39 +5,40 @@ import { html, redirect, setCookie } from "../http.js";
 import { now } from "../db.js";
 import { currentPerson } from "../auth/session.js";
 import { page } from "./layout.js";
+import { tr } from "../i18n.js";
 
 export function privacyPage() {
-  return page({ title: "Privacy", body: html`<h1>Privacy</h1>
-<p class="sub">The board keeps only what it needs to work, and there is no tracking: no ads and no analytics. The pages load the Lexend font from Google Fonts, and the email sign-in uses Cloudflare Turnstile to keep bots out.</p>
-<h2>What it keeps</h2>
+  return page({ title: tr("Privacy"), body: html`<h1>${tr("Privacy")}</h1>
+<p class="sub">${tr("The board keeps only what it needs to work, and there is no tracking: no ads and no analytics. The pages load the Lexend font from Google Fonts, and the email sign-in uses Cloudflare Turnstile to keep bots out.")}</p>
+<h2>${tr("What it keeps")}</h2>
 <ul class="list">
-<li>Your name on the board, which everyone sees.</li>
-<li>How you sign in: your Discord, GitHub, Google or Apple account id, and the email address Google or GitHub gives (Apple gives none). Nobody else sees these.</li>
-<li>Your email address, to send you a sign-in link and, if you want them, messages about what you follow.</li>
-<li>What you post: requests, comments, pictures, votes and follows. Cloudflare Workers AI reads the text of requests and comments to find similar ones and to show text in other languages in English; your words as written stay beside the English.</li>
-<li>Your test reports and their logs, and the bones you earn.</li>
-<li>When your Discord and GitHub accounts were made, and when you joined our Discord, so new accounts wait before their votes count.</li>
-<li>A cookie that keeps you signed in for 90 days.</li>
+<li>${tr("Your name on the board, which everyone sees.")}</li>
+<li>${tr("How you sign in: your Discord, GitHub, Google or Apple account id, and the email address Google or GitHub gives (Apple gives none). Nobody else sees these.")}</li>
+<li>${tr("Your email address, to send you a sign-in link and, if you want them, messages about what you follow.")} ${tr("Resend sends those messages.")}</li>
+<li>${tr("What you post: requests, comments, pictures, votes and follows. Cloudflare Workers AI reads the text of requests and comments to find similar ones and to show text in other languages in English; your words as written stay beside the English.")} ${tr("Claude (Anthropic's API) reads a new request's title, text and fields once, as ZyperBot, for a first review; never your logs, pictures, videos or account.")}</li>
+<li>${tr("Your test reports and their logs, and the bones you earn.")}</li>
+<li>${tr("When your Discord and GitHub accounts were made, and when you joined our Discord, so new accounts wait before their votes count.")}</li>
+<li>${tr("A cookie that keeps you signed in for 90 days.")}</li>
 </ul>
-<h2>Messages</h2>
-<p>You get a message when something you follow moves. Turn them off on <a href="/board/me">your page</a>.</p>
-<h2>Deleting your account</h2>
-<p>On <a href="/board/me">your page</a>, Delete my account removes your email and your sign-ins. Your requests, comments and their history stay, under "deleted user", so the work they started stays readable. Your votes and bones go, and Zyper takes back your roles on Discord.</p>` });
+<h2>${tr("Messages")}</h2>
+<p>${tr("You get a message when something you follow moves. Turn them off on {page}.", { page: html`<a href="/board/me">${tr("your page")}</a>` })}</p>
+<h2>${tr("Deleting your account")}</h2>
+<p>${tr("On {page}, Delete my account removes your email and your sign-ins. Your requests, comments and their history stay, under \"deleted user\", so the work they started stays readable. Your votes and bones go, and Zyper takes back your roles on Discord.", { page: html`<a href="/board/me">${tr("your page")}</a>` })}</p>` });
 }
 
 export async function deletePage(req, env) {
   const p = await currentPerson(req, env);
   if (!p) return redirect("/board/signin?return=%2Fboard%2Fme");
-  return page({ title: "Delete your account", person: p, body: html`<a class="back" href="/board/me">‹ Your page</a><h1>Delete your account?</h1>
-<p class="sub">Your email and your sign-ins go. Your requests and comments stay, under "deleted user". This cannot be undone.</p>
-<form method="post" action="/board/me/delete"><button class="btn warn full">Delete my account</button></form>` });
+  return page({ title: tr("Delete your account"), person: p, body: html`<a class="back" href="/board/me">‹ ${tr("Your page")}</a><h1>${tr("Delete your account?")}</h1>
+<p class="sub">${tr("Your email and your sign-ins go. Your requests and comments stay, under \"deleted user\". This cannot be undone.")}</p>
+<form method="post" action="/board/me/delete"><button class="btn warn full">${tr("Delete my account")}</button></form>` });
 }
 
 export async function deleteAccount(req, env) {
   const p = await currentPerson(req, env);
   if (!p) return redirect("/board");
   // A block stays with the accounts it was given to
-  if (p.blocked) return page({ title: "Delete your account", status: 403, body: html`<h1>This account is blocked</h1><p class="sub">A blocked account cannot be deleted here.</p>` });
+  if (p.blocked) return page({ title: tr("Delete your account"), status: 403, body: html`<h1>${tr("This account is blocked")}</h1><p class="sub">${tr("A blocked account cannot be deleted here.")}</p>` });
   const db = env.DB;
   // Zyper takes the Discord roles back while it still knows the account
   await db.prepare("UPDATE people SET rank_role = NULL, deleted_at = ? WHERE id = ?").bind(now(), p.id).run();

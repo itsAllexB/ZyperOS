@@ -117,8 +117,8 @@ def main():
                        f"{sorted(stamp['pictures'])}")
                     # What the page loaded, and the glyphs the tool hands it
                     inputs = stamp.get("inputs", {})
-                    for path in ("tools/readme-art.html", "res/fonts/menu.ttf", "res/fonts/title.ttf",
-                                 "site/pixel/icons/sd.png", "site/models/pixel2-poster.webp", "res/pixel/glyphs/bug.txt"):
+                    for path in ("tools/readme-art.html", "design/fonts/menu.ttf", "design/fonts/title.ttf",
+                                 "site/pixel/icons/sd.png", "design/handhelds/models/pixel2-poster.webp", "design/pixel/glyphs/bug.txt"):
                         ck(path in inputs, f"run {out.name}: readme-art.json does not record {path} among what the "
                            "pictures were drawn from")
                     ck(inputs == committed.get("inputs"), f"run {out.name}: drew from {sorted(inputs)}, but "

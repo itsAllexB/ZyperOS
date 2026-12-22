@@ -171,8 +171,8 @@ def main():
         ck(rc == 1 and says(out, "res/readme/numbers-light.png", "tools/readme-art.py"), "a picture changed by hand:\n" + out)
         # What the pictures are drawn from, changed under them: the page, an
         # icon, a handheld's render, a font, a glyph
-        for path in ("tools/readme-art.html", "site/pixel/icons/sd.png", "site/models/pixel2-poster.webp",
-                     "res/fonts/title.ttf", "res/pixel/glyphs/bug.txt"):
+        for path in ("tools/readme-art.html", "site/pixel/icons/sd.png", "design/handhelds/models/pixel2-poster.webp",
+                     "design/fonts/title.ttf", "design/pixel/glyphs/bug.txt"):
             t = tree(tmp, "drawn-from-" + Path(path).name)
             if not (t / path).is_file():
                 ck(False, f"{path}: not among what res/readme/readme-art.json says the pictures were drawn from")

@@ -2,7 +2,7 @@
 """The README's drawn pictures, from the design system.
 
     res/readme/hero-light.png, hero-dark.png       the handhelds' banner: their
-                                                   3D renders (site/models/),
+                                                   3D renders (design/handhelds/models/),
                                                    the lockup and one line
     res/readme/numbers-light.png, numbers-dark.png 2 s back in your game, and
                                                    the systems, handhelds and
@@ -62,7 +62,7 @@ STAMP = OUT / "readme-art.json"
 # kind -> (width, height)
 PICTURES = {"hero": (1280, 600), "numbers": (1280, 230),
             **{f"btn-{b}": (360, 76) for b in ("download", "board", "discord", "bug", "idea")}}
-# The glyphs the tool hands the page (res/pixel/glyphs/<name>.txt)
+# The glyphs the tool hands the page (design/pixel/glyphs/<name>.txt)
 GLYPHS = ("bug", "idea")
 # The facts each picture shows
 SHOWS = {"hero": ("release", "handhelds", "systems"), "numbers": ("systems", "handhelds", "languages"),
@@ -264,10 +264,10 @@ def draw(chrome, out, now):
 
 
 def glyphs(*names):
-    """res/pixel/glyphs' sprites, as rows, for the page to draw"""
+    """design/pixel/glyphs' sprites, as rows, for the page to draw"""
     out = {}
     for n in names:
-        rows = (ROOT / f"res/pixel/glyphs/{n}.txt").read_text().splitlines()
+        rows = (ROOT / f"design/pixel/glyphs/{n}.txt").read_text().splitlines()
         out[n] = [r for r in rows if r and not r.startswith("#")]
     return out
 
@@ -291,7 +291,7 @@ def main():
         files = draw(a.chrome or shots().CHROME, a.out, now)
     except (RuntimeError, OSError, EOFError) as e:
         sys.exit(f"readme-art: Chrome did not draw the pictures: {e}")
-    record(a.out, now, files | {f"res/pixel/glyphs/{n}.txt" for n in GLYPHS})
+    record(a.out, now, files | {f"design/pixel/glyphs/{n}.txt" for n in GLYPHS})
     print(shown(a.out / STAMP.name))
     return 0
 

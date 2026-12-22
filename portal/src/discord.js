@@ -4,8 +4,10 @@
 // best-effort, and with no DISCORD_GUILD_ID (the try-out) it does nothing.
 import { html, done } from "./http.js";
 import { now } from "./db.js";
+import { reviewStates, ownCheck } from "./zyperbot-queue.js";
 import { currentPerson } from "./auth/session.js";
 import { page, notFound } from "./pages/layout.js";
+import { tr } from "./i18n.js";
 
 const DAY = 86400000;
 // The ranks that get a role (Pup and Barker stay off the member list)
@@ -177,13 +179,13 @@ export async function discordPage(req, env) {
   if (!p || !p.roles.has("maint")) return notFound();
   const map = await getSetting(env.DB, "discord_roles");
   const waiting = (await env.DB.prepare("SELECT COUNT(*) AS n FROM shouts WHERE sent_at IS NULL").first()).n;
-  return page({ title: "Discord", person: p, crumb: "Discord", body: html`<h1>Zyper on Discord</h1>
-${ready(env) ? "" : html`<p class="sub">This Board has no Discord server set, so nothing here goes to Discord.</p>`}
-<section class="box"><h2>Roles</h2><p class="small">${map ? `Made: ${ROLES.map(r => r[0]).join(", ")}, and the season role.` : "Not made yet."} Zyper gives one rank role from Fetcher up, and the season role to the season's top 3. Zyper's own role must sit above them in Server Settings, Roles.</p>
-<form method="post" action="/board/discord/roles"><button class="btn${map ? "" : " pri"}">${map ? "Check the roles" : "Make the roles"}</button></form></section>
-<section class="box"><h2>The welcome post</h2><p class="small">Zyper posts it in the channel you name and pins it.</p><pre class="welcome">${WELCOME(env.ORIGIN)}</pre>
-<form method="post" action="/board/discord/welcome" class="row2"><label for="ch">Channel id</label><input id="ch" name="channel" inputmode="numeric" pattern="[0-9]{17,20}" required><button class="btn">Post and pin it</button></form></section>
-<p class="small">${waiting === 1 ? "1 shout-out waits" : `${waiting} shout-outs wait`} (one a day for each person).</p>` });
+  return page({ title: "Discord", person: p, crumb: "Discord", body: html`<h1>${tr("Zyper on Discord")}</h1>
+${ready(env) ? "" : html`<p class="sub">${tr("This Board has no Discord server set, so nothing here goes to Discord.")}</p>`}
+<section class="box"><h2>${tr("Roles")}</h2><p class="small">${map ? tr("Made: {names}, and the season role.", { names: ROLES.map(r => r[0]).join(", ") }) : tr("Not made yet.")} ${tr("Zyper gives one rank role from Fetcher up, and the season role to the season's top 3. Zyper's own role must sit above them in Server Settings, Roles.")}</p>
+<form method="post" action="/board/discord/roles"><button class="btn${map ? "" : " pri"}">${map ? tr("Check the roles") : tr("Make the roles")}</button></form></section>
+<section class="box"><h2>${tr("The welcome post")}</h2><p class="small">${tr("Zyper posts it in the channel you name and pins it.")}</p><pre class="welcome">${WELCOME(env.ORIGIN)}</pre>
+<form method="post" action="/board/discord/welcome" class="row2"><label for="ch">${tr("Channel id")}</label><input id="ch" name="channel" inputmode="numeric" pattern="[0-9]{17,20}" required><button class="btn">${tr("Post and pin it")}</button></form></section>
+<p class="small">${tr("{n} shout-outs wait (one a day for each person).", { n: waiting })}</p>` });
 }
 export async function makeRolesRoute(req, env) {
   const p = await currentPerson(req, env);
@@ -202,38 +204,32 @@ export async function welcomeRoute(req, env) {
   return done("/board/discord", "saved");
 }
 
-// A post waiting for review: one line in the staff channel (DISCORD_REVIEW_ID,
-// #mod-log), no pings, with the link to the review. Quiet without a channel.
+// What ZyperBot cannot decide: one line a post in the staff channel
+// (DISCORD_REVIEW_ID, #mod-log) with why, no pings, once each, on the tick
+// that finds it. The staff hear of nothing else there: not of a post ZyperBot
+// sorted or waits on, and not that one has been open for a while. Quiet
+// without a channel, and for what a moderator saw on the review page already.
 const KINDS = { bug: "bug", idea: "idea" };
-// What waits for review: #mod-log hears of a post (or an outside pull
-// request) only once it has waited an hour with no moderator (a maintainer,
-// for pull requests) opening the review page since it came in; once each.
-// The cron runs it every 15 minutes.
-const HOUR = 3600000;
 export async function tellPending(env) {
   if (!env.DISCORD_REVIEW_ID || !env.DISCORD_TOKEN) return;
   const db = env.DB, t = now();
   const seen = Number((await db.prepare("SELECT value FROM settings WHERE key = 'inbox_seen_at'").first() || {}).value || 0);
-  const prSeen = Number((await db.prepare("SELECT value FROM settings WHERE key = 'prs_seen_at'").first() || {}).value || 0);
-  const posts = (await db.prepare(`SELECT r.id, r.kind, r.title, r.handheld, COALESCE(p.name, r.origin_name, 'someone') AS who FROM requests r LEFT JOIN people p ON p.id = r.person_id
-    WHERE r.status = 'new' AND r.review_told_at IS NULL AND r.created_at <= ? AND r.created_at > ? ORDER BY r.created_at LIMIT 20`).bind(t - HOUR, seen).all()).results;
-  const prs = (await db.prepare(`SELECT number, title, author_login FROM unlinked_prs WHERE dismissed = 0 AND told_at IS NULL AND created_at <= ? AND created_at > ? ORDER BY created_at LIMIT 20`)
-    .bind(t - HOUR, prSeen).all()).results;
-  if (!posts.length && !prs.length) return;
-  const lines = [];
-  if (posts.length) lines.push(`${posts.length === 1 ? "1 post waits" : `${posts.length} posts wait`} for review for over an hour:`,
-    ...posts.map(r => `- ${KINDS[r.kind] || "post"}: **${safe(r.title)}** (${safe(r.handheld || "Every handheld")}) by ${safe(r.who)}`));
-  if (prs.length) lines.push(`${prs.length === 1 ? "1 pull request without a Board item waits" : `${prs.length} pull requests without a Board item wait`} for over an hour:`,
-    ...prs.map(x => `- #${x.number} ${safe(x.title || "")} by ${safe(x.author_login || "someone")}`));
-  lines.push(`${env.ORIGIN || "https://zyperos.com"}/board/inbox`);
-  await api(env, "POST", `/channels/${env.DISCORD_REVIEW_ID}/messages`, { content: lines.join("\n").slice(0, 1900), allowed_mentions: { parse: [] }, flags: 4 });
-  await db.batch([...posts.map(r => db.prepare("UPDATE requests SET review_told_at = ? WHERE id = ?").bind(t, r.id)),
-    ...prs.map(x => db.prepare("UPDATE unlinked_prs SET told_at = ? WHERE number = ?").bind(t, x.number))]);
+  const states = await reviewStates(env);
+  const posts = (await db.prepare(`SELECT r.id, r.kind, r.title, r.handheld, b.why FROM requests r LEFT JOIN bot_reviews b ON b.request_id = r.id
+    WHERE r.status = 'new' AND r.review_told_at IS NULL ORDER BY r.created_at LIMIT 200`).all()).results
+    .filter(r => { const s = states.get(r.id); return s && s.undecided && s.at <= t && s.at > seen; }).slice(0, 10);
+  // A maintainer's own post that may be on the Board already
+  posts.push(...(await db.prepare(`SELECT r.id, r.kind, r.title, r.handheld, b.why FROM requests r JOIN bot_reviews b ON b.request_id = r.id
+    WHERE ${ownCheck(t)} AND b.action = 'flag' AND r.review_told_at IS NULL ORDER BY r.created_at LIMIT 5`).all()).results.map(r => ({ ...r, own: true })));
+  if (!posts.length) return;
+  const lines = [`ZyperBot needs a maintainer for ${posts.length === 1 ? "1 post" : `${posts.length} posts`}:`,
+    ...posts.map(r => `- ${KINDS[r.kind] || "post"} #${r.id}: **${safe(r.title).slice(0, 90)}** (${safe(r.handheld || "Every handheld")})${r.why ? `\n  ${safe(r.why).slice(0, 220)}` : ""}${r.own ? `\n  ${env.ORIGIN || "https://zyperos.com"}/board/${r.id}` : ""}`),
+    `${env.ORIGIN || "https://zyperos.com"}/board/inbox`];
+  await api(env, "POST", `/channels/${env.DISCORD_REVIEW_ID}/messages`, { content: lines.join("\n").slice(0, 1990), allowed_mentions: { parse: [] }, flags: 4 });
+  await db.batch(posts.map(r => db.prepare("UPDATE requests SET review_told_at = ? WHERE id = ?").bind(t, r.id)));
 }
 // A moderator opened the review page: what came in before is checked
-export async function inboxSeen(env, maint) {
-  const t = String(now());
-  await env.DB.batch([env.DB.prepare("INSERT INTO settings (key, value) VALUES ('inbox_seen_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(t),
-    ...(maint ? [env.DB.prepare("INSERT INTO settings (key, value) VALUES ('prs_seen_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(t)] : [])]);
+export async function inboxSeen(env) {
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('inbox_seen_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(String(now())).run();
 }
 

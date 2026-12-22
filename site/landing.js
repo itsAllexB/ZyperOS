@@ -293,43 +293,6 @@
   // handheld, the first one too, puts its own in at the start
   if (device() !== DEVICES[0].id || info(device()).captures) showDevice();
 
-  // A visitor whose browser asks for another of the home page's languages
-  // (site/i18n/languages.json) is offered it, in its own words, at the foot
-  // of the screen, where it moves nothing. A pick in the footer's list, or No,
-  // is kept: the offer does not come back.
-  try {
-    const list = JSON.parse(document.getElementById('languages')?.textContent || '[]');
-    const here = document.documentElement.lang.toLowerCase();
-    const of = w => list.find(l => {
-      const c = l.hreflang.toLowerCase();
-      if (w === c) return true;
-      if (c === 'zh-hans') return /^zh(-cn|-sg|-hans.*)?$/.test(w);
-      return w.split('-')[0] === c.split('-')[0];
-    });
-    const keep = code => { try { localStorage.setItem('zyperos-language', code); } catch { /* a private window */ } };
-    document.querySelectorAll('.f-langs a').forEach(a => a.addEventListener('click', () => keep(a.hreflang)));
-    const wanted = (navigator.languages || [navigator.language]).map(w => String(w).toLowerCase()).map(of).find(Boolean);
-    let kept = null;
-    try { kept = localStorage.getItem('zyperos-language'); } catch { /* a private window */ }
-    if (wanted && wanted.hreflang.toLowerCase() !== here && !kept) {
-      const bar = document.createElement('aside');
-      bar.className = 'lang-offer';
-      bar.lang = wanted.hreflang;
-      bar.setAttribute('aria-label', wanted.name);
-      const go = document.createElement('a');
-      go.href = '/' + (wanted.dir ? wanted.dir + '/' : '') + location.search + location.hash;
-      go.hreflang = wanted.hreflang;
-      go.textContent = wanted.offer;
-      go.addEventListener('click', () => keep(wanted.hreflang));
-      const no = document.createElement('button');
-      no.type = 'button';
-      no.textContent = wanted.close;
-      no.addEventListener('click', () => { keep(here); bar.remove(); });
-      bar.append(go, no);
-      document.body.append(bar);
-    }
-  } catch { /* the page in its own language */ }
-
   // The community's numbers, as the Board counts them each hour: the buttons
   // under the title and Free, open, and moving fast. With no answer, the
   // buttons show none and the numbers a dash.

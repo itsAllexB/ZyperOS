@@ -33,12 +33,18 @@ img { max-width: 100%; }
 .site-nav li a { display: inline-block; padding-block: 8px; color: var(--text-soft); }
 .site-nav a:hover { color: var(--accent-ink); }
 .site-nav a[aria-current] { color: var(--text); box-shadow: inset 0 -2px var(--accent-ink); }
-.download-intro { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 54px; align-items: center; padding-block: 42px 44px; }
+.download-intro { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 54px; align-items: center; padding-block: 42px 44px; }
 .download-intro h1 { font-size: clamp(40px, 5vw, 62px); line-height: 1.12; letter-spacing: -.055em; font-weight: 600; }
 .download-intro p { max-width: 48ch; margin-top: 12px; color: var(--text-soft); }
 .download-intro .intro-lead { font-size: 23px; margin-top: 22px; color: var(--text); letter-spacing: -.025em; }
 .download-intro .free-note { font-size: 13px; margin-top: 22px; color: var(--text-dim); }
-.download-device { display: block; width: 220px; height: 264px; object-fit: contain; transform: rotate(6deg); }
+/* A few of the handhelds ZyperOS runs on, their posters in a little pile */
+.handheld-group { position: relative; aspect-ratio: 10 / 9; }
+.handheld-group img { position: absolute; height: auto; filter: drop-shadow(4px 10px 8px rgb(0 0 0 / .16)); }
+.hg-smartpro { width: 62%; left: 19%; top: 0; transform: rotate(-4deg); }
+.hg-brick { width: 36%; left: 0; top: 24%; transform: rotate(-9deg); }
+.hg-r36s { width: 37%; left: 63%; top: 20%; transform: rotate(8deg); }
+.hg-pixel2 { width: 40%; left: 30%; top: 40%; transform: rotate(3deg); }
 .picker-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 20px; }
 .picker-heading h2 { font-size: 25px; line-height: 1.3; font-weight: 600; letter-spacing: -.035em; }
 .release-label { padding: 6px 12px; border: 1px solid var(--edge); border-radius: 8px; font-size: 12px; color: var(--text-soft); white-space: nowrap; }
@@ -84,8 +90,7 @@ img { max-width: 100%; }
 .page-footer a { text-decoration: none; }
 .page-footer a:hover { color: var(--accent-ink); text-decoration: underline; }
 @media (max-width: 800px) {
-  .download-intro { gap: 16px; grid-template-columns: minmax(0, 1fr) 170px; }
-  .download-device { width: 170px; height: 204px; }
+  .download-intro { gap: 16px; grid-template-columns: minmax(0, 1fr) 220px; }
   .download-intro h1 { font-size: 46px; }
   .download-intro .intro-lead { font-size: 20px; }
   .platform-download { padding-right: 58px; padding-left: 20px; }
@@ -103,7 +108,7 @@ img { max-width: 100%; }
   .download-intro .intro-lead { font-size: 19px; margin-top: 18px; }
   .download-intro p { font-size: 14px; }
   .download-intro .free-note { margin-top: 16px; }
-  .download-device { display: none; }
+  .download-devices { display: none; }
   .picker-heading { margin-bottom: 16px; gap: 12px; }
   .picker-heading h2 { font-size: 21px; }
   .release-label { font-size: 11px; }

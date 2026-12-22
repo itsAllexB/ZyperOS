@@ -508,13 +508,9 @@ a.join:hover { transform: translateY(-3px); }
   .legend .hero-pause { padding: 0 6px; }
 }
 
-/* The languages: the footer's list, and the offer of the browser's own */
+/* The languages: the footer's list (the offer of the browser's own is in header.css) */
 .site-footer nav { grid-template-columns: repeat(4, minmax(110px, auto)); }
 .f-langs a[aria-current] { color: var(--text); font-weight: 600; }
-.lang-offer { position: fixed; z-index: 30; left: 50%; bottom: max(16px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; max-width: calc(100% - 32px); padding: 6px 6px 6px 18px; border-radius: 999px; background: var(--text); color: var(--ground); box-shadow: var(--lift); font-size: 14px; }
-.lang-offer a { color: inherit; font-weight: 600; text-decoration: none; padding-block: 10px; }
-.lang-offer a:hover { text-decoration: underline; }
-.lang-offer button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: rgb(127 127 127 / .22); color: inherit; font-size: 13px; }
 /* Chinese, Japanese and Korean: no tight letter spacing; Korean keeps words whole */
 :lang(zh) :is(h1, h2, h3, .hero-title), :lang(ja) :is(h1, h2, h3, .hero-title), :lang(ko) :is(h1, h2, h3, .hero-title) { letter-spacing: 0; }
 :lang(ko) { word-break: keep-all; }

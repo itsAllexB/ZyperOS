@@ -1911,7 +1911,7 @@ async function findUpdate() {
 // The handheld the card is for, as zyperos.com shows it, from the site's own
 // files: its renderer (3d/pixel2.js), each handheld's model and poster, the
 // ZyperOS screen the site puts on it, and the list that frames and lights
-// each one (3d/devices.json), all copied from site/ by tools/site-3d.py. On
+// each one (3d/devices.json), all copied in by tools/design-files.py. On
 // the Handheld step each card has its poster, all to scale, and the chosen
 // card's picture is its model; no other step has one. In its card it turns
 // slowly, as on the site: a drag turns it,

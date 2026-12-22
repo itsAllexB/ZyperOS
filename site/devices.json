@@ -100,7 +100,7 @@
       "short": "Smart Pro S",
       "home": {"title": "TrimUI Smart Pro S", "line": "Allwinner A523 · Bluetooth and rumble", "order": 6},
       "size_mm": [188, 80],
-      "color": { "hex": "#f5b34a", "of": "yellow", "source": "the yellow Smart Pro S of TrimUI's six-view product image, its flat face (tools/build-smartpro-model.py)" },
+      "color": { "hex": "#f5b34a", "of": "yellow", "source": "the yellow Smart Pro S of TrimUI's six-view product image, its flat face (design/tools/build-smartpro-model.py)" },
       "model": {
         "glb": "models/smartpros.glb",
         "poster": "models/smartpros-poster.webp",
@@ -229,7 +229,7 @@
       },
       "hidden_systems": [],
       "missing": {
-        "player2": null
+        "player2": "not tried on one yet"
       },
       "lines": {
         "p2-adapter": "Phone play needs a USB Wi-Fi adapter on its USB-C port, turned on in MENU > Connections > USB Accessories.",

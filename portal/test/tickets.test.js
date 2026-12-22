@@ -71,6 +71,34 @@ describe("the report that carries the ticket", () => {
     const html = await (await call(page)).text();
     expect(html).toContain(`<input type="hidden" name="t" value="${t}">`);
     expect(html).toContain("Your logs come with it");
+    expect(html).not.toContain("zyperos-logs.tar.gz");
+  });
+  it("a code with no ticket says where the handheld keeps its logs", async () => {
+    const page = await (await call("/board/r?h=pixel2&v=1.1.1", {})).headers.get("location");
+    const html = await (await call(page)).text();
+    expect(html).not.toContain("Your logs come with it");
+    expect(html).toContain("add <code>zyperos-logs.tar.gz</code> once you have sent this");
+  });
+});
+
+describe("logs from File Transfer's page, through a computer", () => {
+  it("answers the browser's preflight from the handheld's own address", async () => {
+    const r = await worker.fetch(new Request("https://zyperos.com/board/tickets", { method: "OPTIONS",
+      headers: { Origin: "http://10.42.2.1", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type" } }),
+      { ...env, ORIGIN: "https://zyperos.com" }, { waitUntil() {} });
+    expect(r.status).toBe(204);
+    expect(r.headers.get("access-control-allow-origin")).toBe("*");
+    expect(r.headers.get("access-control-allow-methods")).toContain("POST");
+    expect(r.headers.get("access-control-allow-headers")).toContain("content-type");
+  });
+  it("lets the page read the ticket, and the limit's answer too", async () => {
+    const r = await send(await logs());
+    expect(r.status).toBe(201);
+    expect(r.headers.get("access-control-allow-origin")).toBe("*");
+    for (let i = 0; i < 9; i++) await send(await logs());
+    const over = await send(await logs());
+    expect(over.status).toBe(429);
+    expect(over.headers.get("access-control-allow-origin")).toBe("*");
   });
 });
 

@@ -5,7 +5,19 @@
 (() => {
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const esc = v => String(v).replace(/[&<>"']/g, c => ESC[c]);
-  const STATUS = { new: "New", accepted: "Accepted", progress: "In progress", ready: "Ready to test", released: "Released" };
+  // The page's words in its language (src/pages/layout.js puts them in
+  // #zb-t, with English's counts); a word not there stays in English
+  const WORDS = (() => { try { return JSON.parse(document.getElementById("zb-t").textContent) || {}; } catch { return {}; } })();
+  const LANG = (() => { try { return document.documentElement.lang || "en"; } catch { return "en"; } })();
+  // English's one-forms, for the helpers run with no page (the tests)
+  const ONE = { "{n} votes": "1 vote" };
+  function T(key, params = {}) {
+    let v = WORDS[key];
+    if (v == null) v = (Number(params.n) === 1 && ONE[key]) || key;
+    if (v && typeof v === "object") { try { v = v[new Intl.PluralRules(LANG === "en" ? "en-GB" : LANG).select(Number(params.n) || 0)] ?? v.other; } catch { v = v.other; } }
+    return String(v).replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
+  }
+  const STATUS = { new: T("New"), accepted: T("Accepted"), progress: T("In progress"), ready: T("Ready to test"), released: T("Released") };
   const KEY = "zb-draft";
 
   const ZB = {
@@ -21,18 +33,18 @@
     clearDraft(store) { try { store.removeItem(KEY); } catch {} },
     similarHtml(list) {
       if (!list || !list.length) return "";
-      return `<p class="small">Is it one of these? Your vote counts more than a second post.</p><ul class="simlist">${list.map(s =>
-        `<li><span><a href="/board/${Number(s.id)}" target="_blank" rel="noopener"><b>${esc(s.title)}</b></a><small>${Number(s.votes) === 1 ? "1 vote" : Number(s.votes) + " votes"} · ${esc(STATUS[s.status] || "")}</small></span></li>`).join("")}</ul>`;
+      return `<p class="small">${esc(T("Is it one of these? Your vote counts more than a second post."))}</p><ul class="simlist">${list.map(s =>
+        `<li><span><a href="/board/${Number(s.id)}" target="_blank" rel="noopener"><b>${esc(s.title)}</b></a><small>${esc(T("{n} votes", { n: Number(s.votes) }))} · ${esc(STATUS[s.status] || "")}</small></span></li>`).join("")}</ul>`;
     },
     // A Helpful press: the pill's next state, shown at once
     helpfulNext(pressed, count) {
       const c = Math.max(0, count + (pressed ? -1 : 1));
-      return { pressed: !pressed, count: c, text: ` Helpful · ${c}`, label: `Helpful, ${c}` };
+      return { pressed: !pressed, count: c, text: ` ${T("Helpful")} · ${c}`, label: T("Helpful, {n}", { n: c }) };
     },
     // The comment box's pictures and video: how many, and the ones kept (3 and 1)
     picCount(pics, vids = 0) {
-      if (!pics && !vids) return "Up to 3 pictures and 1 video";
-      return [pics ? `${pics} of 3 pictures` : "", vids ? "1 video" : ""].filter(Boolean).join(", ");
+      if (!pics && !vids) return T("Up to 3 pictures and 1 video");
+      return [pics ? T("{n} of 3 pictures", { n: pics }) : "", vids ? T("1 video") : ""].filter(Boolean).join(", ");
     },
     keepPics(list, drop) {
       let p = 0, v = 0;
@@ -47,6 +59,7 @@
       return [even(w), even(h)];
     },
   };
+  ZB.T = T;
   globalThis.ZB = ZB;
   if (typeof document === "undefined") return;
 
@@ -122,8 +135,8 @@
     b.classList.toggle("on", on);
     b.classList.toggle("zero", !on && !count);
     b.setAttribute("aria-pressed", String(on));
-    b.setAttribute("aria-label", on ? "Not interested anymore" : "I'm interested");
-    b.title = on ? "In your Picked. Press to remove." : "Save to Picked: show others you are interested";
+    b.setAttribute("aria-label", on ? T("Not interested anymore") : T("I'm interested"));
+    b.title = on ? T("In your Picked. Press to remove.") : T("Save to Picked: show others you are interested");
     n.textContent = count ? String(count) : "+";
     b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
     say(on ? "interested" : "uninterested");
@@ -151,6 +164,39 @@
     } catch { f.submit(); }
   });
 
+  // To review and the drafts page act in the background: each card (or
+  // draft, or ZyperBot's step) shows its own result, and several can run at
+  // once. The forms still work on their own; index.js answers these as JSON
+  const IBX = ".ibx, .zbrow";
+  document.addEventListener("submit", async e => {
+    const f = e.target, sub = e.submitter;
+    const drafts = f.matches(".drafts");
+    const cards = drafts ? String(sub && sub.value || "").replace(/^\w+:/, "").split(",").map(id => document.getElementById("draft" + id)).filter(Boolean)
+      : [f.closest(IBX)].filter(Boolean);
+    if (!cards.length) return;
+    e.preventDefault();
+    if (cards.some(c => c.classList.contains("busy"))) return;
+    const body = new FormData(f);
+    if (sub && sub.name) body.append(sub.name, sub.value);
+    for (const c of cards) { c.classList.add("busy"); c.setAttribute("aria-busy", "true"); c.querySelectorAll(":scope > .ibres").forEach(x => x.remove()); }
+    let code = null, ok = false;
+    try {
+      const r = await fetch(f.action, { method: "POST", body, headers: { "x-zb-async": "1" } });
+      const j = r.ok && /json/.test(r.headers.get("content-type") || "") ? await r.json() : null;
+      if (j && /^\/board\/signin/.test(j.to || "")) { location.href = j.to; return; }
+      code = j && j.ok; ok = !!j && !/^not-/.test(code || "");
+    } catch {}
+    for (const c of cards) {
+      c.classList.remove("busy"); c.removeAttribute("aria-busy");
+      const res = document.createElement("p");
+      res.className = ok ? "ibres" : "ibres warn"; res.setAttribute("role", "status");
+      res.textContent = ok ? SAY[code] || T("Done.") : SAY[code] || T("It did not go through. Try again.");
+      c.append(res);
+      if (ok) { c.classList.add("did"); c.querySelectorAll("details[open]").forEach(d => d.open = false); }
+    }
+    if (ok) hop();
+  });
+
   // Zyper blinks at rest, every three to six seconds (zyper-blink-gap), as
   // on the File Transfer page; he shuts his eyes while a code is typed
   const ms = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-" + n)) || 0;
@@ -173,6 +219,12 @@
   // The board's finder: a changed select shows its list at once
   const finder = document.querySelector("form.finder");
   if (finder) finder.querySelectorAll("select").forEach(x => x.addEventListener("change", () => finder.requestSubmit ? finder.requestSubmit() : finder.submit()));
+  // The language switch: a pick changes the page at once, no button needed
+  for (const x of document.querySelectorAll("select[data-autosubmit]")) {
+    const f = x.form, b = f.querySelector("[data-nojs]");
+    if (b) b.hidden = true;
+    x.addEventListener("change", () => f.submit());
+  }
 
   // Email sign-in: Cloudflare's human check runs when Send is pressed, out of
   // sight; only if it needs a click does it open, in a popup over the page
@@ -213,14 +265,14 @@
   // One-line messages (DESIGN.md 11.8): the action's word, held for
   // hold-short and gone in fade-out, while Zyper in the header hops
   const SAY = {
-    voted: "Voted. You follow it now.", unvoted: "Vote taken back.", followed: "Following. You hear when it moves.", unfollowed: "Not following now.",
-    commented: "Comment posted.", claimed: "It's yours. Put the PR line in your PR.", asked: "Asked. A maintainer OKs it once the design is agreed.",
-    approved: "Approved. The work can start.", joined: "You joined the work.", interested: "Saved to Picked. Others see you are interested.", uninterested: "Unmarked.", still: "Thanks. The 14 days start again.", letgo: "It's open for others again.",
-    ended: "The claim ended.", declined: "Not yet: the design comes first.", edited: "Saved.", saved: "Saved.", "not-version": "Not a version. Type it as 1.1.3.", "commented-no-pics": "Commented. Its pictures or video did not save: that is a day's uploads.", "not-done": "It could not run now. The draft still waits; see why on it.", accepted: "Accepted. It's on the board.", linked: "Linked. The item shows the pull request now.", noitem: "No item with that number on the board.", dismissed: "Set aside.",
-    closed: "Closed. The reporter sees why.", merged: "Merged. Votes and followers moved.", hidden: "Hidden.", "hidden-comment": "Comment hidden.",
-    blocked: "Hidden and blocked.", picture: "Picture added.", video: "Video added.", logs: "Logs added. Thank you.", "asked-reporter": "Asked. You hear when they answer.", "taken-down": "Taken down. You can open it again for 30 days.", "close-asked": "Asked. A maintainer decides.", reopened: "Open again.", kept: "Kept open.",
-    works: "Thanks for testing it.", broken: "Sent to the developers.", sent: "Sent.", name: "Name saved.",
-    "messages-on": "Messages on.", "messages-off": "Messages off.", copied: "Copied.",
+    voted: T("Voted. You follow it now."), unvoted: T("Vote taken back."), followed: T("Following. You hear when it moves."), unfollowed: T("Not following now."),
+    commented: T("Comment posted."), claimed: T("It's yours. Put the PR line in your PR."), asked: T("Asked. A maintainer OKs it once the design is agreed."),
+    approved: T("Approved. The work can start."), joined: T("You joined the work."), interested: T("Saved to Picked. Others see you are interested."), uninterested: T("Unmarked."), still: T("Thanks. The 14 days start again."), letgo: T("It's open for others again."),
+    ended: T("The claim ended."), declined: T("Not yet: the design comes first."), edited: T("Saved."), saved: T("Saved."), "not-version": T("Not a version. Type it as 1.1.3."), "commented-no-pics": T("Commented. Its pictures or video did not save: that is a day's uploads."), "not-done": T("It could not run now. The draft still waits; see why on it."), accepted: T("Accepted. It's on the board."), linked: T("Linked. The item shows the pull request now."), noitem: T("No item with that number on the board."), dismissed: T("Set aside."),
+    closed: T("Closed. The reporter sees why."), merged: T("Merged. Votes and followers moved."), hidden: T("Hidden."), "hidden-comment": T("Comment hidden."),
+    blocked: T("Hidden and blocked."), picture: T("Picture added."), video: T("Video added."), logs: T("Logs added. Thank you."), "asked-reporter": T("Asked. You hear when they answer."), "review-again": T("ZyperBot reviews it again in the next 15 minutes."), undone: T("Undone. It is back in To review."), "not-undone": T("Not undone: it changed since ZyperBot's step."), "taken-down": T("Taken down. You can open it again for 30 days."), "close-asked": T("Asked. A maintainer decides."), reopened: T("Open again."), kept: T("Kept open."),
+    works: T("Thanks for testing it."), broken: T("Sent to the developers."), sent: T("Sent."), name: T("Name saved."), "not-name": T("That name is the Board's own. Pick another."),
+    "messages-on": T("Messages on."), "messages-off": T("Messages off."), copied: T("Copied."),
   };
   const headZy = document.querySelector(".bbar .zy");
   function hop() {
@@ -248,7 +300,7 @@
   document.addEventListener("click", async e => {
     const b = e.target.closest("[data-copy]");
     if (!b) return;
-    try { await navigator.clipboard.writeText(b.getAttribute("data-copy")); b.textContent = "Copied"; say("copied"); setTimeout(() => { b.textContent = "Copy"; }, ms("hold-short") || 1600); } catch {}
+    try { await navigator.clipboard.writeText(b.getAttribute("data-copy")); b.textContent = T("Copied"); say("copied"); setTimeout(() => { b.textContent = T("Copy"); }, ms("hold-short") || 1600); } catch {}
   });
 
   // The waiting page: once the link was opened in another tab, carry on here
@@ -298,14 +350,14 @@
     buttons.forEach(b => { b.disabled = true; });
     cancelBtn.hidden = false;
     cancelBtn.onclick = () => ctl.cancel && ctl.cancel();
-    say("Making the video smaller…");
+    say(T("Making the video smaller…"));
     try {
-      const out = await shrink(file, p => say(`Making the video smaller… ${Math.round(p * 100)}%`), ctl);
-      if (out && out.cancelled) return { note: "Video taken off." };
-      if (out && out.file.size > 25 * 1024 * 1024) return { note: "That video is still over 25 MB. Try a shorter clip." };
-      if (out) return { file: out.file, note: out.long ? "Kept the first 60 seconds." : "" };
+      const out = await shrink(file, p => say(`${T("Making the video smaller…")} ${Math.round(p * 100)}%`), ctl);
+      if (out && out.cancelled) return { note: T("Video taken off.") };
+      if (out && out.file.size > 25 * 1024 * 1024) return { note: T("That video is still over 25 MB. Try a shorter clip.") };
+      if (out) return { file: out.file, note: out.long ? T("Kept the first 60 seconds.") : "" };
       if (ZB.asIs(file)) return { file, note: "" };
-      return { note: "Your browser cannot make this video smaller. Try a shorter clip, or Chrome, Edge, Safari or Firefox." };
+      return { note: T("Your browser cannot make this video smaller. Try a shorter clip, or Chrome, Edge, Safari or Firefox.") };
     } finally {
       buttons.forEach(b => { b.disabled = false; });
       cancelBtn.hidden = true;
@@ -326,8 +378,8 @@
       urls = kept.map(f => URL.createObjectURL(f));
       thumbs.hidden = !kept.length;
       thumbs.innerHTML = kept.map((f, i) => ZB.isVideoFile(f)
-        ? `<span class="thumb vid"><video src="${urls[i]}" muted preload="metadata" aria-label="Your video"></video><button type="button" class="x" aria-label="Take the video off" data-drop="${i}">×</button></span>`
-        : `<span class="thumb"><img src="${urls[i]}" alt="Picture ${i + 1}"><button type="button" class="x" aria-label="Take picture ${i + 1} off" data-drop="${i}">×</button></span>`).join("");
+        ? `<span class="thumb vid"><video src="${urls[i]}" muted preload="metadata" aria-label="${esc(T("Your video"))}"></video><button type="button" class="x" aria-label="${esc(T("Take the video off"))}" data-drop="${i}">×</button></span>`
+        : `<span class="thumb"><img src="${urls[i]}" alt="${esc(T("Picture {n}", { n: i + 1 }))}"><button type="button" class="x" aria-label="${esc(T("Take picture {n} off", { n: i + 1 }))}" data-drop="${i}">×</button></span>`).join("");
       const v = kept.filter(ZB.isVideoFile).length;
       pcount.textContent = [ZB.picCount(kept.length - v, v), note].filter(Boolean).join(". ");
     };
@@ -336,9 +388,9 @@
       const vids = chosen.filter(ZB.isVideoFile), shots = chosen.filter(f => !ZB.isVideoFile(f));
       // One video a comment, and one being made smaller at a time
       const hasVideo = busy || kept.some(ZB.isVideoFile);
-      note = vids.length && (hasVideo || vids.length > 1) ? "A comment can have 1 video." : "";
+      note = vids.length && (hasVideo || vids.length > 1) ? T("A comment can have 1 video.") : "";
       set(ZB.keepPics([...kept, ...shots], -1));
-      if (busy) { pcount.textContent = "Making the video smaller…"; return; }
+      if (busy) { pcount.textContent = T("Making the video smaller…"); return; }
       if (!vids.length || hasVideo || !cancelBtn) return;
       busy = true;
       let r;
@@ -360,7 +412,7 @@
       const dt = new DataTransfer();
       if (r.file) dt.items.add(r.file);
       one.files = dt.files;
-      state.textContent = r.file ? [`Ready: ${(r.file.size / 1048576).toFixed(1)} MB`, r.note].filter(Boolean).join(". ") : r.note;
+      state.textContent = r.file ? [T("Ready: {mb} MB", { mb: (r.file.size / 1048576).toFixed(1) }), r.note].filter(Boolean).join(". ") : r.note;
     });
   }
 })();

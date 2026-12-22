@@ -247,7 +247,7 @@ static int store_count(store_view *v, int idx)
 	return s < 0 ? 0 : sys_games(&v->a->view[s])->count;
 }
 
-/* A design's still (res/system-icons, src/systemart_data.h), loaded once
+/* A design's still (design/systems/system-icons, src/systemart_data.h), loaded once
  * while the page is up; nearest-neighbour, as the home draws them */
 static SDL_Texture *store_tex(store_view *v, const char *key)
 {
@@ -613,7 +613,7 @@ static sp_row *store_add(store_view *v)
 }
 
 /* The card's folders that are no system's, by the design they wear
- * (res/system-art/original): Music's vinyl album and the others' own art,
+ * (design/systems/original): Music's vinyl album and the others' own art,
  * as on the File Transfer page */
 #define STORE_ART_MUSIC  "MUSIC"
 #define STORE_ART_VIDEOS "VIDEOS"

@@ -74,3 +74,49 @@
   .zy-site-header__links li.zy-site-header__iconitem { display: block; }
   .zy-site-header__links li.zy-site-header__gap { margin-left: 0; }
 }
+
+/* The globe (mk/site_i18n.py's lang_menu): this page in each language, each
+ * in its own words. Beside Download on a desktop, a row of the menu on a
+ * phone. A <details>, so it opens without JavaScript. */
+.zy-lang { position: relative; }
+.zy-lang summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px; border-radius: 10px; color: var(--zh-soft); cursor: pointer; list-style: none; white-space: nowrap; }
+.zy-lang summary::-webkit-details-marker { display: none; }
+.zy-lang summary:hover, .zy-lang[open] summary { color: var(--zh-text); background: var(--zh-surface); }
+.zy-lang summary img { width: 20px; height: 20px; image-rendering: pixelated; flex: none; }
+.zy-lang summary span { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.zy-lang ul { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; display: grid; min-width: 220px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--zh-edge); border-radius: 12px; background: var(--zh-surface); box-shadow: 0 16px 40px rgb(0 0 0 / .18); }
+.zy-site-header__links .zy-lang a { min-height: 40px; padding: 8px 12px; border-radius: 8px; color: var(--zh-text); }
+.zy-site-header__links .zy-lang a:hover { color: var(--zh-text); background: var(--zh-ground); }
+.zy-site-header__links .zy-lang a[aria-current] { font-weight: 600; box-shadow: inset 3px 0 var(--zh-accent-ink); }
+.zy-site-header__links li.zy-site-header__lang { margin-left: -14px; }
+@media (max-width: 1100px) and (min-width: 901px) {
+  .zy-site-header__links li.zy-site-header__lang { margin-left: -10px; }
+}
+@media (max-width: 900px) {
+  .zy-site-header__links li.zy-site-header__lang { grid-column: 1 / -1; order: 1; margin-left: 0; }
+  .zy-lang summary { min-height: 48px; padding: 12px; border-radius: 8px; }
+  .zy-lang ul { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; min-width: 0; padding: 4px 0 0; border: 0; box-shadow: none; background: none; }
+}
+
+/* The offer of the browser's own language, at the foot of the screen */
+.lang-offer { position: fixed; z-index: 30; left: 50%; bottom: max(16px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; max-width: calc(100% - 32px); padding: 6px 6px 6px 18px; border-radius: 999px; background: #1a1c1a; color: #e6e4da; box-shadow: 0 12px 32px rgb(0 0 0 / .28); font: 400 14px/1.4 Lexend, "Avenir Next", system-ui, -apple-system, sans-serif; }
+.lang-offer a { color: inherit; font-weight: 600; text-decoration: none; padding-block: 10px; }
+.lang-offer a:hover { text-decoration: underline; }
+.lang-offer button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: rgb(127 127 127 / .22); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+@media (prefers-color-scheme: dark) { .lang-offer { background: #e4e2d8; color: #111310; } }
+
+/* A row too narrow for a language's longer words, above 900 px (header.js
+ * measures it): the same menu as on a phone. These repeat the 900 px rules
+ * above, which work without JavaScript. */
+.zy-site-header.is-crowded .zy-site-header__nav { flex-wrap: wrap; gap: 0 8px; }
+.zy-site-header.is-crowded .zy-site-header__links { flex: 0 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 4px 16px; margin: 16px 0 0; padding: 16px 0 4px; border-top: 1px solid var(--zh-edge); }
+.zy-site-header.is-crowded .zy-site-header__links a { min-height: 48px; padding: 12px; border-radius: 8px; }
+.zy-site-header.is-crowded .zy-site-header__links a[aria-current]:not(.zy-site-header__download) { background: var(--zh-surface); box-shadow: inset 3px 0 var(--zh-accent-ink); }
+.zy-site-header.is-crowded .zy-site-header__links .zy-site-header__download { justify-content: space-between; height: 100%; padding-inline: 12px; }
+.zy-site-header.is-crowded .zy-site-header__toggle:not([hidden]) { display: flex; }
+.zy-site-header.is-crowded .zy-site-header__social { display: flex; }
+.zy-site-header.is-crowded .zy-site-header__social + .zy-site-header__toggle { margin-left: 4px; }
+.zy-site-header.is-crowded .zy-site-header__links li.zy-site-header__iconitem { display: none; }
+.zy-site-header.is-crowded .zy-site-header__links li.zy-site-header__lang { grid-column: 1 / -1; order: 1; margin-left: 0; }
+.zy-site-header.is-crowded .zy-lang summary { min-height: 48px; padding: 12px; border-radius: 8px; }
+.zy-site-header.is-crowded .zy-lang ul { position: static; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 16px; min-width: 0; padding: 4px 0 0; border: 0; box-shadow: none; background: none; }

@@ -14,7 +14,7 @@ The logo/wordmark files remain the branding generator's output.
 `hero-*`, `numbers-*` and `btn-*` are the README's drawn pictures, each in
 a light and a dark file (the README picks one with `<picture>`):
 `tools/readme-art.py` draws them in headless Chrome from the design system,
-the handhelds' 3D renders in `site/models/`, the lockup, the launcher's
+the handhelds' 3D renders in `design/handhelds/models/`, the lockup, the launcher's
 Lexend and the pixel icons. Run it again at a release (the banner and the
 Download button name the version) and after the renders change. The
 README's two live pictures, the Board's state and the community's numbers,
@@ -63,8 +63,8 @@ picture used, its set and its checksum. The games and their art belong to
 their owners: ZyperOS ships no games and no art, and only these composed
 screenshots are in the repository.
 
-The home screens show ZyperOS's own system art (res/system-art/original,
-compiled into res/system-icons). MP4 shows clearly
+The home screens show ZyperOS's own system art (design/systems/original,
+compiled into design/systems/system-icons). MP4 shows clearly
 named demonstration albums, a film named after Blender's freely licensed
 Sintel and the public-domain Treasure Island as a book, all of them empty
 files. The ScummVM shelf shows the freeware games ScummVM's own site gives
@@ -111,7 +111,7 @@ upload's percentage by its timing.
 Then rebuild the device poster and the static site:
 
 ```sh
-blender --background --python tools/build-pixel2-model.py -- --render
+blender --background --python design/tools/build-pixel2-model.py -- --render
 sh mk/site.sh
 ```
 
