@@ -156,6 +156,7 @@ writes, and open the graphics driver as ports do.
 | | What an app has | What holds it |
 |---|---|---|
 | Files | Its pack read only, its own folder, its card folder if it names one, the system's libraries read only, and the device nodes for the screen, sound and buttons. No Roms, no Saves, no settings, no accounts, no other app. | A mount namespace of its own, as a port's root is (tools/portroot.c); nothing else is in it. |
+| The system's own files | `/sys` read only: Mesa finds the graphics driver through it, and an app with none gets no picture ("EGL not initialized"). A `/proc` of its own processes alone, with no kernel settings in it. | The read-only flag on that mount; `subset=pid` and `hidepid=4` on `/proc` (Linux 5.8 on; an older kernel gets the whole `/proc`, read only). |
 | Rights | Root's user number with every capability dropped, for good. It cannot mount, load a module, set the clock or change another process. | The capability sets, the bounding set and no_new_privs. |
 | System calls | No network unless it has `internet`. No signal to another process, no ptrace, mount, bpf, reboot or module call. | A seccomp filter, set before the app starts. |
 | Memory | It goes first when memory runs out, before the launcher. | Its out-of-memory score. |
@@ -163,6 +164,15 @@ writes, and open the graphics driver as ports do.
 
 Later, with no change to any app: process and network namespaces, memory
 limits, Landlock.
+
+Tried on a Pixel 2 and an R36S with a first cut of the box (2026-12-22),
+started from the Ports shelf as a port is: a program in it drew with
+OpenGL ES 2 on Panfrost, played sound, read the pad and saved 1 MB to its
+folder on the card; MENU stopped it under the in-game menu and Continue let
+it go on; and 25 ways out (the games, the settings, the card's device, a
+socket, a signal to init, ptrace, mount, a device node, the clock, the
+backlight, the kernel's settings) were each refused. Not tried yet: a
+TrimUI handheld's driver, and the 4.9 kernel.
 
 The filter is on in the kernels of the Pixel 2, the R36S family, the G350,
 the RG35XX SP and the Smart Pro S. The Brick's, the Brick Pro's and the Smart
