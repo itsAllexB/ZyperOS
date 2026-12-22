@@ -61,6 +61,18 @@ NO_ENABLE_WAIT = {
     '751b6b95703be8be3c7c28f2863391937cd420063a40762441206a23cd35a996': 'panel 4v22',
 }
 
+# Y3506 boards whose speaker is on an amplifier fed from the headphone
+# output, though their stock tree reads as the class D with the amplifier
+# line (spk-ctl-gpios, no use-ext-amplifier): the stock system plays SPK_HP,
+# both outputs at once, so its tree does not say which one the amplifier
+# hears. Y3506_V04_20250529 2548: on its overlay with the class D card the
+# speaker stayed silent with the mux on SPK and played once headphones put
+# it on HP (a tester's logs on 1.1.2, 2026-12-18), and a unit on clone-ssp2,
+# an amplifier fed from HP, played its speaker.
+SPEAKER_FROM_HP = {
+    'Y3506_V04_20250529 2548': 'the speaker silent on SPKO, playing on HP (1.1.2 logs)',
+}
+
 # Panels whose stock trees give another panel's size, known by their init
 # sequence as above: (width, height) in mm, what the overlay's G line says
 # instead. The R36S Plus's ST7703, 720x720 (board R36S Plus-V20 2025-03-18):
@@ -865,6 +877,10 @@ def y3506_main(args):
         refuse('its speaker\'s amplifier line is %s%s: the Y3506 tree has cards for none and for %s' % (
             line(amp), ' with use-ext-amplifier' if from_hp else '', line(Y3506_TREE['amp'])))
     card = 'rk817-sound-amplified' if from_hp else 'rk817-sound-classd-amp' if amp else 'rk817-sound'
+    # A board whose amplifier is proven to hear the headphone output
+    # (SPEAKER_FROM_HP says how), its stock tree's lines notwithstanding
+    if model in SPEAKER_FROM_HP and amp is not None:
+        card, from_hp = 'rk817-sound-amplified', True
 
     battery = battery_of(st, charger, refuse)
     dts = ['/dts-v1/;', '/plugin/;', '',

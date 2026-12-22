@@ -2,14 +2,14 @@
 # Fills video/public with what the tour is made of, all of it from the
 # repository or made from it, none of it committed (video/.gitignore):
 #
-#   fonts/   Lexend and the CJK menu fonts (res/fonts)
+#   fonts/   Lexend and the CJK menu fonts (design/fonts)
 #   img/     the ZyperOS lockups, the File Transfer and Player 2 pages' shots and the shaders' (res/readme),
 #            and Sonic 2's and Super Mario Bros. 3's libretro screenshots from the art cache video/footage/card.py fills
-#   boot/    the boot animation (res/boot)
+#   boot/    the boot animation (design/illustrations/boot)
 #   music/   ZyperOS's menu music tracks (res/bgm): src/music.ts picks one
-#   audio/   the launcher's own interface sounds (res/sounds/wood)
+#   audio/   the launcher's own interface sounds (design/sounds/wood)
 #   device/  the Pixel 2 straight on, its screen cut out, rendered in Blender
-#            from tools/build-pixel2-model.py's scene (video/device), once
+#            from design/tools/build-pixel2-model.py's scene (video/device), once
 #
 # The footage is video/footage/takes.py's. Run from anywhere:
 #   sh video/scripts/prepare-assets.sh
@@ -20,13 +20,13 @@ PUB="$VIDEO/public"
 ART="${ZYPEROS_ART_CACHE:-$HOME/Library/Caches/zyperos-readme-art}"
 
 mkdir -p "$PUB/fonts" "$PUB/img" "$PUB/boot" "$PUB/audio/ui" "$PUB/device"
-cp "$ROOT/res/fonts/menu.ttf" "$ROOT/res/fonts/title.ttf" "$ROOT/res/fonts/ja-menu.otf" \
-   "$ROOT/res/fonts/zh-menu.otf" "$PUB/fonts/"
-cp "$ROOT/res/readme/lockup.png" "$ROOT/res/readme/lockup-light.png" "$PUB/img/"
+cp "$ROOT/design/fonts/menu.ttf" "$ROOT/design/fonts/title.ttf" "$ROOT/design/fonts/ja-menu.otf" \
+   "$ROOT/design/fonts/zh-menu.otf" "$PUB/fonts/"
+cp "$ROOT/design/brand/lockup.png" "$ROOT/design/brand/lockup-light.png" "$PUB/img/"
 # The File Transfer page in a browser, and NES Player 2's play page on a phone, as tools/readme-shots.py drew them
 cp "$ROOT/res/readme/portal.png" "$ROOT/res/readme/portal-phone.png" "$ROOT/res/readme/portal-pin.png" \
    "$ROOT/res/readme/play-phone.png" "$PUB/img/"
-cp "$ROOT/res/boot/zyperos-fly.mp4" "$PUB/boot/"
+cp "$ROOT/design/illustrations/boot/zyperos-fly.mp4" "$PUB/boot/"
 mkdir -p "$PUB/music"
 cp "$ROOT"/res/bgm/*.mp3 "$PUB/music/"
 # The 1.0.6 video's own track (src/v106/music.ts): Juhani Junkala's "Level 1",
@@ -93,7 +93,7 @@ fi
 [ "$(shasum -a 256 "$PIXELIFY" | cut -d' ' -f1)" = 0f2216c1b7bf13b775e7b825c15e1c8414f3899cbd4120f275cdc96001a053a0 ] ||
 	{ echo "$PIXELIFY is not the Pixelify Sans that was checked" >&2; exit 1; }
 cp "$PIXELIFY" "$PUB/fonts/"
-cp "$ROOT"/res/sounds/wood/*.wav "$PUB/audio/ui/"
+cp "$ROOT"/design/sounds/wood/*.wav "$PUB/audio/ui/"
 snap="$ART/Sega_-_Mega_Drive_-_Genesis/Named_Snaps/Sonic The Hedgehog 2 (World).png"
 [ -f "$snap" ] || { echo "no $snap: run video/footage/takes.py first, which fills the art cache" >&2; exit 1; }
 cp "$snap" "$PUB/img/sonic2.png"
@@ -122,9 +122,9 @@ if [ ! -f "$PUB/device/pixel2-front.png" ]; then
 	trap 'rm -rf "$work"' EXIT
 	# The model's script writes beside itself, so it runs from a copy
 	mkdir -p "$work/tools" "$work/res/readme"
-	cp "$ROOT/tools/build-pixel2-model.py" "$work/tools/"
+	cp "$ROOT/design/tools/build-pixel2-model.py" "$work/tools/"
 	cp "$ROOT/res/readme/systems.png" "$work/res/readme/"
-	(cd "$work" && blender --background --python tools/build-pixel2-model.py >/dev/null)
+	(cd "$work" && blender --background --python design/tools/build-pixel2-model.py >/dev/null)
 	blender --background "$work/build/pixel2-model/pixel2.blend" \
 	        --python "$VIDEO/device/render-device.py" -- "$PUB/device" 2000 >/dev/null
 fi

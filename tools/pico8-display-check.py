@@ -110,7 +110,7 @@ def launch_sh(tmp):
 
     def edit(src):
         text = src.read_text()
-        for pat in ('/mnt/SDCARD', '/tmp/', 'exec setsid /bin/bash', 'PORT_RESTART_FILE=/tmp/zyperos_port_restart'):
+        for pat in ('/mnt/SDCARD', '/tmp/', 'exec setsid $root /bin/bash', 'PORT_RESTART_FILE=/tmp/zyperos_port_restart'):
             if src.name == 'launch.sh' and pat not in text:
                 check(False, f'launch.sh has {pat!r}')
         # /tmp/ first: the scratch folder is itself under /tmp on Linux, and

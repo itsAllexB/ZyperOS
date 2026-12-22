@@ -1360,7 +1360,7 @@ static bool free_name(const char *dir, const char *name, char *out, size_t n)
  * where MP4 reads them as an album (ml_album's `singles`): loose, they were
  * on no shelf. Eric's call, 2026-10-05. A name already taken there gets " (2)"
  * and on, so nothing is overwritten. And Singles gets its cover, shipped with
- * ZyperOS (tools/gensingles.py), at Music/.media/Singles.png, where every
+ * ZyperOS (design/tools/gensingles.py), at Music/.media/Singles.png, where every
  * album's is kept, unless it already has one. A rename on the same card, so
  * it costs a folder read when there is nothing to move. */
 static void mp4_tidy_singles(void)
