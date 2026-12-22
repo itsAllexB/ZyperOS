@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SCREENSHOTS, the home's Album group (the Screenshots group until 1.1.3,
+"""SCREENSHOTS, the home's Album group (the Screenshots group before it,
 whose key it keeps): a placeholder drawn by this script, two prints on a
 32-cell grid, each cell 8 pixels of the 256 one. The one behind is a dusk,
 the one in front a day outside, a caption under it in ZyperOS's lime. Two

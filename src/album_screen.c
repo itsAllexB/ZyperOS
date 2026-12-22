@@ -1289,9 +1289,9 @@ void album_shot(app *a)
 			for (int i = 0; i < st.nal; i++)
 				if (st.al[i].kind == ALB_A_GAME) { st.open = i; break; }
 			list_build(&st, 0, 0);
-		} else if (!strcmp(name, "deleted") || !strcmp(name, "deleted-empty")) {
+		} else if (!strcmp(name, "deleted") || !strcmp(name, "deleted-empty") || !strcmp(name, "forever-ask")) {
 			/* The newest picture deleted, for the album to have one */
-			if (!strcmp(name, "deleted") && st.n > 0) {
+			if (strcmp(name, "deleted-empty") && st.n > 0) {
 				alb_delete(NULL, P_CARD, &st.it[0], now_secs() / 86400 - 4);
 				model_read(&st);
 			}
@@ -1314,6 +1314,20 @@ void album_shot(app *a)
 			list_build(&st, 0, 0);
 		}
 	}
-	if (!strncmp(name, "viewer", 6) || !strncmp(name, "sheet", 5)) album_view_shot(&st, name);
-	else album_draw(&st);
+	if (!strncmp(name, "viewer", 6) || !strncmp(name, "sheet", 5)) {
+		album_view_shot(&st, name);
+		return;
+	}
+	album_draw(&st);
+	if (!strcmp(name, "menu")) {
+		/* MENU on the page: its one row, over the Library */
+		menu_row rows[1];
+		const char *heading;
+		int n = menu_build(&st, rows, 1, &heading);
+
+		menu_draw_styled(a, &(menu_style){ .accent = MENU_ZYPEROS, .fixed_w = menu_std_width(a) }, heading, rows, n, 0);
+	} else if (!strcmp(name, "forever-ask")) {
+		/* X in Recently Deleted: the one question Album asks */
+		confirm_preview(a, CQ_ALBUM_FOREVER, T(S_ALBUM_FOREVER_ASK));
+	}
 }

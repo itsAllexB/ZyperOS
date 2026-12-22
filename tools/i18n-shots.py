@@ -1249,7 +1249,7 @@ SHOT_LIB["coreopts-page-reset"] = {"coreopt.NES.fceumm_palette": "asqrealc"}
 # Each game's line says when it was last played (1.1.0-rc.8: Recents
 # shows when each game was last played), so the sessions are this
 # morning, last night at 21:40 and three days ago, on the card's clock (its
-# zone as it ships), as the Screenshots shelf's shots are of days near now
+# zone as it ships), as Album's shots are of days near now
 
 
 def _recent_times():
@@ -1513,7 +1513,7 @@ SHOT_SETTINGS["homesys-page-shots"] = {"home.hidden": "SHOT"}
 
 
 # Album (src/album_screen.h, DESIGN.md 11.68): the card's pictures on a page
-# of their own. The Screenshots above, and more of them taken today, the day
+# of their own. The screenshots above, and more of them taken today, the day
 # before and in the days before that, so the Library has its headings (their
 # days are counted back from the day the shots are made), and two files of
 # the player's own in Pictures/. The Library at its top and scrolled to its
@@ -1543,7 +1543,8 @@ _ALBUM["Pictures/World Map.png"] = scene_png(480, 360, (70, 120, 200), (200, 180
 _ALBUM["Pictures/trip/Lighthouse.png"] = scene_png(360, 480, (240, 170, 90), (40, 60, 110), (250, 240, 200))
 for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "library-scrolled"),
                     ("album-albums", "albums"), ("album-open", "open"), ("album-deleted", "deleted"),
-                    ("album-deleted-empty", "deleted-empty"), ("album-empty", "empty")):
+                    ("album-deleted-empty", "deleted-empty"), ("album-empty", "empty"),
+                    ("album-menu", "menu"), ("album-forever-ask", "forever-ask")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
     SHOT_TEXT[_name] = _ALBUM
 # Its viewer (src/album_view.h): a screenshot on the whole screen with its

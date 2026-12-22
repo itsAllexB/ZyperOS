@@ -111,7 +111,7 @@ Its name is not `collections.py`, which would hide Python's own `collections` mo
 /usr/bin/python3 design/systems/original/placeholders/collections-card.py design/systems/original/animations
 ```
 
-Album (`SCREENSHOTS`, the key of the Screenshots group it was until 1.1.3), the home's group of the card's pictures, is another, made the same way.
+Album (`SCREENSHOTS`, the key of the Screenshots group it was before), the home's group of the card's pictures, is another, made the same way.
 `placeholders/screenshots-card.py` draws it on the same grid: two prints, the one in front a day outside with its caption in ZyperOS's lime.
 Its two poses, 400 ms each, lift the sun a cell.
 

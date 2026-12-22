@@ -5767,10 +5767,10 @@
         "placeholders/screenshots-card.py"
       ],
       "input_sha256": {
-        "placeholders/screenshots-card.py": "4f80bdb57ee80fe6ad0b109e5e92caa7a1f1ab6f8596cf755fd7c76d14cb6692"
+        "placeholders/screenshots-card.py": "7451987929b53b87c444744e08ab24ffc2a853106c622a0319e60c768bacdd4b"
       },
       "renderer_sha256": {
-        "placeholders/screenshots-card.py": "4f80bdb57ee80fe6ad0b109e5e92caa7a1f1ab6f8596cf755fd7c76d14cb6692"
+        "placeholders/screenshots-card.py": "7451987929b53b87c444744e08ab24ffc2a853106c622a0319e60c768bacdd4b"
       },
       "atlas": "SCREENSHOTS.png",
       "still": "SCREENSHOTS-still.png",
