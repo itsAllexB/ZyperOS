@@ -172,6 +172,14 @@ def folders(pids):
             except OSError:
                 pass
         return out
+    if sys.platform == "darwin":
+        for p in pids:
+            d = cwd_of(p)
+            if d:
+                out[p] = d
+        pids = [p for p in pids if p not in out]
+        if not pids:
+            return out
     pid = None
     for line in sh(["lsof", "-a", "-d", "cwd", "-Fpn", "-p", ",".join(pids)]).splitlines():
         if line.startswith("p"):
@@ -179,6 +187,26 @@ def folders(pids):
         elif line.startswith("n") and pid:
             out[pid] = line[1:]
     return out
+
+
+def cwd_of(pid):
+    """A process's working folder from the system (macOS: proc_pidinfo), or
+    None. One call a process and no other program to wait for: on a busy
+    machine lsof can take longer than a run may."""
+    try:
+        import ctypes
+        import ctypes.util
+        lib = ctypes.CDLL(ctypes.util.find_library("proc") or "/usr/lib/libproc.dylib", use_errno=True)
+        # PROC_PIDVNODEPATHINFO: two entries (the working folder, then the root),
+        # each a 152-byte vnode record and a path of MAXPATHLEN (1024) bytes
+        size, head = 2 * (152 + 1024), 152
+        buf = ctypes.create_string_buffer(size)
+        if lib.proc_pidinfo(int(pid), 9, ctypes.c_uint64(0), buf, size) != size:
+            return None
+        d = buf.raw[head:head + 1024].split(b"\0", 1)[0].decode("utf-8", "replace")
+        return d if d.startswith("/") else None
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 def job_name(cwd, unnamed):
@@ -530,6 +558,20 @@ def collect_locks(conf, now):
     return lanes
 
 
+def work_folders(repo):
+    """The repository's work folders, or None when git gave no list"""
+    try:
+        r = subprocess.run(["git", "-C", repo, "worktree", "list", "--porcelain"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    listed = [l[9:] for l in r.stdout.splitlines() if l.startswith("worktree ")]
+    # The repository's own folder is always in the list: a list without it is no answer
+    if r.returncode != 0 or not listed:
+        return None
+    # git names a folder by its real path: the repository's own, a link resolved, is not a work folder
+    return [t for t in listed if os.path.realpath(t) != os.path.realpath(repo) and os.path.isdir(t)]
+
+
 def collect_gauges(conf, cache, now):
     g = {}
     if conf.get("disk"):
@@ -539,9 +581,11 @@ def collect_gauges(conf, cache, now):
             pass
     repo = path(conf["repo"]) if conf.get("repo") else ""
     if repo and os.path.isdir(repo):
-        trees = [l[9:] for l in sh(["git", "-C", repo, "worktree", "list", "--porcelain"], 30).splitlines() if l.startswith("worktree ")]
-        # git names a folder by its real path: the repository's own, a link resolved, is not a work folder
-        trees = [t for t in trees if os.path.realpath(t) != os.path.realpath(repo) and os.path.isdir(t)]
+        trees = work_folders(repo)
+        # git did not answer (a busy machine, a lock): nothing is said of the folders
+        # this time, and what is known of them is kept. No answer is not "none"
+        if trees is None:
+            return g
         g["folders"] = len(trees)
         known = {t: v for t, v in (cache.get("trees") or {}).items() if t in trees}
         due = sorted((t for t in trees if t not in known or now - known[t]["at"] >= FOLDERS_EVERY), key=lambda t: known.get(t, {}).get("at", 0))
@@ -663,7 +707,10 @@ def agent(config_file):
     return os.path.expanduser("~/Library/LaunchAgents/%s.plist" % LABEL), copy, {
         # The system's Python where there is one: a path that an upgrade does not move
         "Label": LABEL, "ProgramArguments": ["/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable, "-I", copy, "--config", config_file],
-        "StartInterval": 60, "RunAtLoad": True, "ProcessType": "Background", "LowPriorityIO": True, "Nice": 10,
+        # A little below the work it reports on, and no more: in the system's background band
+        # (ProcessType Background, LowPriorityIO) a run on a busy machine took minutes where it
+        # takes seconds, and the machine went silent on the page just when it had most to say
+        "StartInterval": 60, "RunAtLoad": True, "Nice": 5,
         "StandardErrorPath": os.path.expanduser("~/Library/Logs/zyperos-board-report.log")}
 
 
@@ -808,6 +855,10 @@ def self_test():
         keep_alarms(conf, {"ok": True, "alarms": []})
         keep_alarms(conf, {"ok": True, "alarms": alarms})
         ok.append(("the answer's alarms are kept beside the cache, whole, with nothing left aside", json.load(open(kept)) == alarms and not [f for f in os.listdir(d) if f.startswith(".alarms-")]))
+        if sys.platform == "darwin":
+            ok.append(("this process's folder is read from the system", os.path.realpath(cwd_of(os.getpid()) or "") == os.path.realpath(os.getcwd())))
+            ok.append(("a process that is gone has no folder", cwd_of(gone) is None))
+        ok.append(("the agent is not put in the background band", not {"ProcessType", "LowPriorityIO"} & set(agent("x")[2])))
         mine = argv_of(os.getpid())
         ok.append(("this process's arguments are read whole from the system", mine is not None and mine[-1] == "--self-test" and os.path.basename(mine[-2]) == "board-report.py"))
         ok.append(("a job is named from its arguments, past the wrapper", short_args(["/bin/sh", "/x/heavy-lock.sh", "--slots", "2", "--say", "sh", "-c", "echo \"started $(date +%T)\"; make preflight X='a b' check"], r"heavy-lock\.sh") == "make preflight"))
@@ -862,7 +913,10 @@ def self_test():
             later = collect_gauges({"repo": repo, "folders_budget": 60}, cache, t0 + FOLDERS_EVERY + 1)
             git("worktree", "remove", "--force", os.path.join(d, "wt-a"))
             fewer = collect_gauges({"repo": repo, "folders_budget": 0}, cache, t0 + FOLDERS_EVERY + 2)
-            ok += [("with no time for them, the folders are counted but their changes are not said", none == {"folders": 3}),
+            before = json.dumps(cache, sort_keys=True)
+            silent = collect_gauges({"repo": os.path.join(d, "trains"), "folders_budget": 60}, cache, t0 + FOLDERS_EVERY + 3)
+            ok += [("when git gives no list, nothing is said of the folders, and what is known is kept", silent == {} and json.dumps(cache, sort_keys=True) == before),
+                   ("with no time for them, the folders are counted but their changes are not said", none == {"folders": 3}),
                    ("once every folder was read, the changed ones are counted", some == {"folders": 3, "folders_changed": 1}),
                    ("a folder is not read again before its time", kept == {"folders": 3, "folders_changed": 1}),
                    ("and is read again after it", later == {"folders": 3, "folders_changed": 2}),
