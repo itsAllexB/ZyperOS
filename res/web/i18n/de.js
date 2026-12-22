@@ -249,4 +249,9 @@ window.ZYPEROS_STRINGS = {
   "moveto.no_folders": "Hier gibt es keine Ordner.",
   "del.many_head": ["%d Element löschen?", "%d Elemente löschen?"],
   "del.many_in": "Alles in den Ordnern wird ebenfalls gelöscht: %s.",
+  "album": "Album",
+  "album.download": "Herunterladen",
+  "album.getting": "Bild %1$d von %2$d",
+  "album.reading": "Das Handheld liest seine Bilder",
+  "album.empty": "Noch keine Bilder auf der Karte",
 };

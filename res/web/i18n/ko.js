@@ -249,4 +249,9 @@ window.ZYPEROS_STRINGS = {
   "moveto.no_folders": "폴더가 없습니다.",
   "del.many_head": ["항목 %d개를 삭제할까요?", "항목 %d개를 삭제할까요?"],
   "del.many_in": "폴더 안의 내용도 모두 삭제됩니다: %s.",
+  "album": "앨범",
+  "album.download": "다운로드",
+  "album.getting": "%2$d개 중 %1$d번째 받는 중",
+  "album.reading": "기기가 사진을 읽는 중이에요",
+  "album.empty": "카드에 아직 사진이 없어요",
 };

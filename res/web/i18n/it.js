@@ -249,4 +249,9 @@ window.ZYPEROS_STRINGS = {
   "moveto.no_folders": "Nessuna cartella qui.",
   "del.many_head": ["Eliminare %d elemento?", "Eliminare %d elementi?"],
   "del.many_in": "Viene eliminato anche tutto il contenuto delle cartelle: %s.",
+  "album": "Album",
+  "album.download": "Scarica",
+  "album.getting": "Scarico %1$d di %2$d",
+  "album.reading": "La console sta leggendo le immagini",
+  "album.empty": "Ancora nessuna immagine sulla scheda",
 };

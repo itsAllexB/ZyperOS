@@ -31,6 +31,10 @@ void album_read_drop(album_reader *r);
  * (src/shelfbuild.c) */
 int album_count(app *a, int *deleted);
 
+/* Album's pictures given to File Transfer's page (src/album_share.h), and
+ * taken back as File Transfer closes */
+void album_share_card(app *a, bool on);
+
 /* Now, as src/shotname.h keeps a time */
 long album_now(void);
 

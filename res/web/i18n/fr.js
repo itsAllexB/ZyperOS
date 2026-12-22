@@ -249,4 +249,9 @@ window.ZYPEROS_STRINGS = {
   "moveto.no_folders": "Aucun dossier ici.",
   "del.many_head": ["Supprimer %d élément ?", "Supprimer %d éléments ?"],
   "del.many_in": "Tout le contenu des dossiers est aussi supprimé : %s.",
+  "album": "Album",
+  "album.download": "Télécharger",
+  "album.getting": "Image %1$d sur %2$d",
+  "album.reading": "La console lit ses images",
+  "album.empty": "Aucune image sur la carte pour l'instant",
 };

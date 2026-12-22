@@ -2,6 +2,9 @@
 /* The card's pictures read off the frame. See src/album_read.h. */
 #include "album_read.h"
 
+#include "album_share.h"
+#include "hare.h"
+
 #include "clock.h"
 #include "home.h"
 #include "shotname.h"
@@ -123,6 +126,22 @@ void album_read_drop(album_reader *r)
 	atomic_store(&r->stop, true);
 	if (r->t) SDL_WaitThread(r->t, NULL);
 	reader_free(r);
+}
+
+void album_share_card(app *a, bool on)
+{
+	album_reader r;
+
+	hare_set_album(NULL, NULL);
+	album_share_end();
+	if (!on) return;
+	memset(&r, 0, sizeof r);
+	if (systems(a, &r)) {
+		album_share_begin(P_CARD, r.sys, r.nsys, r.openbor);
+		hare_set_album(album_share_list, album_share_open);
+	}
+	free(r.sys);
+	free(r.folder);
 }
 
 int album_count(app *a, int *deleted)

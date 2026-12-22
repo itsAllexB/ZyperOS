@@ -249,4 +249,9 @@ window.ZYPEROS_STRINGS = {
   "moveto.no_folders": "No folders here.",
   "del.many_head": ["Delete %d item?", "Delete %d items?"],
   "del.many_in": "Everything in the folders goes too: %s.",
+  "album": "Album",
+  "album.download": "Download",
+  "album.getting": "Getting %1$d of %2$d",
+  "album.reading": "The handheld is reading its pictures",
+  "album.empty": "No pictures on the card yet",
 };

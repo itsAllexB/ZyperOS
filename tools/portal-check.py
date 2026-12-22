@@ -824,6 +824,75 @@ def second_card(page, card, web, base):
     print(f'  (the pictures: {SHOTS.relative_to(ROOT)}/)')
 
 
+def album(page, card, web):
+    """The page's Album: the pictures by day, a pick, one downloaded as it is
+    and three as a ZIP that opens, and no way out of Album's own folders"""
+    import datetime
+    import io
+    import urllib.error
+    import urllib.request
+    import zipfile
+    from PIL import Image
+
+    today = datetime.date.today()
+    files = {
+        f'Screenshots/SNES/Alpha (USA) {today} 21.40.05.png': (256, 224, (200, 60, 40)),
+        f'Screenshots/SNES/Bravo (USA) {today - datetime.timedelta(1)} 20.10.00.png': (256, 224, (40, 160, 90)),
+        'Screenshots/ZyperOS/ZyperOS 2025-03-09 10.04.31.png': (640, 480, (30, 30, 40)),
+        'Pictures/trip/Lighthouse.png': (300, 400, (90, 120, 200)),
+    }
+    for f, (w, h, rgb) in files.items():
+        (card / f).parent.mkdir(parents=True, exist_ok=True)
+        Image.new('RGB', (w, h), rgb).save(card / f)
+    os.utime(card / 'Pictures/trip/Lighthouse.png', (1700000000, 1700000000))
+    (card / 'Pictures/._Lighthouse.png').write_bytes(b'a Mac left this')
+    (card / 'Pictures/notes.txt').write_text('no picture')
+    (card / 'Pictures/out.png').symlink_to('/etc/hosts')
+    print('Album on the page:')
+    server = Server(card, web, 'usb', 'update=off', 'album')
+    try:
+        check(signed_in(page, server), 'the page came up past the PIN')
+        check(page.js("[...document.querySelectorAll('#places button')].pop().textContent") == 'Album', 'Album is the last of the places')
+        page.js("document.querySelector('#places button[data-album]').click()")
+        check(page.until("document.querySelectorAll('#album .pic').length === 4", 10), 'its four pictures, no Mac file, no text file, no link')
+        got = page.js("({ heads: [...document.querySelectorAll('#album h2')].map((h) => h.textContent), "
+                      "first: document.querySelector('#album .pic').dataset.p, hash: location.hash, list: document.getElementById('list').hidden, "
+                      "bar: document.getElementById('albumbar').hidden })")
+        check(got['heads'][:2] == ['Today', 'Yesterday'] and len(got['heads']) == 4 and '2025' in got['heads'][2], f"a heading a day ({got['heads']})")
+        check(got['first'].startswith('Screenshots/SNES/Alpha') and got['hash'] == '#album' and got['list'] and got['bar'], 'the newest first, a place of its own')
+        check(page.until("[...document.querySelectorAll('#album .pic img')].every((i) => i.complete && i.naturalWidth > 1)", 10), 'every picture drawn')
+        shot(page, 'album')
+        page.js("document.querySelectorAll('#album .pic').forEach((b, i) => { if (i < 3) b.click(); })")
+        check(page.js("document.getElementById('albumcount').textContent") == '3 selected' and
+              page.js("document.querySelectorAll('#album .pic[aria-pressed=true]').length") == 3, 'a tap picks')
+        shot(page, 'album-picked', dark=True)
+        page.js("""(() => { window.saved = []; const was = URL.createObjectURL;
+            URL.createObjectURL = (b) => { window.saved.push(b); return was.call(URL, b); };
+            document.getElementById('albumget').click(); })()""")
+        check(page.until("window.saved.length === 1 && document.getElementById('albumbar').hidden", 15), 'Download makes one ZIP and puts the picks down')
+        b64 = page.js("""new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]);
+            r.readAsDataURL(window.saved[0]); })""")
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(b64))) as z:
+            names = z.namelist()
+            check(z.testzip() is None and len(names) == 3 and all(z.read(n) == (card / n).read_bytes() for n in names),
+                  f'which opens, each file to the byte ({names})')
+        cookie = page.js('document.cookie')
+        page.js("document.querySelector('#places button').click()")
+        check(page.until("document.getElementById('album').hidden && !document.getElementById('list').hidden && !document.getElementById('newfolder').hidden", 10),
+              'and a folder again')
+        out = page.js("""Promise.all(['Pictures/out.png', 'Pictures/notes.txt', 'Pictures/../Roms/x.png', '.album/deleted/a.png',
+            'Screenshots/../ZyperOS/zyperos.png', '/etc/hosts.png', 'Roms/NES/.media/x.png', 'Pictures/._Lighthouse.png'].map((p) =>
+            fetch('/api/album/file?p=' + encodeURIComponent(p)).then((r) => r.status)))""")
+        check(all(s in (400, 403, 404) for s in out), f'no file but Album\'s is sent ({out})')
+        try:
+            code = urllib.request.urlopen(f'{server.origin}/api/album').status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        check(code in (401, 403), f'and nothing without the PIN ({code})')
+    finally:
+        server.stop()
+
+
 def throttle(page, up):
     """Uploads at `up` bytes a second, or as fast as they go (-1)"""
     page.dt.call('Network.emulateNetworkConditions', offline=False, latency=0,
@@ -908,6 +977,7 @@ def time_left_and_stop(page, server, card):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--chrome', default=rs.CHROME)
+    ap.add_argument('--album', action='store_true', help='the page\'s Album alone')
     args = ap.parse_args()
     if not Path(args.chrome).is_file():
         print(f'FAIL: no browser at {args.chrome} (--chrome PATH)')
@@ -925,6 +995,9 @@ def main():
         (card / 'Roms/NES/.media').mkdir()
         page = Page(args.chrome, base)
         try:
+            album(page, card, web)
+            if args.album:
+                return 1 if failures else 0
             print('the folders, their art, and what is hidden:')
             server = Server(card, web, 'usb', 'update=off')
             check(signed_in(page, server), 'the page came up past the PIN')

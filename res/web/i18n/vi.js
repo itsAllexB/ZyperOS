@@ -249,4 +249,9 @@ window.ZYPEROS_STRINGS = {
   "moveto.no_folders": "Không có thư mục nào ở đây.",
   "del.many_head": ["Xóa %d mục?", "Xóa %d mục?"],
   "del.many_in": "Mọi thứ trong các thư mục cũng bị xóa: %s.",
+  "album": "Album",
+  "album.download": "Tải xuống",
+  "album.getting": "Đang tải %1$d trên %2$d",
+  "album.reading": "Máy đang đọc ảnh",
+  "album.empty": "Chưa có ảnh nào trên thẻ",
 };

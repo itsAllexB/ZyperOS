@@ -249,4 +249,9 @@ window.ZYPEROS_STRINGS = {
   "moveto.no_folders": "Não há pastas aqui.",
   "del.many_head": ["Excluir %d item?", "Excluir %d itens?"],
   "del.many_in": "Tudo o que está nas pastas também será excluído: %s.",
+  "album": "Álbum",
+  "album.download": "Baixar",
+  "album.getting": "Baixando %1$d de %2$d",
+  "album.reading": "O portátil está lendo as imagens",
+  "album.empty": "Ainda não há imagens no cartão",
 };

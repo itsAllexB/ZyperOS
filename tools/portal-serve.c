@@ -72,6 +72,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "../src/album_share.h"
 #include "../src/card2.h"
 #include "../src/esmedia.h"
 #include "../src/hare.h"
@@ -370,6 +371,14 @@ int main(int argc, char **argv)
 	hare_set_folder_icon(folder_icon);
 	xfer_set_systems(g_nsys ? folder_known : NULL);
 	hare_set_icons(icons);
+	/* `album`: the page's Album over the card's own Screenshots and Pictures */
+	for (int i = 3; i < argc; i++) {
+		static const alb_sys SYS[] = { { "SNES" }, { "Game Boy" } };
+
+		if (strcmp(argv[i], "album")) continue;
+		album_share_begin(argv[1], SYS, 2, -1);
+		hare_set_album(album_share_list, album_share_open);
+	}
 	for (int i = 3; i < argc; i++) {
 		if (!strcmp(argv[i], "usb")) {
 			hare_set_cable(true);

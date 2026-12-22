@@ -131,6 +131,12 @@
         <button id="tidygo" type="button" class="btn pri" data-t="tidy.rename_all"></button>
       </div>
     </section>
+    <!-- Album: the screenshots, OpenBOR's and Pictures', by day; a tap picks,
+         and the bar downloads what is picked (app.js, "Album"). -->
+    <div id="album" class="album" hidden>
+      <p id="albumnote" class="empty" role="status" hidden></p>
+      <div id="albumdays"></div>
+    </div>
     <ul id="list" class="list"></ul>
     <p id="empty" class="empty" hidden data-t="list.empty"></p>
     <!-- The second card's place: under its list, that its folders are the
@@ -188,6 +194,12 @@
     <!-- The rows picked (app.js, "picking"): how many, and what goes for all
          of them at once. Up while any is picked: held to the foot of the window on a computer,
          over Upload on a phone. -->
+    <div id="albumbar" class="selbar" role="toolbar" hidden>
+      <button id="albumclear" type="button" class="iconbtn i i-x" data-t-aria="sel.clear"></button>
+      <span id="albumcount" class="count" aria-live="polite"></span>
+      <button id="albumall" type="button" class="btn quiet" data-t="sel.all"></button>
+      <button id="albumget" type="button" class="btn pri i i-down" data-t="album.download"></button>
+    </div>
     <div id="selbar" class="selbar" role="toolbar" hidden>
       <button id="selclear" type="button" class="iconbtn i i-x" data-t-aria="sel.clear"></button>
       <span id="selcount" class="count" aria-live="polite"></span>

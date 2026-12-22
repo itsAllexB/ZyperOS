@@ -310,6 +310,15 @@ static void counted(void)
 	bool sorted = true;
 
 	ck(n > 3 && alb_count(g_card, SYS, 3, 2) == n, "the count of the names is the scan's");
+	{
+		char p[1024];
+		alb_item *with = NULL;
+
+		snprintf(p, sizeof p, "%s/Pictures/link.png", g_card);
+		ck(symlink("/etc/hosts", p) == 0 && alb_scan(g_card, SYS, 3, 2, NULL, &with) == n && alb_count(g_card, SYS, 3, 2) == n, "a link is not a picture");
+		free(with);
+		remove(p);
+	}
 	x = it[k];
 	memmove(&it[k], &it[k + 1], (size_t)(n - k - 1) * sizeof *it);
 	n--;

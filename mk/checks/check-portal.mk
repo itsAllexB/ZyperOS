@@ -19,4 +19,6 @@ CHECKS += check-portal
 #| dim and refusing uploads with the handheld's words while it is out, today's page with no cardslot
 #| state, and in every language with its pictures, light and dark, in `build-native/portal-shots/`;
 #| Report a Bug's logs on the card sent through the computer to a stand-in Board (its CORS
-#| preflight, the limit said, the ticket in the form's link, the card's copy gone) (needs Chrome)
+#| preflight, the limit said, the ticket in the form's link, the card's copy gone);
+#| the page's Album: the card's pictures by day, one downloaded as it is and several as a ZIP that
+#| opens to the byte, no other file of the card sent and none without the PIN (needs Chrome)

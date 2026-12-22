@@ -249,4 +249,9 @@ window.ZYPEROS_STRINGS = {
   "moveto.no_folders": "ここにはフォルダがありません。",
   "del.many_head": ["%d 件を削除しますか？", "%d 件を削除しますか？"],
   "del.many_in": "フォルダの中身もすべて削除されます：%s。",
+  "album": "アルバム",
+  "album.download": "ダウンロード",
+  "album.getting": "%2$d枚中%1$d枚目を取得中",
+  "album.reading": "本体が画像を読み込んでいます",
+  "album.empty": "カードにまだ画像はありません",
 };

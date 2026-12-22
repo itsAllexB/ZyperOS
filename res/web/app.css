@@ -875,6 +875,24 @@ a.btn { text-decoration: none; }
 .selbar .iconbtn { width: 40px; height: 40px; color: var(--text-soft); }
 .selbar .iconbtn:hover { color: var(--text); background: var(--raised); }
 .selbar .iconbtn.i-bin:hover { color: var(--warning); }
+/* Album (app.js, "Album"): a heading a day, its pictures cut square under
+ * it, as on the handheld. A picked one steps in, ringed, with a tick. */
+.album h2 { font-size: var(--fs-label); font-weight: 600; padding: 18px 2px 8px; }
+.album .day { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
+.album .pic { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden;
+              background: var(--raised); cursor: pointer; }
+.album .pic img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block;
+                  transition: transform var(--t-quick) var(--ease-out); }
+.album .pic.photo img { image-rendering: auto; }
+.album .pic:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+.album .pic[aria-pressed="true"] { outline: 3px solid var(--accent-ink); outline-offset: -3px; }
+.album .pic[aria-pressed="true"] img { transform: scale(.86); }
+.album .pic[aria-pressed="true"]::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px;
+              border-radius: 50%; background: var(--accent) center / 16px no-repeat
+              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111310' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.album .len { position: absolute; right: 6px; top: 6px; padding: 1px 8px; border-radius: 10px; background: rgba(0, 0, 0, .66);
+              color: #fff; font-size: 13px; }
+@media (max-width: 879px) { .album .day { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; } }
 /* Move to folder's panel: the crumbs, the folders as rows, and the button
  * that says where they go */
 /* One height whatever the folder holds, so it does not jump while walked */

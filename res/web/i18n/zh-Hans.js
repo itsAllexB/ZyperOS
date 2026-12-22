@@ -249,4 +249,9 @@ window.ZYPEROS_STRINGS = {
   "moveto.no_folders": "这里没有文件夹。",
   "del.many_head": ["删除 %d 项？", "删除 %d 项？"],
   "del.many_in": "文件夹中的所有内容也会删除：%s。",
+  "album": "相册",
+  "album.download": "下载",
+  "album.getting": "正在获取第 %1$d 张，共 %2$d 张",
+  "album.reading": "掌机正在读取图片",
+  "album.empty": "存储卡上还没有图片",
 };

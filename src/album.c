@@ -165,7 +165,8 @@ static void scan_pictures(const char *card, const char *rel, int depth, alb_list
 			l->n += alb_listed(e->d_name);
 			continue;
 		}
-		if (fstatat(dirfd(d), e->d_name, &st, 0) != 0) continue;
+		/* A link is no picture of this card's */
+		if (fstatat(dirfd(d), e->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0) continue;
 		if (S_ISDIR(st.st_mode)) {
 			if (depth < ALB_PICTURES_DEPTH) {
 				snprintf(sub, sizeof sub, "%s/%s", rel, e->d_name);

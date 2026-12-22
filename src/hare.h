@@ -127,6 +127,17 @@ void hare_set_albums(char *(*wanted)(size_t *len, char *why, size_t wn),
                      char *(*pick)(int id, const char *json, size_t n,
                                    size_t *len, char *why, size_t wn));
 
+/* Album's pictures, for the page's Album (src/album_share.h; NULL for none,
+ * and the page has no Album then):
+ *
+ *   list  GET /api/album, what Album lists as JSON, or {"wait":true} while
+ *         the card is read
+ *   open  GET /api/album/file?p=PATH, a file of that list, opened for
+ *         reading with no link followed; -1 for a path it is not
+ *
+ * Read only: no route changes one. */
+void hare_set_album(char *(*list)(size_t *len, char *why, size_t wn), int (*open)(const char *rel));
+
 /* The SteamGridDB key (src/sgdb.h), which the page can give the device and
  * take off it but never read back: what comes back is its last four
  * characters and what is known about it. A 32-character key is easier pasted

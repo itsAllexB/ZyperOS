@@ -471,6 +471,22 @@ function places() {
 			nav.append(b);
 		}
 	}
+	/* Album after the card's folders: a place that looks and downloads */
+	for (const [id, rows] of hasAlbum ? [['places', true], ['chips', false]] : []) {
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.textContent = t('album');
+		b.dataset.album = '';
+		if (rows) {
+			const i = document.createElement('img');
+			i.alt = '';
+			i.onerror = () => i.remove();
+			i.src = '/icons/SCREENSHOTS.png';
+			b.prepend(i);
+		}
+		b.onclick = () => { if (!inAlbum) openAlbum(); };
+		$(id).append(b);
+	}
 	const on = $('chips').querySelector('.on');
 	if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
@@ -497,6 +513,7 @@ function open(path) {
 
 async function go(path, hist) {
 	if (path === SETTINGS) return openSettings(hist);
+	if (path === ALBUM && hasAlbum) return openAlbum(hist);
 	if (!path) path = roots.length ? roots[0].path : 'roms';
 	let r;
 	try {
@@ -591,6 +608,7 @@ $('showhidden').addEventListener('change', () => {
 
 function settingsShown(on) {
 	inSettings = on;
+	albumShown(false);
 	$('settings').hidden = !on;
 	$('list').hidden = on;
 	$('tools').hidden = on;
@@ -631,6 +649,261 @@ function openSettings(hist) {
 }
 $('setgo').addEventListener('click', () => { if (!inSettings) openSettings(); });
 
+/* ---- Album ------------------------------------------------------------------
+ *
+ * What the handheld's Album lists: the screenshots, OpenBOR's own, and the
+ * card's Pictures, a heading a day, the newest first. A tap picks one, and
+ * the bar downloads it as it is, or several as one ZIP that this page makes
+ * (stored, not packed: a PNG and a JPEG are packed already), so the
+ * handheld only ever sends files. Nothing here changes the card. */
+const ALBUM = 'album';
+let hasAlbum = false, inAlbum = false;
+let pics = [];                      /* { p, w, n } */
+const albumPicked = new Set();
+let albumAsk = 0, albumBusy = false;
+
+function albumShown(on) {
+	inAlbum = on;
+	$('album').hidden = !on;
+	if (!on) {
+		albumPicked.clear();
+		albumBar();
+		clearTimeout(albumAsk);
+	}
+	$('newfolder').hidden = on;
+	document.body.classList.toggle('inalbum', on);
+}
+
+async function openAlbum(hist) {
+	settingsShown(true);        /* the list, its tools and the drop line give way */
+	inSettings = false;
+	$('settings').hidden = true;
+	$('setgo').classList.remove('on');
+	$('setgo').removeAttribute('aria-current');
+	albumShown(true);
+	const here = document.createElement('span');
+	here.className = 'here';
+	here.textContent = t('album');
+	$('crumbs').replaceChildren(here);
+	places();
+	for (const b of document.querySelectorAll('#places button, #chips button')) {
+		const on = 'album' in b.dataset;
+		b.classList.toggle('on', on);
+		if (on) b.setAttribute('aria-current', 'page');
+		else b.removeAttribute('aria-current');
+	}
+	const url = '#' + ALBUM;
+	if (hist === 'replace') history.replaceState({ path: ALBUM }, '', url);
+	else if (hist !== 'none') history.pushState({ path: ALBUM }, '', url);
+	pics = [];
+	$('albumdays').textContent = '';
+	albumNote('');
+	await albumRead(0);
+}
+
+function albumNote(text) {
+	$('albumnote').hidden = !text;
+	$('albumnote').textContent = text;
+}
+
+/* The list, asked again while the handheld reads the card */
+async function albumRead(turn) {
+	const data = await (await api('GET', '/api/album')).json();
+	if (!inAlbum) return;
+	if (data.wait) {
+		if (turn > 1) albumNote(t('album.reading'));
+		albumAsk = setTimeout(() => albumRead(turn + 1).catch((err) => {
+			if (err.message !== 'unauthorized') toast(err.message, true);
+		}), 300);
+		return;
+	}
+	pics = data.items || [];
+	albumNote(pics.length ? '' : t('album.empty'));
+	albumDraw();
+}
+
+/* Today and yesterday by their names, a day of this year without it */
+function dayName(w) {
+	const d = new Date(w.slice(0, 10) + 'T12:00:00'), now = new Date();
+	const ago = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12) - d) / 864e5);
+	const lang = window.ZYPEROS_LANG || 'en';
+	if (ago === 0 || ago === 1) {
+		const s = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-ago, 'day');
+		return s.charAt(0).toLocaleUpperCase(lang) + s.slice(1);
+	}
+	return d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long',
+	                                    year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+}
+
+const albumFile = (p) => '/api/album/file?p=' + enc(p);
+const picName = (e) => e.n.replace(/\s*[([].*$/, '') || e.n;
+
+function albumDraw() {
+	const all = document.createDocumentFragment();
+	let day = '', box = null;
+	for (const e of pics) {
+		if (e.w.slice(0, 10) !== day) {
+			day = e.w.slice(0, 10);
+			const h = document.createElement('h2');
+			h.textContent = dayName(e.w);
+			box = document.createElement('div');
+			box.className = 'day';
+			all.append(h, box);
+		}
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.className = 'pic' + (e.p.startsWith('Pictures/') ? ' photo' : '');
+		b.dataset.p = e.p;
+		b.title = picName(e) + ' · ' + e.w.slice(11);
+		b.setAttribute('aria-label', b.title);
+		b.setAttribute('aria-pressed', 'false');
+		if (/\.mp4$/i.test(e.p)) {
+			const s = document.createElement('span');
+			s.className = 'len';
+			s.textContent = '▶';
+			b.append(s);
+		} else {
+			const i = document.createElement('img');
+			i.alt = '';
+			i.loading = 'lazy';
+			i.decoding = 'async';
+			i.src = albumFile(e.p) + '&thumb=1';
+			b.append(i);
+		}
+		b.onclick = () => {
+			if (albumBusy) return;
+			if (albumPicked.has(e.p)) albumPicked.delete(e.p); else albumPicked.add(e.p);
+			b.setAttribute('aria-pressed', albumPicked.has(e.p) ? 'true' : 'false');
+			albumBar();
+		};
+		box.append(b);
+	}
+	$('albumdays').replaceChildren(all);
+	albumBar();
+}
+
+function albumBar() {
+	$('albumbar').hidden = !inAlbum || !albumPicked.size;
+	$('albumcount').textContent = tn('sel.count', albumPicked.size);
+	$('albumall').hidden = albumPicked.size >= pics.length;
+}
+
+function albumPick(on) {
+	if (albumBusy) return;
+	albumPicked.clear();
+	if (on) for (const e of pics) albumPicked.add(e.p);
+	for (const b of $('albumdays').querySelectorAll('.pic')) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+	albumBar();
+}
+$('albumclear').onclick = () => albumPick(false);
+$('albumall').onclick = () => albumPick(true);
+
+function save(href, name) {
+	const a = document.createElement('a');
+	a.href = href;
+	a.download = name;
+	document.body.append(a);
+	a.click();
+	a.remove();
+}
+
+const CRC = (() => {
+	const c = new Uint32Array(256);
+	for (let n = 0; n < 256; n++) {
+		let k = n;
+		for (let i = 0; i < 8; i++) k = k & 1 ? 0xedb88320 ^ (k >>> 1) : k >>> 1;
+		c[n] = k >>> 0;
+	}
+	return c;
+})();
+function crc32(u8) {
+	let c = 0xffffffff;
+	for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8);
+	return (c ^ 0xffffffff) >>> 0;
+}
+
+/* A ZIP of files stored as they are: each its header and its bytes, then
+ * the list of them all. `add` says whether there was room under a ZIP's
+ * four gigabytes. */
+function zip() {
+	const parts = [], heads = [];
+	let at = 0, n = 0;
+	const head = (sig, f, off) => {
+		const local = sig === 0x04034b50, b = new DataView(new ArrayBuffer(local ? 30 : 46));
+		let i = 0;
+		const u16 = (v) => { b.setUint16(i, v, true); i += 2; }, u32 = (v) => { b.setUint32(i, v, true); i += 4; };
+		u32(sig);
+		if (!local) u16(20);
+		u16(20); u16(0x0800); u16(0); u16(f.time); u16(f.date); u32(f.crc); u32(f.size); u32(f.size); u16(f.name.length); u16(0);
+		if (!local) { u16(0); u16(0); u16(0); u32(0); u32(off); }
+		return new Uint8Array(b.buffer);
+	};
+	return {
+		add(path, when, u8) {
+			const name = new TextEncoder().encode(path);
+			const [y, mo, d, h, mi] = when.split(/[- :]/).map(Number);
+			const f = { name, size: u8.length, crc: crc32(u8), time: h << 11 | mi << 5, date: Math.max(0, y - 1980) << 9 | mo << 5 | d };
+			if (at + u8.length + 200 + 2 * name.length > 0xfff00000 || n === 65000) return false;
+			/* A Blob a file, so a browser can keep them out of its memory */
+			parts.push(new Blob([head(0x04034b50, f, 0), name, u8]));
+			heads.push(head(0x02014b50, f, at), name);
+			at += 30 + name.length + u8.length;
+			n++;
+			return true;
+		},
+		done() {
+			const size = heads.reduce((s, h) => s + h.length, 0), e = new DataView(new ArrayBuffer(22));
+			e.setUint32(0, 0x06054b50, true);
+			e.setUint16(8, n, true);
+			e.setUint16(10, n, true);
+			e.setUint32(12, size, true);
+			e.setUint32(16, at, true);
+			return new Blob([...parts, ...heads, new Uint8Array(e.buffer)], { type: 'application/zip' });
+		},
+	};
+}
+
+function saveZip(z, k) {
+	const url = URL.createObjectURL(z.done());
+	save(url, 'Album' + (k > 1 ? ' ' + k : '') + '.zip');
+	setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function albumGet() {
+	const want = pics.filter((e) => albumPicked.has(e.p));
+	if (!want.length || albumBusy) return;
+	if (want.length === 1) {
+		save(albumFile(want[0].p), want[0].p.split('/').pop());
+		albumPick(false);
+		return;
+	}
+	albumBusy = true;
+	$('albumget').disabled = $('albumall').disabled = $('albumclear').disabled = true;
+	try {
+		let z = zip(), k = 1;
+		for (let i = 0; i < want.length; i++) {
+			$('albumcount').textContent = t('album.getting', i + 1, want.length);
+			const u8 = new Uint8Array(await (await api('GET', albumFile(want[i].p) + '&thumb=1')).arrayBuffer());
+			const name = want[i].p.replace(/^Saves\/openbor\/ScreenShots\//, 'OpenBOR/');
+			if (!z.add(name, want[i].w, u8)) {
+				saveZip(z, k++);
+				z = zip();
+				z.add(name, want[i].w, u8);
+			}
+		}
+		saveZip(z, k);
+		albumBusy = false;
+		albumPick(false);
+	} catch (err) {
+		if (err.message !== 'unauthorized') toast(err.message, true);
+	} finally {
+		albumBusy = false;
+		$('albumget').disabled = $('albumall').disabled = $('albumclear').disabled = false;
+		albumBar();
+	}
+}
+$('albumget').onclick = albumGet;
+
 /* Back and forward. Always 'none': the browser has already moved its own
  * pointer through the stack. A queue in flight is unaffected, because each
  * job carries the folder it was bound to at enqueue. */
@@ -646,6 +919,7 @@ async function start() {
 	const r = await api('GET', '/api/list');
 	const data = await r.json();
 	roots = data.entries;
+	hasAlbum = !!data.album;
 	info = { ssh: data.ssh || '' };
 	$('ssh').hidden = !info.ssh;
 	$('sshcmd').textContent = info.ssh ? 'ssh ' + info.ssh : '';
@@ -1057,7 +1331,7 @@ function pickNone() {
 }
 
 function drawPicked() {
-	const on = selected.size > 0 && !inSettings;
+	const on = selected.size > 0 && !inSettings && !inAlbum;
 	$('list').classList.toggle('picking', on);
 	$('app').classList.toggle('picking', on);
 	for (const row of document.querySelectorAll('#list li.row')) {
@@ -1081,7 +1355,7 @@ $('selmove').onclick = () => moveTo([...selected]);
 $('seldel').onclick = () => delMany([...selected]);
 
 addEventListener('keydown', (ev) => {
-	if (ev.defaultPrevented || drag || inSettings || !$('dialog').hidden || !$('movedlg').hidden ||
+	if (ev.defaultPrevented || drag || inSettings || inAlbum || !$('dialog').hidden || !$('movedlg').hidden ||
 	    !$('menu').hidden || !$('app').offsetParent) return;
 	if (ev.target.closest && ev.target.closest('input, textarea, select')) return;
 	const mod = ev.ctrlKey || ev.metaKey;
@@ -1697,13 +1971,13 @@ async function followCard2(st) {
 		places();
 		crumbs();
 		/* Its folder open as it went: ROMs instead */
-		if (cwd && !rootOf(cwd) && !inSettings) go('', 'none').catch(() => {});
+		if (cwd && !rootOf(cwd) && !inSettings && !inAlbum) go('', 'none').catch(() => {});
 		return;
 	}
 	if (!place) return;
 	const out = !st.card2.in;
 	placeState(place.path, out, st.card2.why);
-	if (!onCard2(cwd) || inSettings) return;
+	if (!onCard2(cwd) || inSettings || inAlbum) return;
 	if (out && $('cardout').hidden) cardOut(cwd.split('/')[0], place.why, 'none');
 	else if (!out && !$('cardout').hidden) go(cwd, 'none').catch(() => {});
 }
@@ -1948,7 +2222,7 @@ function next() {
 			queue.length = 0; samples.length = 0; drawQueue();
 		} }, 2500);
 		drawQueue();
-		if (!inSettings) go(cwd, 'none').catch(() => {});
+		if (!inSettings && !inAlbum) go(cwd, 'none').catch(() => {});
 		drawArt();
 		drawRoom();
 		return;
@@ -2572,7 +2846,7 @@ function dragUI(on) {
 
 addEventListener('dragenter', (e) => {
 	e.preventDefault();
-	if (++dragDepth === 1 && !$('app').hidden && !inSettings) dragUI(true);
+	if (++dragDepth === 1 && !$('app').hidden && !inSettings && !inAlbum) dragUI(true);
 });
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; dragUI(false); } });
@@ -2582,7 +2856,7 @@ addEventListener('drop', (e) => {
 	dragUI(false);
 	/* Settings has no folder to drop into: the update's own zone takes its
 	 * files, and a drop anywhere else there is nothing */
-	if (!$('app').hidden && !inSettings) dropped(e.dataTransfer);
+	if (!$('app').hidden && !inSettings && !inAlbum) dropped(e.dataTransfer);
 });
 
 
@@ -2862,7 +3136,7 @@ async function getCovers() {
 		lastRun = sentences(t('art.last_stopped', err.message), failNote(fails));
 	} finally {
 		artBusy = false;
-		if (!inSettings) go(cwd, 'none').catch(() => {});
+		if (!inSettings && !inAlbum) go(cwd, 'none').catch(() => {});
 		drawArt();
 	}
 }

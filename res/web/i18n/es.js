@@ -249,4 +249,9 @@ window.ZYPEROS_STRINGS = {
   "moveto.no_folders": "No hay carpetas aquí.",
   "del.many_head": ["¿Eliminar %d elemento?", "¿Eliminar %d elementos?"],
   "del.many_in": "También se elimina todo lo que hay en las carpetas: %s.",
+  "album": "Álbum",
+  "album.download": "Descargar",
+  "album.getting": "Descargando %1$d de %2$d",
+  "album.reading": "La consola está leyendo sus imágenes",
+  "album.empty": "Aún no hay imágenes en la tarjeta",
 };

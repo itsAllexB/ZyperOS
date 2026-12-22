@@ -3107,3 +3107,68 @@ ja = フォルダの中身もすべて削除されます：%s。
 it = Viene eliminato anche tutto il contenuto delle cartelle: %s.
 vi = Mọi thứ trong các thư mục cũng bị xóa: %s.
 ko = 폴더 안의 내용도 모두 삭제됩니다: %s.
+
+[web.album]
+note = A place in the page's sidebar, after the card's folders, and its page: the handheld's Album (album.name), to look at and download from.
+en = Album
+zh-Hans = 相册
+es = Álbum
+pt-BR = Álbum
+fr = Album
+de = Album
+ja = アルバム
+it = Album
+vi = Album
+ko = 앨범
+
+[web.album.download]
+note = The bar's button in the page's Album: the picked pictures to this computer, one as it is, several as one ZIP
+en = Download
+zh-Hans = 下载
+es = Descargar
+pt-BR = Baixar
+fr = Télécharger
+de = Herunterladen
+ja = ダウンロード
+it = Scarica
+vi = Tải xuống
+ko = 다운로드
+
+[web.album.getting]
+note = In the bar while several pictures come from the handheld for the ZIP: which one, and of how many
+en = Getting %1$d of %2$d
+zh-Hans = 正在获取第 %1$d 张，共 %2$d 张
+es = Descargando %1$d de %2$d
+pt-BR = Baixando %1$d de %2$d
+fr = Image %1$d sur %2$d
+de = Bild %1$d von %2$d
+ja = %2$d枚中%1$d枚目を取得中
+it = Scarico %1$d di %2$d
+vi = Đang tải %1$d trên %2$d
+ko = %2$d개 중 %1$d번째 받는 중
+
+[web.album.reading]
+note = The page's Album while the handheld reads a card with thousands of pictures
+en = The handheld is reading its pictures
+zh-Hans = 掌机正在读取图片
+es = La consola está leyendo sus imágenes
+pt-BR = O portátil está lendo as imagens
+fr = La console lit ses images
+de = Das Handheld liest seine Bilder
+ja = 本体が画像を読み込んでいます
+it = La console sta leggendo le immagini
+vi = Máy đang đọc ảnh
+ko = 기기가 사진을 읽는 중이에요
+
+[web.album.empty]
+note = The page's Album on a card with no picture
+en = No pictures on the card yet
+zh-Hans = 存储卡上还没有图片
+es = Aún no hay imágenes en la tarjeta
+pt-BR = Ainda não há imagens no cartão
+fr = Aucune image sur la carte pour l'instant
+de = Noch keine Bilder auf der Karte
+ja = カードにまだ画像はありません
+it = Ancora nessuna immagine sulla scheda
+vi = Chưa có ảnh nào trên thẻ
+ko = 카드에 아직 사진이 없어요
