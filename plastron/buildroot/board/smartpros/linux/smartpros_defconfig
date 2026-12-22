@@ -31,7 +31,9 @@
 #   active trips (the device tree), which power_allocator, TrimUI's choice,
 #   does not act on;
 # - as the Brick's: the Link Cable's INET_DIAG_DESTROY, TUN, loop, SysRq,
-#   and a panic restarts the handheld 10 s later.
+#   tmpfs's xattrs (TMPFS_XATTR), which a port's root on overlayfs (TrimUI's
+#   own, built in) keeps its marks in, and a panic restarts the handheld
+#   10 s later.
 CONFIG_AW_BSP=y
 CONFIG_AW_KERNEL_ORIGIN=y
 CONFIG_ARCH_SUN55I=y
@@ -284,6 +286,7 @@ CONFIG_MSDOS_FS=y
 CONFIG_VFAT_FS=y
 CONFIG_EXFAT_FS=y
 CONFIG_TMPFS=y
+CONFIG_TMPFS_XATTR=y
 CONFIG_SQUASHFS=y
 CONFIG_SQUASHFS_DECOMP_MULTI_PERCPU=y
 CONFIG_SQUASHFS_ZLIB=y

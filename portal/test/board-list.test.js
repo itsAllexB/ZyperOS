@@ -37,6 +37,19 @@ describe("finding a request", () => {
     expect(titles(await text(call("/board?sort=newest")))[0]).toBe("Hide games I finished");
     expect(titles(await text(call("/board?sort=newest")))[2]).toBe("Screen stays black after sleep");
   });
+  it("puts what is merged below what is in progress, whatever its votes, and above the rest", async () => {
+    const id = async like => (await env.DB.prepare("SELECT id FROM requests WHERE title LIKE ?").bind(like).first()).id;
+    const merged = await id("Screen%");
+    await env.DB.prepare("UPDATE requests SET status = 'progress' WHERE id = ?").bind(merged).run();
+    await env.DB.prepare("INSERT INTO prs (number, request_id, rel, state) VALUES (901, ?, 'fixes', 'merged')").bind(merged).run();
+    await vote(merged, await person("a")); await vote(merged, await person("b"));
+    await vote(await id("Hide%"), await person("c"));
+    const order = ["Sound crackles in PSP games", "Screen stays black after sleep", "Hide games I finished"];
+    expect(titles(await text(call("/board"))).slice(0, 3)).toEqual(order);
+    // A second fix still open: the item is in progress again, its votes count
+    await env.DB.prepare("INSERT INTO prs (number, request_id, rel, state) VALUES (902, ?, 'fixes', 'open')").bind(merged).run();
+    expect(titles(await text(call("/board"))).slice(0, 2)).toEqual([order[1], order[0]]);
+  });
   it("puts every item in progress first, by votes among them", async () => {
     const work = (await env.DB.prepare("SELECT id FROM requests WHERE title LIKE 'Screen%'").first()).id;
     await env.DB.prepare("UPDATE requests SET status = 'progress' WHERE id = ?").bind(work).run();

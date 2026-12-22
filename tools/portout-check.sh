@@ -60,7 +60,7 @@ for lang in en de; do
 			ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
 			ZYPEROS_ROOT="$D/root" ZYPEROS_CARD="$D" ZYPEROS_ROMS="$D/Roms" \
 			ZYPEROS_USERDATA="$D/userdata" ZYPEROS_SHARED="$D/shared" ZYPEROS_WEB="$D" \
-			ZYPEROS_FONT=res/fonts/menu.ttf ZYPEROS_PORTLOAD_OUT="$D/$name.out" \
+			ZYPEROS_FONT=design/fonts/menu.ttf ZYPEROS_PORTLOAD_OUT="$D/$name.out" \
 				"$BIN" --shot "$D/$name.png" --theme "$theme" --lang "$lang" $later \
 				--portload "Star Farm" >"$D/$name.log" 2>&1
 			st=$?
@@ -139,7 +139,7 @@ n = max(len(p) for _, p in cols)
 sheet = Image.new("RGB", (n * (w + gap) - gap, len(cols) * (h + strip + gap) - gap), (128, 128, 128))
 d = ImageDraw.Draw(sheet)
 try:
-    f = ImageFont.truetype("res/fonts/menu.ttf", 16)
+    f = ImageFont.truetype("design/fonts/menu.ttf", 16)
 except OSError:
     f = None
 for j, (r, pick) in enumerate(cols):

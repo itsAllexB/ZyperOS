@@ -145,7 +145,7 @@ The device is drawn from the device files (`src/device/<id>_model.c`), the
 same data desk mode draws from: `make handhelds` writes them into
 `simulator/Sources/SimCore/Handhelds.swift`, and the window draws whatever
 handheld it is given. The Pixel 2's are the measurements of the website's
-3D model (`tools/build-pixel2-model.py`, the dimensioned drawing's
+3D model (`design/tools/build-pixel2-model.py`, the dimensioned drawing's
 millimetres).
 
 ## Another handheld

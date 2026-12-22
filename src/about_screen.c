@@ -39,7 +39,7 @@
 
 /* Zyper's photo on The name's page, at the body's right, the story wrapped
  * in the column left of it (2026-11-06: a photo of him in
- * that section). res/zyper.png, beside the launcher on the card: 300 x 400
+ * that section). zyper.png, beside the launcher on the card (design/brand/zyper-photo.png): 300 x 400
  * with radius.card's corners already cut, and no camera data. */
 #define ABOUT_PHOTO_W 300
 #define ABOUT_PHOTO_H 400

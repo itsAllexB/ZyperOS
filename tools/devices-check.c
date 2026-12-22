@@ -1398,7 +1398,7 @@ static void menu_look(void)
 	ck(key_is(px, "MENU", DS_KEY_FACE, DS_KEY_MARK_DOTS, "MENU"), "pixel2: MENU is its three-dot key");
 	ck(key_is(px, "SELECT", DS_KEY_FACE, DS_KEY_MARK_NONE, "SE") &&
 	   key_is(px, "START", DS_KEY_FACE, DS_KEY_MARK_NONE, "ST"),
-	   "pixel2: SELECT and START are round keys printed SE and ST (tools/build-pixel2-model.py)");
+	   "pixel2: SELECT and START are round keys printed SE and ST (design/tools/build-pixel2-model.py)");
 	ck(key_is(px, "A", DS_KEY_FACE, DS_KEY_MARK_NONE, "A") && key_is(px, "L1", DS_KEY_PILL, DS_KEY_MARK_NONE, "L1"),
 	   "pixel2: A is a face, L1 a pill");
 	ck(key_is(dt, "MENU", DS_KEY_FACE, DS_KEY_MARK_DOTS, "MENU") &&

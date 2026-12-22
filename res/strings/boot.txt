@@ -1,5 +1,5 @@
 # The boot screen's line on a first start (DESIGN.md 11.20): drawn into
-# pictures by tools/genfirststart.py, one set a language, which plastron's
+# pictures by design/tools/genfirststart.py, one set a language, which plastron's
 # splash lays over the boot animation while ZyperOS is copied onto the card.
 # Not read by the launcher.
 
@@ -32,7 +32,7 @@ ko = 카드의 ZyperOS 업데이트 중
 # The TrimUI Brick's start when its closed files are missing from the card
 # (the PowerVR driver and the XR829 firmware, the player's own copy, which
 # the ZyperOS Installer puts in the boot partition's closed/): drawn into
-# pictures by tools/genclosed.py, which the Brick's splash shows instead of
+# pictures by design/tools/genclosed.py, which the Brick's splash shows instead of
 # starting ZyperOS. Two lines on the boot screen's ground, centered.
 
 [boot.closed_missing]
@@ -63,7 +63,7 @@ ko = PC에서 ZyperOS Installer로 업데이트하세요. POWER를 누르면 Bri
 
 
 # The same on the TrimUI Smart Pro, whose start is the Brick's and needs the
-# same closed files: its own name in both lines (tools/genclosed.py, the
+# same closed files: its own name in both lines (design/tools/genclosed.py, the
 # package's smartpro/), drawn on its 1368-unit canvas
 [boot.closed_missing_smartpro]
 note = The heading on the Smart Pro: as boot.closed_missing, with its name. At most 900 of the canvas's 1368 units.
@@ -92,7 +92,7 @@ vi = Hãy chạy Cập nhật trong ZyperOS Installer trên máy tính. Nhấn P
 ko = PC에서 ZyperOS Installer로 업데이트하세요. POWER를 누르면 Smart Pro가 꺼집니다.
 
 # A start that is taking longer than it should (DESIGN.md 11.20, "Slower than
-# usual"): drawn into pictures by tools/genbootslow.py, one set a language and
+# usual"): drawn into pictures by design/tools/genbootslow.py, one set a language and
 # a handheld, which plastron's splash lays over the boot animation. From 5 s
 # the step under way at the foot, with its code (" · C3", not translated);
 # from 20 s the first line over Zyper and what to do under the step. Each one
@@ -192,7 +192,7 @@ ko = 멈췄다면 POWER를 10초 눌러 끈 뒤 켜세요.
 # The card's check (C3) after a power-off that was not clean, which on a full
 # card takes minutes: from 5 s, over Zyper, the time it has taken (label) and
 # under it the time left or a note (meta), with a bar under the step (DESIGN.md
-# 11.20, "Checking the card"). Templates: tools/genbootslow.py draws the words
+# 11.20, "Checking the card"). Templates: design/tools/genbootslow.py draws the words
 # and each digit as pictures, and the splash puts the numbers in. %d is a
 # whole number; keep each one, in the order the line needs.
 

@@ -1441,7 +1441,7 @@ static void the_level_pop(void)
 	/* into the file, as the port's plugin takes it */
 	{
 		size_t n;
-		char *wav = file_read("res/sounds/wood/move.wav", 1L << 20, &n);
+		char *wav = file_read("design/sounds/wood/move.wav", 1L << 20, &n);
 		int frames = 0, fd, ok = 1;
 		int16_t *pcm = wav ? uisound_wav((const uint8_t *)wav, n, &frames) : NULL;
 		const volatile eq_share *m = NULL;
