@@ -5,6 +5,7 @@
 #include "album_state.h"
 #include "album_view.h"
 #include "albumfit.h"
+#include "card2img.h"
 #include "artshrink.h"
 #include "artsrc.h"
 #include "card2_shelf.h"
@@ -549,7 +550,7 @@ static void focus_to(album_state *st, int to)
 
 SDL_Texture *album_load_now(SDL_Renderer *r, const char *path, int max_side, int *w, int *h)
 {
-	SDL_Surface *s = albumfit_reads(path) ? albumfit_shrink(IMG_Load(path), max_side) : NULL;
+	SDL_Surface *s = albumfit_reads(path) ? albumfit_shrink(card2_img_load(path), max_side) : NULL;
 	SDL_Texture *t;
 
 	if (!s) return NULL;

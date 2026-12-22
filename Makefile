@@ -588,10 +588,10 @@ build-native/album-check: tools/album-check.c src/album.c src/album.h src/albumg
 check-albumfit: build-native/albumfit-check
 	@./build-native/albumfit-check
 
-build-native/albumfit-check: tools/albumfit-check.c src/albumfit.c src/albumfit.h FORCE
+build-native/albumfit-check: tools/albumfit-check.c src/albumfit.c src/albumfit.h $(CARD2IO_SRC) src/card2io.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags sdl2) -o $@ tools/albumfit-check.c \
-	      src/albumfit.c $$(pkg-config --libs sdl2)
+	      src/albumfit.c $(CARD2IO_SRC) $$(pkg-config --libs sdl2)
 
 # Collections on the card (src/collect.h): the lists read in their every
 # form and kept as written, added to and taken from, made, renamed and

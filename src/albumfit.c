@@ -5,11 +5,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "card2io.h"
+
 bool albumfit_size(const char *path, int *w, int *h)
 {
 	static const unsigned char PNG[8] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' };
 	unsigned char b[24];
-	FILE *f = path ? fopen(path, "rb") : NULL;
+	FILE *f = path ? card2io_fopen(path, "rb") : NULL;
 	bool ok = false;
 	size_t n;
 
@@ -23,18 +25,20 @@ bool albumfit_size(const char *path, int *w, int *h)
 			ok = true;
 		}
 	} else if (n >= 4 && b[0] == 0xff && b[1] == 0xd8) {
-		/* A JPEG's parts, each a mark and its length, to the frame's: SOF0
-		 * to SOF15, but for the three of those numbers that are tables */
+		/* A JPEG's parts, each a mark and its length, to the frame's (SOF0
+		 * to SOF15, but for the three of those numbers that are no frame).
+		 * Only the parts a JPEG has before its frame are stepped over, each
+		 * by its own length: the tables, the restart interval, the
+		 * application parts and a comment. Anything else there (a stuffed
+		 * FF 00, a restart mark, bytes that are no mark) and the file is no
+		 * picture here. A decoder that scans on past such bytes could find
+		 * a frame this did not see, so the file never reaches it. */
 		long at = 2;
 
 		for (int parts = 0; parts < 4096 && fseek(f, at, SEEK_SET) == 0 && fread(b, 1, 4, f) == 4; parts++) {
 			unsigned mark = b[1], len = (unsigned)b[2] << 8 | b[3];
 
-			if (b[0] != 0xff) break;
-			/* Fill bytes before a mark, and the marks with no length */
-			if (mark == 0xff) { at++; continue; }
-			if (mark == 0xd8 || (mark >= 0xd0 && mark <= 0xd7) || mark == 0x01) { at += 2; continue; }
-			if (mark == 0xd9 || mark == 0xda || len < 2) break;
+			if (b[0] != 0xff || len < 2) break;
 			if (mark >= 0xc0 && mark <= 0xcf && mark != 0xc4 && mark != 0xc8 && mark != 0xcc) {
 				if (fread(b, 1, 5, f) == 5) {
 					*h = (int)((unsigned)b[1] << 8 | b[2]);
@@ -43,6 +47,7 @@ bool albumfit_size(const char *path, int *w, int *h)
 				}
 				break;
 			}
+			if (mark != 0xc4 && mark != 0xcc && mark != 0xdb && mark != 0xdd && mark != 0xfe && (mark < 0xe0 || mark > 0xef)) break;
 			at += 2 + (long)len;
 		}
 	}

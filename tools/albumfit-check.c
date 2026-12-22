@@ -11,6 +11,7 @@
 #include <SDL.h>
 
 #include "../src/albumfit.h"
+#include "../src/card2io.h"
 
 static int checks, failures;
 
@@ -72,6 +73,25 @@ static const char *jpeg(const char *name, unsigned w, unsigned h)
 	return file(name, b, n);
 }
 
+/* A JPEG made to say one size here and another to its decoder: a part
+ * with mark `mark`, which is no part a JPEG has before its frame, holds a
+ * frame part of 9000 x 7000 that a decoder scanning on would take, and
+ * after it comes a small one, 64 x 48 */
+static const char *jpeg_two(const char *name, unsigned mark)
+{
+	unsigned char b[64];
+	size_t n = 0;
+
+	memset(b, 0, sizeof b);
+	b[n++] = 0xff, b[n++] = 0xd8;
+	b[n++] = 0xff, b[n++] = (unsigned char)mark, b[n++] = 0, b[n++] = 11;
+	b[n++] = 0xff, b[n++] = 0xc0, b[n++] = 0, b[n++] = 17, b[n++] = 8;
+	b[n++] = 9000 >> 8, b[n++] = 9000 & 0xff, b[n++] = 7000 >> 8, b[n++] = 7000 & 0xff;
+	b[n++] = 0xff, b[n++] = 0xc0, b[n++] = 0, b[n++] = 17, b[n++] = 8;
+	b[n++] = 0, b[n++] = 48, b[n++] = 0, b[n++] = 64;
+	return file(name, b, sizeof b);
+}
+
 /* A file's size read from its first bytes, and whether Album reads it */
 static void sizes(void)
 {
@@ -92,6 +112,25 @@ static void sizes(void)
 	ck(!albumfit_reads(jpeg("c.jpg", 9000, 7000)), "one of 63 megapixels is not: it would take the handheld's memory");
 	ck(!albumfit_reads(png("d.png", 60000, 60000)) && !albumfit_reads(png("e.png", 0, 10)), "nor a PNG that says it is 60000 a side, or none wide");
 	ck(!albumfit_reads(file("text2.png", (const unsigned char *)"not a picture", 13)), "nor a file that is no picture");
+	/* Only the parts a JPEG has before its frame are stepped over: a file
+	 * that hides a large frame in any other is no picture here, so its
+	 * decoder never gets it */
+	ck(!albumfit_size(jpeg_two("zero.jpg", 0x00), &w, &h), "a JPEG with a part marked FF 00 before its frame is not read");
+	ck(!albumfit_size(jpeg_two("odd.jpg", 0x02), &w, &h), "nor with a part of a mark no JPEG has there");
+	ck(!albumfit_size(jpeg_two("rst.jpg", 0xd0), &w, &h), "nor with a restart mark before its frame");
+	ck(albumfit_size(jpeg_two("com.jpg", 0xfe), &w, &h) && w == 64 && h == 48, "a comment part is stepped over, as its decoder does");
+	/* On the second card (src/card2io.h) a cover can be a link to anywhere:
+	 * the size is read through the same guarded open as the picture is */
+	{
+		char to[768], link[768];
+
+		snprintf(to, sizeof to, "%s", jpeg("real.jpg", 640, 480));
+		snprintf(link, sizeof link, "%s/link.jpg", g_dir);
+		ck(symlink(to, link) == 0 && albumfit_size(link, &w, &h), "a link is followed on the system card, as every file there");
+		card2io_mount(g_dir);
+		ck(!albumfit_size(link, &w, &h) && albumfit_size(to, &w, &h), "on the second card a link is not, and a plain file is read");
+		card2io_mount(NULL);
+	}
 }
 
 int main(void)

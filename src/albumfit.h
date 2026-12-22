@@ -26,7 +26,10 @@ SDL_Surface *albumfit_shrink(SDL_Surface *src, int max_side);
 /* A picture's width and height, read from the file's first bytes with no
  * decode: a PNG's header, or a JPEG's frame part past its EXIF. By what the
  * file is, whatever its name says. False for a file that is neither, that
- * is cut short of them, or that is not there. */
+ * is cut short of them, or that is not there; and for a JPEG with anything
+ * before its frame that a JPEG does not have there, since its decoder could
+ * then find another frame than this did. Opened as the picture itself is
+ * (src/card2io.h): on the second card never a link, a FIFO or a device. */
 bool albumfit_size(const char *path, int *w, int *h);
 
 /* A decode holds the whole picture, three or four bytes a pixel, before it
