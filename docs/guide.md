@@ -2653,6 +2653,12 @@ song plays or is paused, **Playlists**, **Artists**, **Albums**, **Songs**, **Au
 **Videos**, **Search** and **Shuffle All** (a card with no audiobooks or no videos has no
 row for them, and one with no music at all opens on their shelf as before).
 
+<table>
+  <tr>
+    <td align="center"><img src="../res/readme/mp4-library.png" width="320" alt="MP4's Library: Playlists, Artists, Albums, Songs, Audiobooks, Videos, Search and Shuffle All, with four album covers beside them"><br><sub>The Library</sub></td>
+  </tr>
+</table>
+
 - **Playlists** has **Favorites**, three lists ZyperOS keeps by itself
   (**Recently Added**, **Recently Played**, **Most Played**, fifty songs
   each), your own playlists, and **New Playlist**, which asks for a name.
