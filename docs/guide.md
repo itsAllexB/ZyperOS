@@ -1053,6 +1053,8 @@ start with, when nothing has been pressed on the shelf. Each clip shows for
 - **START** boots the game on screen, as A on its card would.
 - **Any other button** goes back to the shelf as it was, and does nothing else.
   The volume and brightness buttons change their own setting and leave it be.
+- **Screensaver Shows**, the row under it, can show your **Album** instead: your
+  favorites, or every picture when you have none, one fading into the next.
 - It never starts in a game or over a menu, MP4 or File Transfer, while music
   plays, File Transfer is on or a long job (a fetch, an update, PortMaster's
   install) runs, or under 20% on battery.
@@ -1262,7 +1264,10 @@ and **X** deletes it. MENU > Home Systems can hide Album.
 row and every day has its heading. Zoomed out, the pictures are grouped by
 month, then by year. Album remembers the zoom.
 
-**MENU** in Album has **Sort By** (`Newest First` to start with, or `Oldest
+**START** with a picture open plays a slideshow from there: each picture for
+six seconds, then a fade into the next, until you press a button.
+
+**MENU** in Album has **Play Slideshow**, **Sort By** (`Newest First` to start with, or `Oldest
 First`), **Zoom**, and **Shortcuts**: which button zooms, makes a favorite,
 deletes, and changes the tab or the day. Press A on one, then the button you
 want for it: X, Y, L1, R1, L2, R2 or START. If another shortcut has that
@@ -1293,8 +1298,9 @@ A photo over 25 megapixels is too large for the handheld's memory: Album
 lists it and says it cannot be shown. A phone's usual 12 or 24 megapixels
 are fine.
 
-The screenshots stay on the card in `Screenshots/<system>/`. File Transfer
-does not list that folder: to copy them to a computer, or to put pictures
+The screenshots stay on the card in `Screenshots/<system>/`. To copy them to
+a computer or a phone, open [File Transfer](#the-file-transfer-page) and
+its **Album**: tap the pictures you want, then **Download**. To put pictures
 in `Pictures`, use [Flash Drive](#plugging-into-a-computer) (the whole
 ZYPEROS drive) or put the card in a card reader. A screenshot of a game you
 renamed or deleted stays. OpenBOR's own screenshots, which it takes with
@@ -1855,6 +1861,7 @@ The page that opens in the browser is the same for Wi-Fi File Transfer, the hand
 - **The card's eight folders:** ROMs, Music, Audiobooks, Videos, Menu Music, BIOS, Saves and Save States. Every folder wears ZyperOS's pixel art: each console's folder its own picture from the home screen, on a tile in its color, and the others a cartridge, a vinyl album for Music, a book with headphones, a video tape, a cassette for Menu Music, a chip, a memory card and a floppy disk. Hidden folders such as `.media` stay out of the lists.
 - **The Second Card**, on a handheld with a second card in ([Storage](#storage)), is a place of its own beside the system card's folders: the card as it is, with its own folder names, as the handheld reads them. Its games folder stays where it is, so ZyperOS can find its games, and under the folders each card's free space shows, one line a card.
 - **Each game wears the cover the shelf shows for it:** its own from `.media`, or the one EmulationStation left beside it ([coming from EmulationStation](#coming-from-emulationstation)).
+- **Album** is your screenshots and pictures by day. Tap the ones you want and **Download**: one comes as it is, several as one ZIP. Nothing here is changed or deleted.
 - **Upload** by dropping files anywhere on the page, into the folder that is open, or onto a folder's row. A dropped folder keeps the folders inside it, and a console's `.media` folder of covers too. **Upload** and **Upload folder** use the file picker instead. The uploads under the folders say how much is left and about how long it takes, and each file shows its progress.
 - **The card's free space** is under the folders. Files that don't fit are caught before anything is sent, and the page offers to send the ones that fit.
 - **Drag to move:** drag a file or a folder onto a folder's row, or onto a folder above in the path at the top, and it moves there on the card. On a phone, hold a row still for a moment to lift it. A disc set's folder moves whole and a `.cue` takes its tracks with it; a game's covers, saves and save states stay where they are, since they go by its name. If the folder already has something of that name, nothing moves and the page says so.

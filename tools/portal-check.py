@@ -830,9 +830,17 @@ def album(page, card, web):
     import datetime
     import io
     import urllib.error
+    import struct
     import urllib.request
     import zipfile
-    from PIL import Image
+    import zlib
+
+    def solid(w, h, rgb):
+        """A plain RGB PNG, no Pillow"""
+        def chunk(kind, data):
+            return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
+        return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
+                + chunk(b'IDAT', zlib.compress((b'\0' + bytes(rgb) * w) * h)) + chunk(b'IEND', b''))
 
     today = datetime.date.today()
     files = {
@@ -843,7 +851,7 @@ def album(page, card, web):
     }
     for f, (w, h, rgb) in files.items():
         (card / f).parent.mkdir(parents=True, exist_ok=True)
-        Image.new('RGB', (w, h), rgb).save(card / f)
+        (card / f).write_bytes(solid(w, h, rgb))
     os.utime(card / 'Pictures/trip/Lighthouse.png', (1700000000, 1700000000))
     (card / 'Pictures/._Lighthouse.png').write_bytes(b'a Mac left this')
     (card / 'Pictures/notes.txt').write_text('no picture')

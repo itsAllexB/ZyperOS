@@ -3639,6 +3639,19 @@ question, 74 dp. *(My picks in the Android installer lab, 2026-12-16.)*
   on the same card, and the page's server runs in the launcher's loop, so a
   disc image would hold File Transfer for minutes.
 
+**Album** *(asked for on the Board: the screenshots on the Wi-Fi page)*, the
+last place of the sidebar and of a phone's chips, in Album's own pixel art:
+what the handheld's Album lists (11.68), a heading a day, the newest first,
+each cut square. A tap picks, and the bar says how many with **Select all**
+and **Download**: one as it is, several as one ZIP. The page makes the ZIP,
+its files stored as they are, so the handheld only ever sends files; past
+four gigabytes a second ZIP goes on. It looks and downloads and changes
+nothing: a picture is deleted in Album. `GET /api/album` is the list,
+`{"wait":true}` while the card is read off the screen's loop, and `GET
+/api/album/file?p=` a file of it, opened with no link followed, for a path
+in `Screenshots/`, OpenBOR's folder or `Pictures/` alone, no part of it
+starting with a dot (src/album_share.h). `check-portal` drives it.
+
 ### 11.16 Hotspot screen
 Wi-Fi File Transfer when the handheld is its own network (src/hotspot.h): a
 screen of its own on the **ground**, not a panel over the shelf. It opens and
@@ -6168,6 +6181,13 @@ boots the game on screen, as A on its card would, and any other button goes
 back to the shelf as it was. *(2026-11-12: a screensaver of random games'
 videos from the collection, where Start on one boots that game.)* Host shot: `--saver [cover]`, with
 `--saver-pic FILE` and `--saver-alpha F`.
+
+**Screensaver Shows**, the row under it *(2026-12-22)*: **Game Videos**, as
+it ships, or **Album**: the card's favorites, every picture when there are
+none, as Album's slideshow (11.68) in an order of its own each time. The
+card is read off the frame as it comes due, the shelf staying until it is;
+a card with no picture has the games' videos. Any button goes back. Kept on
+the handheld (`saver.album`); dead while Screensaver is Off.
 
 **When.** **MENU > Screensaver**, on Display after Battery Icon: **off**, 30s, 1m, 2m,
 5m or 10m with nothing pressed, Auto Off's ladder, stepped with Left and
@@ -10547,8 +10567,8 @@ read from the file's first bytes, so such a file is never decoded.
   an end with **edge**. **L1** and **R1** go to the first picture of the
   day before and of the day after, a day each whatever the grid's zoom.
 - **Y** makes it a favorite or takes that off; **X** deletes it; **B**
-  closes back to its tile, on the picture that was on the screen. START
-  plays **deny**.
+  closes back to its tile, on the picture that was on the screen. **START** is
+  the slideshow, from this picture.
 - **R2** zooms in, to two, three and four times the size the picture fits at
   (`alb_zoom_fit`), and **L2** out *(2026-12-22; my pick had been no zoom)*,
   in **move** about the middle of what is on the screen. A screenshot's
@@ -10593,7 +10613,20 @@ its 30 days from the first day the page opens with the clock right. A card that
 will not let a file move says so ("The picture was not moved. Check the
 card and try again."). The game always stays.
 
-**Its menu** (MENU on the page) has three rows under its name: **Sort By**,
+**The slideshow** *(2026-12-22)*: START in the viewer, and **Play Slideshow**
+in the page's menu and in a picture's. The pictures of the list in sight one
+after another on ink, each whole, a screenshot at a whole number of the
+panel's pixels: one stays **hold-show** (6 s) and fades into the next in
+**show-fade** (800 ms), round the list (src/albumshow.h). Its name and its
+system and day are on a slab at the lower left, the screensaver's, going
+with the one and coming with the other. The next is read while one stays,
+and one that cannot be read is passed over. No slow zoom: pixel art flickers
+as it scales. Any button ends it, the volume and brightness keys aside, on
+the picture that was on. It holds Auto Off for its first 30 minutes, as a
+video that plays does; a still picture is one drawn frame.
+
+**Its menu** (MENU on the page) has four rows under its name: **Play
+Slideshow**, dead with no picture in sight; **Sort By**,
 **Newest First** as it ships or **Oldest First**, kept on the handheld
 (`album.oldest`); **Zoom**, the four above by name; and **Shortcuts**. No
 View: the page has one.
@@ -10640,7 +10673,7 @@ Host shots: `home-album` (and `home-album-one`), `album-library`,
 `album-deleted-empty`, `album-empty`, `album-menu`, `album-forever-ask`,
 `album-openbor` (OpenBOR's own), `album-viewer`, `album-viewer-bars-off`,
 `album-viewer-zoom`, `album-viewer-photo`, `album-viewer-broken`, `album-sheet`,
-`album-sheet-deleted` and `homesys-page-shots` (tools/i18n-shots.py, the
+`album-sheet-deleted`, `album-slideshow`, `album-slideshow-fade` and `homesys-page-shots` (tools/i18n-shots.py, the
 pictures made up as PNGs), by `--album <place>`. `check-album` holds the
 model on real folders: what is listed, the headings, the albums, favorites,
 Delete, Restore, Delete Forever and the 30 days, how each zoom groups the
