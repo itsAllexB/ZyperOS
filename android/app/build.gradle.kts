@@ -39,7 +39,7 @@ android {
         minSdk = sdkMin
         targetSdk = sdkTarget
         // ZyperOS's version, written by tools/set-version.sh and held by tools/check-version.sh
-        versionName = "1.1.3-brick-freeze.1"
+        versionName = "1.1.3-brickfreeze.1"
         versionCode = versionCodeOf(versionName!!)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
