@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "saver_screen.h"
 
+#include "album_show.h"
 #include "app.h"
 #include "card2_shelf.h"
 #include "card2io.h"
@@ -57,6 +58,7 @@
 static struct {
 	bool         on;
 	bool         video;              /* the pool is of snaps; else of covers */
+	bool         album, waits;       /* Album's slideshow in place of them; the card being read for it */
 	unsigned     started, last_draw;
 	saver_beat   beat;               /* its passes' ends: another had the screen */
 	saver_start  st;                 /* when it starts: lives while it is off too */
@@ -265,6 +267,8 @@ void saver_stop(app *a, const char *why)
 	saver_beat_clear(&g_sv.beat);
 	/* The daemon stops that same frame, and the picture is let go */
 	snap_off();
+	if (g_sv.album) album_saver_end();
+	g_sv.album = false;
 	if (g_sv.cover) { SDL_DestroyTexture(g_sv.cover); g_sv.cover = NULL; }
 	saver_pool_free();
 	fprintf(stderr, "saver: ended, %s (%u s)\n", why, (plat_now_ms() - g_sv.started) / 1000);
@@ -483,9 +487,29 @@ static bool saver_pass_once(app *a)
 	busy = mp4c_playing() || g_xs.on || long_task_busy() || shelf_video_playing();
 
 	if (!g_sv.on) {
-		if (!saver_due(&g_sv.st, now, g_saver_s, any, busy || saver_low_battery(pct, charging)))
+		if (g_sv.waits && (any || busy)) {
+			album_saver_end();
+			g_sv.waits = false;
 			return false;
-		if (!saver_begin(a, now)) return false;
+		}
+		if (!g_sv.waits && !saver_due(&g_sv.st, now, g_saver_s, any, busy || saver_low_battery(pct, charging)))
+			return false;
+		/* Screensaver Shows on Album: its slideshow, once the card is
+		 * read; the games' videos where it has no picture */
+		if (g_saver_album) {
+			album_saver_is is = album_saver_begin(a);
+
+			g_sv.waits = is == ALBUM_SAVER_WAIT;
+			if (g_sv.waits) return false;
+			if (is == ALBUM_SAVER_READY) {
+				snap_off();
+				g_sv.on = g_sv.album = true;
+				g_sv.video = false;
+				g_sv.started = now;
+				g_sv.last_draw = 0;
+			}
+		}
+		if (!g_sv.on && !saver_begin(a, now)) return false;
 	}
 	/* Decoding video warms the chip: "Getting hot" (src/heat.h) is due, so
 	 * the screensaver goes, and the shelf says it as it does on any pass
@@ -513,7 +537,7 @@ static bool saver_pass_once(app *a)
 		    b != IN_BRIGHTDN)
 			press = true;
 	if (press) {
-		bool boot = a->in.pressed[IN_START] && g_sv.at >= 0 && g_sv.at < g_sv.n;
+		bool boot = !g_sv.album && a->in.pressed[IN_START] && g_sv.at >= 0 && g_sv.at < g_sv.n;
 		int shelf = boot ? g_sv.shelf[g_sv.at] : -1, game = boot ? g_sv.game[g_sv.at] : -1;
 
 		saver_stop(a, boot ? "START" : "a button");
@@ -529,13 +553,16 @@ static bool saver_pass_once(app *a)
 		return true;
 	}
 
-	if (g_sv.video) {
+	if (g_sv.album) {
+		newpic = album_saver_step(a, now);
+		ready = true;
+	} else if (g_sv.video) {
 		newpic = snapv_update(a->r);
 		ready = snapv_texture(NULL, NULL, NULL) != NULL;
 	} else {
 		ready = g_sv.cover != NULL;
 	}
-	if (saver_show_step(&g_sv.show, now, ready, &alpha)) {
+	if (!g_sv.album && saver_show_step(&g_sv.show, now, ready, &alpha)) {
 		if (!saver_next(a, now)) {
 			saver_spend(&g_sv.st);
 			saver_stop(a, "nothing more to show");
@@ -546,7 +573,7 @@ static bool saver_pass_once(app *a)
 	/* A frame when the daemon put out a new picture, while a fade moves, a
 	 * moment after the volume bar, and once a second regardless (the
 	 * heartbeat the shelf has): a cover or a held picture is one drawn frame */
-	draw = newpic || saver_show_moving(&g_sv.show) || now - g_sv.last_draw >= 1000 ||
+	draw = newpic || (!g_sv.album && saver_show_moving(&g_sv.show)) || now - g_sv.last_draw >= 1000 ||
 	       plat_osd_until() != UINT32_MAX;
 	/* The housekeeping every pass of the shelf's loop does through
 	 * tick_theme - a File Transfer behind the shelf, the update's daily look,
@@ -555,7 +582,8 @@ static bool saver_pass_once(app *a)
 	if (tick_theme(a)) draw = true;
 	g_ctl_shelf_pass = false;
 	if (draw) {
-		saver_draw(a, alpha);
+		if (g_sv.album) album_saver_draw(a, now);
+		else saver_draw(a, alpha);
 		g_sv.last_draw = now;
 	} else {
 		plat_input_wait(16);

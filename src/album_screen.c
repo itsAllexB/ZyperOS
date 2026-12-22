@@ -3,6 +3,7 @@
 #include "album_screen.h"
 
 #include "album_state.h"
+#include "album_show.h"
 #include "album_view.h"
 #include "albumfit.h"
 #include "albumkeys_screen.h"
@@ -663,6 +664,10 @@ static album_state *g_page;
 
 bool album_put(texload_got *g)
 {
+	if (g->sys == ALBUM_SHOW_SYS) {
+		album_show_got(g);
+		return true;
+	}
 	if (g->sys != ALBUM_TILE_SYS && g->sys != ALBUM_VIEW_SYS && g->sys != ALBUM_COVER_SYS) return false;
 	if (g_page) {
 		album_got(g_page, g);
@@ -1263,7 +1268,7 @@ void album_tile_draw(album_state *st, int i, const SDL_Rect *dst)
 
 static const str_id ZOOM[ALB_ZOOMS] = { S_ALBUM_ZOOM_DAYS, S_ALBUM_ZOOM_RECENT, S_ALBUM_ZOOM_MONTHS, S_ALBUM_ZOOM_YEARS };
 
-enum { MENU_SORT, MENU_ZOOM, MENU_KEYS, MENU_ROWS };
+enum { MENU_SHOW, MENU_SORT, MENU_ZOOM, MENU_KEYS, MENU_ROWS };
 
 /* The rows' choices, by place, for the runner's list (menu.h) */
 static struct { menu_choice c[MENU_ROWS]; const char *sort[2], *zoom[ALB_ZOOMS]; } g_menu;
@@ -1279,6 +1284,7 @@ static int menu_build(void *ctx, menu_row *rows, int max, const char **heading)
 	for (int z = 0; z < ALB_ZOOMS; z++) g_menu.zoom[z] = T(ZOOM[z]);
 	g_menu.c[MENU_SORT] = (menu_choice){ .n = 2, .cur = st->oldest, .labels = g_menu.sort };
 	g_menu.c[MENU_ZOOM] = (menu_choice){ .n = ALB_ZOOMS, .cur = (unsigned char)st->zoom, .labels = g_menu.zoom };
+	rows[MENU_SHOW] = (menu_row){ T(S_ALBUM_SHOW), "", pictures(st) && st->nlist > 0 && !st->list_del };
 	rows[MENU_SORT] = (menu_row){ T(S_SYSMENU_SORT_BY), g_menu.sort[st->oldest], true };
 	rows[MENU_ZOOM] = (menu_row){ T(S_ALBUM_ZOOM), g_menu.zoom[st->zoom], true };
 	rows[MENU_KEYS] = (menu_row){ T(S_ALBUM_SHORTCUTS), "", true };
@@ -1292,6 +1298,11 @@ static menu_result menu_key(app *a, void *ctx, in_button key, int sel)
 
 	if (!side && key != IN_ACCEPT) return MENU_STAY;
 	switch (sel) {
+	case MENU_SHOW:
+		/* It has the whole screen: started once the menu is gone */
+		if (side || !pictures(st) || !st->nlist || st->list_del) return MENU_STAY;
+		st->show_asked = true;
+		return MENU_DONE;
 	case MENU_SORT:
 		st->oldest = !st->oldest;
 		db_set_int(db_dev(), ALBUM_OLDEST_KEY, st->oldest);
@@ -1444,6 +1455,8 @@ static bool album_keys(album_state *st)
 
 		uisound_play(DS_SOUND_ACCEPT);
 		menu_run(a, &ms, menu_build, menu_key, st);
+		if (st->show_asked && a->running) album_focus(st, album_show(st, st->cur));
+		st->show_asked = false;
 		return a->running;
 	}
 	if (a->in.pressed[IN_BACK]) {
@@ -1673,6 +1686,10 @@ void album_shot(app *a)
 			st.open = st.nal - 1;
 			list_build(&st, 0, 0);
 		}
+	}
+	if (!strncmp(name, "slideshow", 9)) {
+		album_show_shot(&st, !strcmp(name, "slideshow-fade"));
+		return;
 	}
 	if (!strncmp(name, "viewer", 6) || !strncmp(name, "sheet", 5)) {
 		album_view_shot(&st, name);

@@ -15,6 +15,8 @@
 #include "../src/album.h"
 #include "../src/albumgrid.h"
 #include "../src/albumkeys.h"
+#include "../src/albumshow.h"
+#include "../src/design.h"
 #include "../src/db.h"
 #include "../src/shotname.h"
 
@@ -119,6 +121,25 @@ static void groups(void)
 	   a.key > head_in(ALB_G_YEARS, 2025, 12, 31, now).key, "farthest: a heading a year, this one too");
 	ck(head_in(ALB_G_MONTHS, 2027, 1, 3, now).key == head_in(ALB_G_MONTHS, 2026, 12, 22, now).key &&
 	   head_in(ALB_G_YEARS, 2027, 1, 3, now).year == 2026, "a picture from the future is under now's in each");
+}
+
+/* The slideshow: a picture stays, then fades into the next, round */
+static void slideshow(void)
+{
+	const unsigned t0 = 0xfffff000u;   /* the clock wraps on the way */
+	ashow s;
+
+	ashow_begin(&s, 3, 2, t0);
+	ck(s.at == 2 && s.next == 0 && ashow_part(&s, t0) == 0, "it starts on the picture asked for, the first after the last");
+	ck(!ashow_step(&s, t0 + DS_MS_HOLD_SHOW - 1, true, false) && !s.fading, "which stays its time");
+	ck(!ashow_step(&s, t0 + DS_MS_HOLD_SHOW + 5000, false, false) && !s.fading, "and longer, while the next is not read");
+	ck(!ashow_step(&s, t0 + DS_MS_HOLD_SHOW + 5000, true, false) && s.fading, "then it fades");
+	ck(ashow_part(&s, t0 + DS_MS_HOLD_SHOW + 5000 + DS_MS_SHOW_FADE / 2) == .5f, "half way at half the time");
+	ck(ashow_step(&s, t0 + DS_MS_HOLD_SHOW + 5000 + DS_MS_SHOW_FADE, true, false) && s.at == 0 && s.next == 1 && !s.fading, "and the next is on");
+	ck(ashow_step(&s, t0 + 20000, false, true) && s.at == 0 && s.next == 2, "one that cannot be read is passed over");
+	ck(ashow_step(&s, t0 + 20001, false, true) && s.next == 0 && !ashow_step(&s, t0 + 90000, true, false), "with none that reads, the one on stays");
+	ashow_begin(&s, 1, 0, t0);
+	ck(s.next == 0 && !ashow_step(&s, t0 + 60000, true, false), "one picture alone stays");
 }
 
 /* The buttons Album's shortcuts are on */
@@ -603,6 +624,7 @@ int main(void)
 	days();
 	groups();
 	shortcuts();
+	slideshow();
 	scan();
 	counted();
 	favorites_and_deleted();

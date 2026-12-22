@@ -92,7 +92,7 @@ pm_tab sys_menu_tab_of(pm_row r)
 	case PM_SEARCH: case PM_STATS: case PM_RANDOM: case PM_SCRAPER:
 		return PT_GAMES;
 	case PM_APPEARANCE: case PM_THEME: case PM_HOME:
-	case PM_ORDER: case PM_HOMESYS: case PM_NAMES: case PM_BATTERY: case PM_SAVER: case PM_SHADER:
+	case PM_ORDER: case PM_HOMESYS: case PM_NAMES: case PM_BATTERY: case PM_SAVER: case PM_SAVER_SHOWS: case PM_SHADER:
 	case PM_STRENGTH: case PM_SCREEN: case PM_NIGHT:
 		return PT_DISPLAY;
 	case PM_AUDIO: case PM_CHANNELS: case PM_EQ: case PM_SOUNDS: case PM_MUSIC: case PM_RUMBLE:
@@ -795,6 +795,8 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* The screensaver's delay, or off (src/saver.h) */
 	sys_menu_saver_label(u->saver, b->sv, sizeof b->sv);
 	full[PM_SAVER]        = (menu_row){ T(S_SYSMENU_SCREENSAVER), b->sv, true };
+	/* What it shows; nothing to choose while it is off */
+	full[PM_SAVER_SHOWS]  = (menu_row){ T(S_SYSMENU_SAVER_SHOWS), T(u->saver_album ? S_ALBUM_NAME : S_SYSMENU_SAVER_VIDEOS), u->saver > 0 };
 	full[PM_HOME] = (menu_row){ T(S_SYSMENU_HOME_SCREEN), u->home ? u->home : T(S_HOME_SPOTLIGHT), true };
 	/* The systems' order on the home, A to Z or by release date, stepped
 	 * round like Home Screen (the controls lab, 2026-11-06) */

@@ -1547,7 +1547,8 @@ for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "li
                     ("album-menu", "menu"), ("album-forever-ask", "forever-ask"),
                     ("album-zoom-in", "zoom-0"), ("album-zoom-months", "zoom-2"), ("album-zoom-years", "zoom-3"),
                     ("album-reading", "reading"), ("album-shortcuts", "shortcuts"),
-                    ("album-shortcut-wait", "shortcut-wait")):
+                    ("album-shortcut-wait", "shortcut-wait"), ("album-slideshow", "slideshow"),
+                    ("album-slideshow-fade", "slideshow-fade")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
     SHOT_TEXT[_name] = _ALBUM
 # Its viewer (src/album_view.h): a screenshot on the whole screen with its

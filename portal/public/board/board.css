@@ -118,6 +118,8 @@
 	--t-sheen: 480ms;
 	--t-sweep: 1200ms;
 	--t-sharpen: 200ms;
+	--t-hold-show: 6000ms;
+	--t-show-fade: 800ms;
 	--t-hold-load: 500ms;
 	--t-load-in: 200ms;
 	--t-hold-scan: 1000ms;

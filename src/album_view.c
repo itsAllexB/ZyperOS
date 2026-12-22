@@ -3,6 +3,7 @@
 #include "album_view.h"
 
 #include "album_screen.h"
+#include "album_show.h"
 #include "aout_route.h"
 #include "device/desk.h"
 #include "ds/focus.h"
@@ -35,7 +36,7 @@
 #define RISE 90
 #define ROW_H 60
 
-enum { ROW_PLAY, ROW_COVER, ROW_FAV, ROW_DELETE, ROW_RESTORE, ROW_FOREVER };
+enum { ROW_PLAY, ROW_COVER, ROW_FAV, ROW_SHOW, ROW_DELETE, ROW_RESTORE, ROW_FOREVER };
 
 typedef struct {
 	album_state *st;
@@ -59,8 +60,8 @@ typedef struct {
 	/* The picture's game, found once a picture (album_game_of) */
 	int game_for, shelf, game;
 	bool has_game;
-	int rows[6], nrows;
-	bool dead[6];
+	int rows[7], nrows;
+	bool dead[7];
 	char name[192], facts[224];
 	int words_for;
 } viewer;
@@ -221,6 +222,7 @@ static void rows_for(viewer *v)
 		v->rows[v->nrows++] = ROW_COVER;
 	}
 	v->rows[v->nrows++] = ROW_FAV;
+	v->rows[v->nrows++] = ROW_SHOW;
 	v->rows[v->nrows++] = ROW_DELETE;
 }
 
@@ -230,6 +232,7 @@ static const char *row_word(const viewer *v, int row)
 	case ROW_PLAY: return T(S_ALBUM_PLAY);
 	case ROW_COVER: return T(S_MEDIA_USE);
 	case ROW_FAV: return T(album_at(v->st, v->i)->fav ? S_ALBUM_FAV_REMOVE : S_ALBUM_FAV_ADD);
+	case ROW_SHOW: return T(S_ALBUM_SHOW);
 	case ROW_DELETE: return T(S_GAMEMENU_DELETE_YES);
 	case ROW_RESTORE: return T(S_ALBUM_RESTORE);
 	default: return T(S_ALBUM_FOREVER);
@@ -470,6 +473,20 @@ static int act(viewer *v, int row)
 		/* The picture stays, but for in Favorites, which it left */
 		if (st->nlist == n) return 1;
 		return settle(v) ? 1 : 0;
+	case ROW_SHOW: {
+		int to;
+
+		/* In Recently Deleted there is nothing to show */
+		if (st->list_del) { uisound_play(DS_SOUND_DENY); return 1; }
+		uisound_play(DS_SOUND_ACCEPT);
+		v->sheet = false;
+		to = album_show(st, v->i);
+		zoom_rest(v);
+		v->i = to;
+		album_focus(st, to);
+		v->words_for = v->game_for = -1;
+		return 1;
+	}
 	case ROW_DELETE:
 		if (!album_do_delete(st, v->i)) return 1;
 		v->sheet = false;
@@ -592,7 +609,7 @@ static int view_keys(viewer *v)
 	}
 	if (in->pressed[k->key[ABK_FAV]]) return act(v, st->list_del ? ROW_RESTORE : ROW_FAV);
 	if (in->pressed[k->key[ABK_DELETE]]) return act(v, st->list_del ? ROW_FOREVER : ROW_DELETE);
-	if (in->pressed[IN_START]) uisound_play(DS_SOUND_DENY);
+	if (in->pressed[IN_START] && abk_of(k, IN_START) < 0) return act(v, ROW_SHOW);
 	return 1;
 }
 

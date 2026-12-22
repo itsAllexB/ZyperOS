@@ -735,6 +735,8 @@ extern int g_shader_all;
  * counts; a step more there is a type conflict until this says so */
 extern const int AUTO_OFF[6];
 extern int g_saver_s;
+/* Screensaver Shows: Album's pictures in place of the games' videos */
+extern bool g_saver_album;
 extern const int CHARGE_LIMITS[4];
 extern int g_charge_limit;
 extern bool g_usb_auto;

@@ -3133,6 +3133,7 @@ void auto_off_save(int seconds)
  * shelf before the video snaps play, 0 for never. Stepped round on Auto Off's
  * ladder (saver_step); a minute to start with. */
 int g_saver_s = SAVER_DEFAULT_S;
+bool g_saver_album;
 
 static int saver_load(void)
 {
@@ -8886,6 +8887,7 @@ int main(int argc, char *argv[])
 		 * device has no trust store of its own - res/ssl/README.md. */
 		a.auto_off = auto_off_load();
 		g_saver_s = saver_load();
+		g_saver_album = db_get_int(db_dev(), "saver.album", 0) != 0;
 		g_charge_limit = charge_limit_load();
 		/* A full charge asked for ends with the cable out, here too */
 		if (!on_charger()) remove(CHG_FULL_ONCE);

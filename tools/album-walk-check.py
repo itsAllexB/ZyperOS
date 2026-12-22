@@ -22,7 +22,8 @@ Pictures/. The home starts on Album's group. Then:
   - A again: L2 zooms the Library out to months, then years, where it ends,
     and R2 back in, the focus on the same picture all along;
   - A, R2 twice and the d-pad: the picture zoomed and moved, still that one;
-    B is the whole of it, and L2 there is the page again;
+    B is the whole of it; START is the slideshow, which goes on to the next
+    in its time, and B the viewer on that one; L2 there is the page again;
   - MENU, Shortcuts: Zoom Out put on START, which then zooms, and L2 does not.
 
 Delete reads the card no second time: the page reads it once, as it opens.
@@ -216,7 +217,13 @@ def main():
         check(said('album: picture at 3x', 1) and w.at('Album Viewer', shot[1]), 'R2 and Right: three times, moved, the same picture')
         w.press('b')
         check(said('album: picture at 1x', 1) and w.at('Album Viewer', shot[1]), 'B: the whole of it')
+        check(w.step('start', 'Album Slideshow', shot[1]), 'START: the slideshow, from this picture')
+        check(dw.until(lambda: w.at('Album Slideshow', shot[2]), 12), 'and in its time the next one is on')
+        check(w.step('b', 'Album Viewer', shot[2]), 'B: the viewer, on the picture it was on')
+        check(w.step('left', 'Album Viewer', shot[1]), 'Left: the one before')
         check(w.step('l2', 'Album Library', shot[1]), 'L2 there: the page')
+        check(w.step('menu', 'Album', 'Play Slideshow') and w.step('a', 'Album Slideshow', shot[1]), 'Play Slideshow in the menu')
+        check(w.step('b', 'Album Library', shot[1]), 'B: the page')
         check(w.step('menu', 'Album') and w.to('down', 'Shortcuts', 'Album') and w.step('a', 'Shortcuts', 'Zoom Out'), 'MENU: Shortcuts')
         w.press('a')
         check(dw.until(lambda: 'Press a button' in w.text()) and True, 'A on Zoom Out waits for a button')

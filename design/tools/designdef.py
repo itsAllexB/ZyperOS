@@ -539,6 +539,8 @@ MOTION = [
     ("sheen",       480,  "turn",  "one light crossing a game's card with no art, once, as the cover row stops on it"),
     ("sweep",       1200, "turn",  "a bar whose end is not known (the card's check at the start with no estimate): a quarter of it in accent-ink crossing the track, then back"),
     ("sharpen",     200,  "fade",  "a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it"),
+    ("hold-show",   6000, "-",     "Album's slideshow: a picture stays this long before the next"),
+    ("show-fade",   800,  "-",     "...and fades into it, linear"),
     ("hold-load",   500,  "-",     "a game's start or resume still loading this long after it was asked for, before its loading picture comes (DESIGN.md 11.73): a start or a resume that is done by then never shows it"),
     ("load-in",     200,  "fade",  "...and the loading picture coming in over what the panel showed"),
     ("hold-scan",   1000, "-",     "how long a card read again after a start was to go on before Zyper's pop-up said the library is updating; unused since DESIGN.md 11.79 shows nothing while a start's read goes on (a read the player asked for shows at once)"),

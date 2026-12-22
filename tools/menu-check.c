@@ -613,8 +613,8 @@ static void look_rows(void)
 	 * 2026-11-12): on Display, the tab of how things look, after
 	 * Screensaver. Off with none said; the shader's name as given. */
 	printf("MENU's Shader row:\n");
-	ck(sys_menu_tab_of(PM_SHADER) == PT_DISPLAY && PM_SHADER == PM_SAVER + 1,
-	   "Shader is on Display, after Screensaver");
+	ck(sys_menu_tab_of(PM_SHADER) == PT_DISPLAY && PM_SHADER == PM_SAVER_SHOWS + 1,
+	   "Shader is on Display, after Screensaver Shows");
 	ck(!strcmp(rows[PM_SHADER].label, "Shader") && !strcmp(val(&rows[PM_SHADER]), "Off") &&
 	   rows[PM_SHADER].live, "Shader, Off when nothing is said, a stop");
 	ck(b.sound[PM_SHADER] == MENU_SND_RING, "it steps round, on A too");
@@ -2084,20 +2084,20 @@ static void menu_tabs(void)
 	}
 	ck(ok && at == n_all, "the tabs, one after another, are every row the device has");
 	m = sys_menu_tab_rows(&u, PT_DISPLAY, tab);
-	ck(m == 12 && tab[0] == PM_APPEARANCE && tab[1] == PM_THEME &&
+	ck(m == 13 && tab[0] == PM_APPEARANCE && tab[1] == PM_THEME &&
 	   tab[2] == PM_HOME && tab[3] == PM_ORDER && tab[4] == PM_HOMESYS && tab[5] == PM_NAMES &&
-	   tab[6] == PM_BATTERY && tab[7] == PM_SAVER && tab[8] == PM_SHADER && tab[9] == PM_STRENGTH &&
-	   tab[10] == PM_SCREEN && tab[11] == PM_NIGHT,
+	   tab[6] == PM_BATTERY && tab[7] == PM_SAVER && tab[8] == PM_SAVER_SHOWS && tab[9] == PM_SHADER &&
+	   tab[10] == PM_STRENGTH && tab[11] == PM_SCREEN && tab[12] == PM_NIGHT,
 	   "Display: Appearance, Theme, Home Screen, System Order, Home Systems, Game Names, Battery Icon, "
-	   "Screensaver, Shader, Strength, Screen Colors, Night Mode (its page has the rest)");
+	   "Screensaver, Screensaver Shows, Shader, Strength, Screen Colors, Night Mode (its page has the rest)");
 	u.no_strength = true;
 	m = sys_menu_tab_rows(&u, PT_DISPLAY, tab);
-	ck(m == 11 && tab[8] == PM_SHADER && tab[9] == PM_SCREEN,
+	ck(m == 12 && tab[9] == PM_SHADER && tab[10] == PM_SCREEN,
 	   "and no Strength while no system draws an old screen");
 	u.no_strength = false;
 	u.no_screen_colors = u.no_night = true;
 	m = sys_menu_tab_rows(&u, PT_DISPLAY, tab);
-	ck(m == 10 && tab[9] == PM_STRENGTH,
+	ck(m == 11 && tab[10] == PM_STRENGTH,
 	   "and no Screen Colors or Night Mode where the display has no table (the Brick)");
 	u.no_screen_colors = u.no_night = false;
 	m = sys_menu_tab_rows(&u, PT_GAMES, tab);
@@ -2116,17 +2116,17 @@ static void menu_tabs(void)
 	u.tab = PT_DISPLAY;
 	u.theme = "Lime";
 	n = (sys_menu_build)(&u, rows, &b, &heading);
-	ck(n == 12 && !strcmp(rows[1].label, "Theme") && !strcmp(val(&rows[1]), "Lime") &&
-	   !strcmp(rows[10].label, "Screen Colors") && !strcmp(val(&rows[10]), "Standard") &&
-	   !strcmp(rows[11].label, "Night Mode") && !strcmp(val(&rows[11]), "Off"),
+	ck(n == 13 && !strcmp(rows[1].label, "Theme") && !strcmp(val(&rows[1]), "Lime") &&
+	   !strcmp(rows[11].label, "Screen Colors") && !strcmp(val(&rows[11]), "Standard") &&
+	   !strcmp(rows[12].label, "Night Mode") && !strcmp(val(&rows[12]), "Off"),
 	   "Theme says its accent, Screen Colors its look and Night Mode its mode "
 	   "(Standard and Off when none is said)");
 	u.night = "By Hours";
 	n = (sys_menu_build)(&u, rows, &b, &heading);
-	ck(n == 12 && !strcmp(val(&rows[11]), "By Hours"), "and says what it is given");
+	ck(n == 13 && !strcmp(val(&rows[12]), "By Hours"), "and says what it is given");
 	/* DESIGN.md 11.3 (2026-12-13): a row that opens a page and says one of
 	 * its choices steps that choice in place */
-	ck(b.sound[1] == MENU_SND_RING && b.sound[10] == MENU_SND_RING && b.sound[11] == MENU_SND_RING,
+	ck(b.sound[1] == MENU_SND_RING && b.sound[11] == MENU_SND_RING && b.sound[12] == MENU_SND_RING,
 	   "Theme, Screen Colors and Night Mode open their pages on A, and Left and Right step the "
 	   "accent, the look and the mode they say, round");
 	/* Game Names (DESIGN.md 11.71), under Home Systems: Short when nothing

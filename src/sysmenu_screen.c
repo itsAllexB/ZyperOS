@@ -1124,6 +1124,13 @@ static void menu_choices(app *a, int sys, bool games)
 		g_pm_choice[PM_SAVER] = ch_make(&P[8], n, cur, false);
 	}
 	{
+		static const char *shows[2];
+
+		shows[0] = T(S_SYSMENU_SAVER_VIDEOS);
+		shows[1] = T(S_ALBUM_NAME);
+		g_pm_choice[PM_SAVER_SHOWS] = (menu_choice){ .n = 2, .cur = g_saver_album, .labels = shows };
+	}
+	{
 		/* Game Names' two, Short first as it ships, each with what it
 		 * does under the list (DESIGN.md 11.71): two, so A would turn it
 		 * over, but its list opens all the same for the notes */
@@ -1347,6 +1354,7 @@ int menu_build(app *a, screen_id screen, int sys,
 		u.auto_off  = a->auto_off;
 		u.power_hold = powerhold_mode();
 		u.saver     = g_saver_s;
+		u.saver_album = g_saver_album;
 		{
 			static char lv[16];
 			u.lights = u.no_lights ? NULL : side_lights_value(plat_side_lights(), plat_side_light_parts(), lv, sizeof lv);
@@ -2997,6 +3005,11 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		g_saver_s = saver_step(g_saver_s, d);
 		saver_save(g_saver_s);
 		return g_saver_s != was ? MENU_CHANGED : MENU_STAY;
+	}
+	if (d && sel == PM_SAVER_SHOWS) {
+		g_saver_album = !g_saver_album;
+		db_set_int(db_dev(), "saver.album", g_saver_album);
+		return MENU_CHANGED;
 	}
 	/* System Order: the shelves read again in the other order, the cursor
 	 * kept on its system by tag (rescan_all), as File Transfer reads them

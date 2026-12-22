@@ -76,6 +76,7 @@ typedef struct album_state {
 	float zoom_s, zoom_x, zoom_y;
 	unsigned zoom_at;
 	abk_keys keys;                /* the shortcuts */
+	bool show_asked;              /* Play Slideshow, picked in the menu */
 	/* The focused picture's words, made when the focus moves */
 	int words_for;
 	char name[192], facts[224];

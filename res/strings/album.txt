@@ -761,3 +761,16 @@ ja = カバーは変わりませんでした。カードを確認してもう一
 it = La copertina non è cambiata. Controlla la scheda e riprova.
 vi = Bìa chưa được đổi. Hãy kiểm tra thẻ rồi thử lại.
 ko = 표지가 바뀌지 않았어요. 카드를 확인하고 다시 시도하세요.
+
+[album.show]
+note = A row of Album's menu and of a picture's: the pictures in sight one after another on the whole screen, from this one, until a button is pressed. Title Case in English.
+en = Play Slideshow
+zh-Hans = 播放幻灯片
+es = Ver presentación
+pt-BR = Ver apresentação
+fr = Lancer le diaporama
+de = Diashow starten
+ja = スライドショー
+it = Avvia presentazione
+vi = Trình chiếu ảnh
+ko = 슬라이드쇼 재생
