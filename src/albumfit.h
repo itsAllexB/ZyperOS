@@ -13,6 +13,8 @@
  * smooth and not a sample of every fifteenth pixel. Never made larger: that
  * is the draw's, by the nearest pixel. Only SDL's surfaces, no renderer:
  * tools/albumfit-check.c holds it (make check-albumfit). */
+#include <stdbool.h>
+
 #include <SDL.h>
 
 /* `src` no larger than `max_side` on its longer side. A picture that
@@ -20,5 +22,29 @@
  * surface, `src` freed. NULL for NULL, and NULL (with `src` freed) when
  * there was no memory for the smaller one. */
 SDL_Surface *albumfit_shrink(SDL_Surface *src, int max_side);
+
+/* A picture's width and height, read from the file's first bytes with no
+ * decode: a PNG's header, or a JPEG's frame part past its EXIF. By what the
+ * file is, whatever its name says. False for a file that is neither, that
+ * is cut short of them, or that is not there. */
+bool albumfit_size(const char *path, int *w, int *h);
+
+/* A decode holds the whole picture, three or four bytes a pixel, before it
+ * is made small: 25 megapixels is 175 MB for a moment, and a handheld has
+ * 1 GB for everything. So a picture over this is not read, and shows as one
+ * that cannot be shown: a phone's 12 and 24 megapixels are under it, its 48
+ * and 50 are over. */
+#define ALBUMFIT_MAX_PIXELS 25000000L
+/* ...and one over this is read alone, never two of them at a time
+ * (src/texload.c's workers) */
+#define ALBUMFIT_ALONE_PIXELS 2000000L
+/* Whether Album reads the file at all: a picture by albumfit_size, of some
+ * width and height, of ALBUMFIT_MAX_PIXELS at most. *pixels (NULL for no
+ * interest) how many it has. */
+bool albumfit_reads_n(const char *path, long *pixels);
+static inline bool albumfit_reads(const char *path)
+{
+	return albumfit_reads_n(path, NULL);
+}
 
 #endif

@@ -78,6 +78,9 @@ typedef struct {
 
 static SDL_Thread *g_thread[NWORKERS];
 static SDL_mutex  *g_lock;
+/* Held by the worker that decodes one of Album's large pictures
+ * (src/albumfit.h): one of them in memory at a time */
+static SDL_mutex  *g_large;
 static SDL_cond   *g_wake;
 /* Room in the result ring, for a worker holding a finished picture. The
  * frame takes a few a frame now (texload_deliver), not every one, and a
@@ -212,7 +215,18 @@ static int worker(void *arg)
 		if (job.screen) {
 			s = screen_card_make(job.first, job.second, job.carded ? &job.card : NULL, true);
 		} else if (job.fit) {
-			s = albumfit_shrink(decode(job.first), job.fit);
+			/* Album's: never a picture too large to hold (albumfit.h), and
+			 * a large one alone, so two workers never hold two of them */
+			long pixels;
+
+			s = NULL;
+			if (albumfit_reads_n(job.first, &pixels)) {
+				bool alone = pixels > ALBUMFIT_ALONE_PIXELS;
+
+				if (alone) SDL_LockMutex(g_large);
+				s = albumfit_shrink(decode(job.first), job.fit);
+				if (alone) SDL_UnlockMutex(g_large);
+			}
 		} else {
 			s = decode(job.first);
 			if (!s) s = decode_second(job.second);
@@ -275,6 +289,9 @@ bool texload_start(void)
 		g_lock = NULL;
 		return false;
 	}
+	/* With none (no memory for a lock), large pictures are read two at a
+	 * time, as they were: SDL takes no lock that is NULL */
+	if (!g_large) g_large = SDL_CreateMutex();
 	g_running = true;
 	for (k = 0; k < NWORKERS; k++) {
 		char name[24];

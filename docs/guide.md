@@ -1266,7 +1266,7 @@ goes back. **MENU** opens the picture's own menu:
 
 | Row | What it does |
 |---|---|
-| **Play Game** | starts the game the screenshot is of |
+| **Play Game** | starts the game the screenshot is of. Not for a system you turned off in Home Systems |
 | **Use as Cover** | makes the screenshot the game's cover. The cover you had is kept as **Before** on the game's [Cover and Video](#where-covers-names-and-videos-come-from) page |
 | **Add to Favorites** | or **Remove from Favorites** |
 | **Delete** | moves it to Recently Deleted |
@@ -1275,7 +1275,12 @@ goes back. **MENU** opens the picture's own menu:
 **Recently Deleted** and stays there 30 days, each one showing the days it
 has left. There, **Y** (**Restore**) puts it back where it was, and **X**
 (**Delete Forever**) takes it off the card after asking. After 30 days a
-picture goes by itself. The game always stays.
+picture goes by itself. The game always stays. Album stays on the home
+while Recently Deleted holds a picture, even with no other left.
+
+A photo over 25 megapixels is too large for the handheld's memory: Album
+lists it and says it cannot be shown. A phone's usual 12 or 24 megapixels
+are fine.
 
 The screenshots stay on the card in `Screenshots/<system>/`. File Transfer
 does not list that folder: to copy them to a computer, or to put pictures

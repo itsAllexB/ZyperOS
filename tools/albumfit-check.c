@@ -1,8 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* A picture made small for Album (src/albumfit.h): a large one comes back
  * no larger than the side asked, a small one as it is, never one of no
- * width. */
+ * width; and a file's size read from its first bytes, so one too large for
+ * the handheld's memory is never decoded. */
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
 #include <SDL.h>
 
@@ -24,9 +28,77 @@ static SDL_Surface *make(int w, int h)
 	return SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888);
 }
 
+static char g_dir[512];
+
+/* A file of `n` bytes in the check's own folder; its path in a buffer that
+ * the next call writes over */
+static const char *file(const char *name, const unsigned char *b, size_t n)
+{
+	static char p[768];
+	FILE *f;
+
+	snprintf(p, sizeof p, "%s/%s", g_dir, name);
+	f = fopen(p, "wb");
+	if (f) {
+		fwrite(b, 1, n, f);
+		fclose(f);
+	}
+	return p;
+}
+
+/* A PNG's first 24 bytes: its signature and its IHDR's width and height */
+static const char *png(const char *name, unsigned w, unsigned h)
+{
+	unsigned char b[24] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R' };
+
+	b[16] = (unsigned char)(w >> 24), b[17] = (unsigned char)(w >> 16), b[18] = (unsigned char)(w >> 8), b[19] = (unsigned char)w;
+	b[20] = (unsigned char)(h >> 24), b[21] = (unsigned char)(h >> 16), b[22] = (unsigned char)(h >> 8), b[23] = (unsigned char)h;
+	return file(name, b, sizeof b);
+}
+
+/* A JPEG as a camera writes one: its start, a long EXIF part, then the
+ * frame's part with its height and width (progressive, SOF2) */
+static const char *jpeg(const char *name, unsigned w, unsigned h)
+{
+	static unsigned char b[2 + 4 + 60000 + 12];
+	size_t n = 0;
+
+	memset(b, 0, sizeof b);
+	b[n++] = 0xff, b[n++] = 0xd8;
+	b[n++] = 0xff, b[n++] = 0xe1, b[n++] = (60002 >> 8) & 0xff, b[n++] = 60002 & 0xff;
+	n += 60000;
+	b[n++] = 0xff, b[n++] = 0xc2, b[n++] = 0, b[n++] = 17, b[n++] = 8;
+	b[n++] = (unsigned char)(h >> 8), b[n++] = (unsigned char)h, b[n++] = (unsigned char)(w >> 8), b[n++] = (unsigned char)w;
+	return file(name, b, n);
+}
+
+/* A file's size read from its first bytes, and whether Album reads it */
+static void sizes(void)
+{
+	const char *tmp = getenv("TMPDIR");
+	char tmpl[400];
+	int w = 0, h = 0;
+
+	snprintf(tmpl, sizeof tmpl, "%s/zyperos-albumfit-XXXXXX", tmp && *tmp ? tmp : "/tmp");
+	if (!mkdtemp(tmpl)) { ck(0, "a folder for the check's files"); return; }
+	snprintf(g_dir, sizeof g_dir, "%s", tmpl);
+	ck(albumfit_size(png("a.png", 4000, 3000), &w, &h) && w == 4000 && h == 3000, "a PNG's size is read from its first bytes");
+	ck(albumfit_size(jpeg("a.jpg", 4032, 3024), &w, &h) && w == 4032 && h == 3024, "a JPEG's after a long EXIF part");
+	ck(albumfit_size(jpeg("named.png", 640, 480), &w, &h) && w == 640, "by what the file is, whatever its name says");
+	ck(!albumfit_size(file("text.png", (const unsigned char *)"not a picture at all, a note", 28), &w, &h), "a text file is no picture");
+	ck(!albumfit_size(file("empty.png", (const unsigned char *)"", 0), &w, &h), "nor a file of no bytes");
+	ck(!albumfit_size("/nowhere/at/all.png", &w, &h), "nor a file that is not there");
+	ck(albumfit_reads(png("b.png", 4000, 3000)) && albumfit_reads(jpeg("b.jpg", 6000, 4000)), "a photo of 12 megapixels is read, and one of 24");
+	ck(!albumfit_reads(jpeg("c.jpg", 9000, 7000)), "one of 63 megapixels is not: it would take the handheld's memory");
+	ck(!albumfit_reads(png("d.png", 60000, 60000)) && !albumfit_reads(png("e.png", 0, 10)), "nor a PNG that says it is 60000 a side, or none wide");
+	ck(!albumfit_reads(file("text2.png", (const unsigned char *)"not a picture", 13)), "nor a file that is no picture");
+}
+
 int main(void)
 {
 	SDL_Surface *s, *o;
+
+	sizes();
 
 	s = make(4000, 3000);
 	o = albumfit_shrink(s, 256);

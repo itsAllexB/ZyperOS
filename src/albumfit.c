@@ -2,6 +2,65 @@
 /* A picture made small for Album. See src/albumfit.h. */
 #include "albumfit.h"
 
+#include <stdio.h>
+#include <string.h>
+
+bool albumfit_size(const char *path, int *w, int *h)
+{
+	static const unsigned char PNG[8] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' };
+	unsigned char b[24];
+	FILE *f = path ? fopen(path, "rb") : NULL;
+	bool ok = false;
+	size_t n;
+
+	if (!f) return false;
+	n = fread(b, 1, sizeof b, f);
+	if (n == sizeof b && !memcmp(b, PNG, sizeof PNG) && !memcmp(b + 12, "IHDR", 4)) {
+		/* Over 2^31 - 1 a side is no PNG (its own rule), and no int */
+		if (!(b[16] & 0x80) && !(b[20] & 0x80)) {
+			*w = (int)((unsigned)b[16] << 24 | (unsigned)b[17] << 16 | (unsigned)b[18] << 8 | b[19]);
+			*h = (int)((unsigned)b[20] << 24 | (unsigned)b[21] << 16 | (unsigned)b[22] << 8 | b[23]);
+			ok = true;
+		}
+	} else if (n >= 4 && b[0] == 0xff && b[1] == 0xd8) {
+		/* A JPEG's parts, each a mark and its length, to the frame's: SOF0
+		 * to SOF15, but for the three of those numbers that are tables */
+		long at = 2;
+
+		for (int parts = 0; parts < 4096 && fseek(f, at, SEEK_SET) == 0 && fread(b, 1, 4, f) == 4; parts++) {
+			unsigned mark = b[1], len = (unsigned)b[2] << 8 | b[3];
+
+			if (b[0] != 0xff) break;
+			/* Fill bytes before a mark, and the marks with no length */
+			if (mark == 0xff) { at++; continue; }
+			if (mark == 0xd8 || (mark >= 0xd0 && mark <= 0xd7) || mark == 0x01) { at += 2; continue; }
+			if (mark == 0xd9 || mark == 0xda || len < 2) break;
+			if (mark >= 0xc0 && mark <= 0xcf && mark != 0xc4 && mark != 0xc8 && mark != 0xcc) {
+				if (fread(b, 1, 5, f) == 5) {
+					*h = (int)((unsigned)b[1] << 8 | b[2]);
+					*w = (int)((unsigned)b[3] << 8 | b[4]);
+					ok = true;
+				}
+				break;
+			}
+			at += 2 + (long)len;
+		}
+	}
+	fclose(f);
+	return ok;
+}
+
+bool albumfit_reads_n(const char *path, long *pixels)
+{
+	int w, h;
+
+	if (pixels) *pixels = 0;
+	if (!albumfit_size(path, &w, &h) || w < 1 || h < 1) return false;
+	if ((long long)w * h > ALBUMFIT_MAX_PIXELS) return false;
+	if (pixels) *pixels = (long)w * h;
+	return true;
+}
+
 SDL_Surface *albumfit_shrink(SDL_Surface *src, int max_side)
 {
 	SDL_Surface *in, *out;

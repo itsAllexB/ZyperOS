@@ -10414,7 +10414,8 @@ src/album_screen.h the page, src/album_view.h the viewer.)*
 
 **A group on the home**, like Favorites, Recents and Collections, after them
 (first when there are none of the three), once the card has a picture Album
-lists: no picture, no card, as an empty Favorites shows none. Named **Album**
+lists, or one in its Recently Deleted: no picture, no card, as an empty
+Favorites shows none. Named **Album**
 in the language that is on, "5 pictures" under its name, A's hint **Open**.
 Its card is a placeholder until a real design comes: two pixel prints, the
 one in front a day outside with its caption in lime, the sun a cell higher in
@@ -10425,7 +10426,9 @@ still SHOT and its art's key SCREENSHOTS, so a home that had Screenshots
 turned off has Album turned off. The group is a card and no shelf: it holds
 none of the pictures, only their count, and **A** opens Album's page, a loop
 of its own as Storage's page is. B on the page comes back to the home, on
-the group, which is counted again; the last picture gone, the group goes and
+the group, which is counted again. The last picture deleted, the group
+stays, "0 pictures" under its name, for as long as Recently Deleted holds
+one: it is the way back to it. With none there either, the group goes and
 the home stands on what took its place.
 
 **What it holds.** Every picture of the card, in one stream:
@@ -10501,7 +10504,11 @@ time. At the foot, a strip of the pictures round it (`album-strip` 56, the
 one on the screen `album-strip-on` 78) over the keys. Until the whole
 picture is read, its tile's is shown in its place. A file that will not read
 as a picture says "This picture cannot be shown" in its place, and can
-still be deleted.
+still be deleted. So does a picture over 25 megapixels
+(`ALBUMFIT_MAX_PIXELS`): a decode holds the whole picture before it is made
+small, 175 MB for one of 25, and the handheld has 1 GB for everything. A
+phone's 12 and 24 megapixels are read; its 48 and 50 are not. The size is
+read from the file's first bytes, so such a file is never decoded.
 
 - **A** hides the card and the strip, so nothing covers the picture, and A
   again brings them back *(my pick: A hides the bars; the old viewer hid
@@ -10516,7 +10523,9 @@ still be deleted.
 - **MENU** opens the picture's sheet, up from the foot in **move**: a line
   that says where the picture is ("On this card", or "In Recently Deleted,
   26 days left"), then its rows. **Play Game**, for a screenshot of a game
-  on the card: the page closes and the game starts as from its shelf. **Use
+  on the card: the page closes and the game starts as from its shelf. For a
+  game whose system is turned off the home (11.48) the row is dead: the
+  home has no shelf to start it from. **Use
   as Cover**, for the same: the picture becomes the game's cover as the
   Cover and Video page's own choice does (11.34, `mf_file_use`), the cover
   there was kept as Before, and a pop-up says "Now the cover of Super
@@ -10540,7 +10549,9 @@ the grid; **Y** Restore puts it back where it was, and **X** Delete Forever
 asks, the one question Album has: "Take this picture off the card now? This
 cannot be undone.", Delete over **Cancel**, the cursor on Cancel. A picture
 there 30 days is taken off the card when the page opens, and only when the
-clock is set: a handheld that woke up in 1970 deletes nothing. A card that
+clock is set: a handheld that woke up in 1970 deletes nothing. A picture
+deleted while the clock was not set, or under a clock that ran ahead, has
+its 30 days from the first day the page opens with the clock right. A card that
 will not let a file move says so ("The picture was not moved. Check the
 card and try again."). The game always stays.
 
@@ -10553,9 +10564,13 @@ home counts the pictures once a scan, after a game that took a shot, and
 when the page closes: a folder read, names only. The page reads the same
 names when it opens, and a stat only for those whose name has no time; it
 sorts them once, lays out the grid once a tab, and draws only the rows in
-the window. A tile is read on the art workers (src/texload.h), the newest ask
+the window. Delete and Delete Forever change the list in memory and read
+the card no second time, and the pictures on the screen keep their
+textures; Restore reads it again. A tile is read on the art workers (src/texload.h), the newest ask
 first, at most 12 asked at a time, read small so a 12-megapixel photo is a
-256-pixel texture; a tile off the window's rows gives its texture back. The
+256-pixel texture; a picture over 2 megapixels is decoded alone, never two
+of them at a time; a tile off the window's rows gives its texture back. A
+picture that comes while a menu or a question is over the page is kept. The
 viewer's picture is one texture, for the picture on the screen, read at the
 panel's size. The measure on the Pixel 2 with a card of 10,000 pictures is
 still to take: the page open under 300 ms, and no frame over the panel's
@@ -10570,12 +10585,15 @@ Host shots: `home-album` (and `home-album-one`), `album-library`,
 pictures made up as PNGs), by `--album <place>`. `check-album` holds the
 model on real folders: what is listed, the headings, the albums, favorites,
 Delete, Restore, Delete Forever and the 30 days; and the grid's cells,
-moves and scroll. `check-albumfit` holds a picture read small.
+moves and scroll. `check-albumfit` holds a picture read small, its size
+read from its first bytes, and the 25 megapixels.
 `check-album-walk` walks the page by its keys in the real launcher: the
-Library, the viewer and its sheet, Delete and Restore. `check-shotname`
+Library, the viewer and its sheet, Delete (the card read once) and Restore,
+and fifteen photos of 12 megapixels read with the page's menu up. `check-shotname`
 holds the shots' names; `check-homesys-groups` the group with its system
-turned off, a card with only `Pictures/`, OpenBOR's shots by their files'
-times, and Delete.
+turned off (its Play Game dead), a card with only `Pictures/`, OpenBOR's
+shots by their files' times, Delete, and the group kept for Recently
+Deleted.
 
 ### 11.69 A game's file on its details
 *(DoctorIssa on the Discord, 2026-11-21, under "Option to show (brackets) on

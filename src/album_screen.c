@@ -549,7 +549,7 @@ static void focus_to(album_state *st, int to)
 
 SDL_Texture *album_load_now(SDL_Renderer *r, const char *path, int max_side, int *w, int *h)
 {
-	SDL_Surface *s = albumfit_shrink(IMG_Load(path), max_side);
+	SDL_Surface *s = albumfit_reads(path) ? albumfit_shrink(IMG_Load(path), max_side) : NULL;
 	SDL_Texture *t;
 
 	if (!s) return NULL;
