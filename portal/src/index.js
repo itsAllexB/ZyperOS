@@ -50,10 +50,22 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { discordPost } from "./discordpost.js";
 import { translateRequest, translatePending } from "./translate.js";
 import * as zyperbot from "./zyperbot.js";
+import * as tips from "./tips.js";
 import { reviewStates } from "./zyperbot-queue.js";
 
 const ROUTES = [
   ["POST", /^\/board\/hooks\/github$/, (req, env, ctx) => webhook(req, env, ctx)],
+  // Tips: Stripe's webhook, the thank-you page, the site's list, the owner's page (src/tips.js)
+  ["POST", /^\/board\/hooks\/stripe$/, (req, env) => tips.hook(req, env)],
+  ["POST", /^\/board\/tips\/start$/, req => tips.start(req)],
+  ["GET", /^\/board\/tips\/latest\.json$/, (req, env) => tips.latest(env)],
+  ["GET", /^\/board\/tips\/thanks$/, (req, env, ctx, m, url) => tips.thanksPage(req, env, url)],
+  ["POST", /^\/board\/tips\/thanks$/, (req, env) => tips.sendThanks(req, env)],
+  ["GET", /^\/board\/tips\/role$/, (req, env) => tips.rolePage(req, env)],
+  ["GET", /^\/board\/inbox\/tips$/, (req, env) => tips.ownerPage(req, env)],
+  ["POST", /^\/board\/inbox\/tips$/, (req, env) => tips.ownerAdd(req, env)],
+  ["POST", /^\/board\/inbox\/tips\/role$/, (req, env) => tips.ownerRole(req, env)],
+  ["POST", /^\/board\/inbox\/tips\/(\d+)$/, (req, env, ctx, m) => tips.ownerAnswer(req, env, Number(m[0]))],
   ["GET", /^\/board\/?$/, (req, env, ctx, m, url) => boardPage(req, env, url)],
   ["GET", /^\/board\/new$/, (req, env, ctx, m, url) => newPage(req, env, url)],
   // The short link a handheld's QR code carries (fewer, larger squares on a small screen)
@@ -148,7 +160,7 @@ const ROUTES = [
   ["POST", /^\/board\/(\d+)\/works$/, (req, env, ctx, m) => works(req, env, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/broken$/, (req, env, ctx, m) => broken(req, env, ctx, Number(m[0]))],
   ["GET", /^\/board\/api\/me$/, async (req, env) => json({ signedIn: !!(await currentPerson(req, env)) }, 200, { "cache-control": "no-store" })],
-  ["POST", /^\/board\/(\d+)\/media$/, (req, env, ctx, m) => media.upload(req, env, Number(m[0]))],
+  ["POST", /^\/board\/(\d+)\/media$/, (req, env, ctx, m) => media.upload(req, env, ctx, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/logs$/, (req, env, ctx, m) => media.addLog(req, env, ctx, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/take-down$/, (req, env, ctx, m) => takedown.takeDown(req, env, ctx, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/reopen$/, (req, env, ctx, m) => takedown.reopen(req, env, Number(m[0]))],
@@ -236,8 +248,8 @@ const board = {
     }
     // The page's language: the switch's cookie, else the browser's
     let lang = pickLang(req);
-    // GitHub's webhook and the import carry their own proof (a signature, a token)
-    if (!/^\/board\/(hooks\/github|admin\/import|admin\/founding|admin\/past|tickets)$/.test(url.pathname) && !sameOrigin(req, env)) return withContext({ lang }, () => page({ title: tr("Not from the Board"), status: 403, person: null, body: html`<h1>${tr("That did not come from the Board")}</h1><p class="sub">${tr("Go back to the Board's page and try again from there.")}</p><p><a href="/board">${tr("Back to the Board")}</a></p>` }));
+    // GitHub's and Stripe's webhooks and the import carry their own proof (a signature, a token)
+    if (!/^\/board\/(hooks\/(?:github|stripe)|admin\/import|admin\/founding|admin\/past|tickets)$/.test(url.pathname) && !sameOrigin(req, env)) return withContext({ lang }, () => page({ title: tr("Not from the Board"), status: 403, person: null, body: html`<h1>${tr("That did not come from the Board")}</h1><p class="sub">${tr("Go back to the Board's page and try again from there.")}</p><p><a href="/board">${tr("Back to the Board")}</a></p>` }));
     // A signed-out visitor's page, kept for a moment (PAGE_CACHE_SECONDS)
     const key = await cacheKey(req, env, url, lang);
     if (key) {
@@ -255,6 +267,8 @@ const board = {
       }
       // and a maintainer's own session drafts
       if (person && person.roles.has("maint")) waiting += (await env.DB.prepare("SELECT COUNT(*) AS n FROM mcp_drafts WHERE person_id = ? AND status = 'waiting'").bind(person.id).first()).n;
+      // and the owner's tips to check
+      if (tips.isOwner(person, env)) waiting += await tips.tipsWaiting(env);
       // A signed-in person reads the Board in their own language on every
       // browser: the switch's pick here changes it, and one with none yet
       // keeps the language this browser asked for

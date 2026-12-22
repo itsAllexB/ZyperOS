@@ -1,12 +1,12 @@
 // The frame of every Board page: the site's header, the Board's style sheet.
 import { html, raw, htmlResponse } from "../http.js";
-import { HEADER_HTML, HEADER_CSS, HEADER_WORDS } from "../gen/header.js";
+import { HEADER_HTML, HEADER_CSS, HEADER_WORDS, HEADER_LANGS, HEADER_PAGES } from "../gen/header.js";
 import { CLIENT } from "../gen/i18n-keys.js";
 import { zyper } from "./zyper.js";
 import { ASSET_V } from "../gen/assets.js";
 import { context } from "../ctx.js";
 import { px } from "./pixel.js";
-import { tr, tk, lang, LANGS, CATALOGS } from "../i18n.js";
+import { tr, tk, lang, CATALOGS } from "../i18n.js";
 
 // The Board's own header under the site's: Zyper and Board, where you are,
 // then To review (maintainers), Updates and you, or Sign in; Zyper at the
@@ -25,20 +25,31 @@ ${person ? html`<a href="/board/updates" class="bell" aria-label="${person.unrea
 
 // The site's header in a language, in the site's own words (HEADER_WORDS,
 // from site/i18n by tools/gen-header.mjs): its links, its labels, and the
-// menu button's two words, which site/header.js reads from #page-words
+// menu button's two words, which site/header.js reads from #page-words. Its
+// links go to the site's pages in that language
 const headers = new Map();
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const OWN_PAGES = new RegExp(`href="https://zyperos\\.com/(?=(?:${HEADER_PAGES.join("|")})/|["#])`, "g");
 function siteHeader(code) {
   const words = HEADER_WORDS[code];
-  if (!words) return HEADER_HTML;
+  if (!words) return HEADER_HTML.replace("<!--site-header:languages-->", () => globe(code));
   if (!headers.has(code)) {
-    let h = HEADER_HTML;
+    let h = HEADER_HTML.replace(OWN_PAGES, `$&${HEADER_LANGS.find(l => l.code === code).dir}/`);
     for (const [w, to] of Object.entries(words))
       h = h.split(`>${w}<`).join(`>${esc(to)}<`).split(`>${w} <`).join(`>${esc(to)} <`).split(`aria-label="${w}"`).join(`aria-label="${esc(to)}"`);
     const page = JSON.stringify({ Menu: words.Menu, Close: words.Close }).replace(/</g, "\\u003c");
     headers.set(code, `${h}\n<script type="application/json" id="page-words">${page}</script>`);
   }
-  return headers.get(code);
+  return headers.get(code).replace("<!--site-header:languages-->", () => globe(code));
+}
+
+// The header's globe, as on the site (mk/site_i18n.py's lang_menu). There each
+// language is a page of its own; the Board keeps one address and remembers the
+// pick, so each is a button of one small form, which needs no script.
+function globe(code) {
+  const { path = "/board" } = context();
+  const here = HEADER_LANGS.find(l => l.code === code) || HEADER_LANGS[0];
+  return String(html`<li class="zy-site-header__lang" translate="no"><details class="zy-lang"><summary aria-label="${tr("Language")}: ${here.name}"><img src="https://zyperos.com/pixel/icons/globe.png" width="80" height="80" alt=""><span>${here.short}</span></summary><form method="post" action="/board/lang"><input type="hidden" name="return" value="${path}"><ul>${HEADER_LANGS.map(l => html`<li><button name="l" value="${l.code}" lang="${l.code}"${l.code === here.code ? raw(' aria-current="true"') : ""}>${l.name}</button></li>`)}</ul></form></details></li>`);
 }
 
 // The page script's words in this language, for its T() (public/board/board.js),
@@ -55,16 +66,6 @@ function clientDict(code) {
     clientWords.set(code, Object.keys(d).length ? JSON.stringify(d).replace(/</g, "\\u003c") : "");
   }
   return clientWords.get(code);
-}
-
-// The language switch, at the foot of every page: each language in its own
-// words, as ZyperOS's Language page lists them. board.js changes the page as
-// soon as one is picked; without it, the button does.
-function langSwitch(code) {
-  const { path = "/board" } = context();
-  return html`<form class="langsw" method="post" action="/board/lang"><input type="hidden" name="return" value="${path}">
-<label><span>${tr("Language")}</span> <select name="l" data-autosubmit>${LANGS.map(([c, name]) => html`<option value="${c}" lang="${c}"${c === code ? " selected" : ""}>${name}</option>`)}</select></label>
-<button class="btn small" type="submit" data-nojs>${tr("Change")}</button></form>`;
 }
 
 const DESC = tk("Bugs and ideas for ZyperOS. Post, vote, and follow each one to its release.");
@@ -102,7 +103,7 @@ export function page({ title, body, status = 200, headers = {}, person, descript
 ${raw(siteHeader(code))}
 <div class="wrap0">${bar(person, crumb)}</div>
 <main class="wrap">${body}</main>
-<footer class="wrap foot"><span><a href="/board/developers">${tr("For developers")}</a> · <a href="/board/privacy">${tr("Privacy")}</a> · <a href="https://github.com/tarikbc/ZyperOS">${tr("Code")}</a></span>${langSwitch(code)}</footer>
+<footer class="wrap foot"><span><a href="/board/developers">${tr("For developers")}</a> · <a href="/board/privacy">${tr("Privacy")}</a> · <a href="https://github.com/tarikbc/ZyperOS">${tr("Code")}</a></span></footer>
 ${words ? html`<script type="application/json" id="zb-t">${raw(words)}</script>` : ""}
 <script src="/board/site-header.js" defer></script>
 <script src="${"/board/board.js?v=" + ASSET_V.js}" defer></script>

@@ -23,7 +23,7 @@ under another name from `export/`, which `make design` writes.
 | `systems/original/` | the system and folder art: sources, animations, the PortMaster art in `utility/` | by hand; packed by `tools/systemart-original-pack.py` |
 | `systems/system-icons/` | the launcher's atlases and stills | `tools/systemart.py` (`make system-art`) |
 | `handhelds/models/` | each handheld's 3D model, poster, thumbnail and music screen | `tools/build-*-model.py` (Blender) and the launcher's own shots |
-| `illustrations/` | the loading loop, the boot and first start, the tutorial's Home previews, the PICO-8 art, Singles' cover | `tools/genloading.py`, `genboot.py`, `genfirststart.py`, `genbootslow.py`, `genclosed.py`, `genpico8-art.py`, `gensingles.py`; the previews by `make tour-previews` |
+| `illustrations/` | Zyper from the side, the loading loop, the boot and first start, the tutorial's Home previews, the PICO-8 art, Singles' cover | `tools/genzyperside.py`, `genloading.py`, `genboot.py`, `genfirststart.py`, `genbootslow.py`, `genclosed.py`, `genpico8-art.py`, `gensingles.py`; the previews by `make tour-previews` |
 | `mock/` | the browser kit design labs are built on | `tokens.js` by `tools/designdef.py`; the rest by hand |
 | `export/` | the pictures at the sizes and names each part wants (below) | `tools/export.py` (`make design`) |
 

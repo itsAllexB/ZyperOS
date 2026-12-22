@@ -30,7 +30,7 @@ describe("the visitor's language", () => {
     let t = await r.text();
     expect(t).toContain('<html lang="ja">');
     expect(r.headers.get("content-language")).toBe("ja");
-    expect(t).toMatch(/<option value="ja" lang="ja" selected>日本語<\/option>/);
+    expect(t).toMatch(/<button name="l" value="ja" lang="ja" aria-current="true">日本語<\/button>/);
     r = await call("/board", { headers: { "Accept-Language": "ja" }, cookie: "zy_lang=de" });
     t = await r.text();
     expect(t).toContain('<html lang="de">');
@@ -45,9 +45,24 @@ describe("the visitor's language", () => {
   });
   it("lists the ten in their own words, as ZyperOS's Language page", async () => {
     const t = await (await call("/board")).text();
-    const opts = [...t.matchAll(/<option value="([\w-]+)" lang="[\w-]+"[^>]*>([^<]+)<\/option>/g)].map(m => [m[1], m[2]]);
+    const opts = [...t.matchAll(/<button name="l" value="([\w-]+)" lang="[\w-]+"[^>]*>([^<]+)<\/button>/g)].map(m => [m[1], m[2]]);
     expect(opts).toEqual(LANGS);
-    expect(t).toContain('<form class="langsw" method="post" action="/board/lang">');
+    // In the site's header, on its globe; the foot of the page has none
+    const [header, rest] = t.split("</header>");
+    expect(header).toContain('<details class="zy-lang"><summary aria-label="Language: English">');
+    expect(header).toContain('<form method="post" action="/board/lang"><input type="hidden" name="return" value="/board">');
+    expect(rest).not.toContain("/board/lang");
+  });
+  it("the globe names the page's language and comes back to this page", async () => {
+    const t = await (await call("/board/privacy", { cookie: "zy_lang=pt-BR" })).text();
+    expect(t).toContain('<summary aria-label="Idioma: Português (Brasil)">');
+    expect(t).toContain('name="return" value="/board/privacy"');
+    expect(t.match(/<button name="l"[^>]*aria-current="true"[^>]*>/g)).toEqual(['<button name="l" value="pt-BR" lang="pt-BR" aria-current="true">']);
+  });
+  it("the header's links go to the site in the page's language", async () => {
+    const t = await (await call("/board", { cookie: "zy_lang=pt-BR" })).text();
+    for (const a of ["pt-br/#tour", "pt-br/blog/", "pt-br/handhelds/", "pt-br/download/", "board"]) expect(t).toContain(`href="https://zyperos.com/${a}"`);
+    expect(await (await call("/board")).text()).toContain('href="https://zyperos.com/download/"');
   });
 });
 

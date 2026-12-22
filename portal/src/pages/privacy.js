@@ -18,6 +18,7 @@ export function privacyPage() {
 <li>${tr("What you post: requests, comments, pictures, votes and follows. Cloudflare Workers AI reads the text of requests and comments to find similar ones and to show text in other languages in English; your words as written stay beside the English.")} ${tr("Claude (Anthropic's API) reads a new request's title, text and fields once, as ZyperBot, for a first review; never your logs, pictures, videos or account.")}</li>
 <li>${tr("Your test reports and their logs, and the bones you earn.")}</li>
 <li>${tr("When your Discord and GitHub accounts were made, and when you joined our Discord, so new accounts wait before their votes count.")}</li>
+<li>${tr("If you leave a tip: the amount, the day and Stripe's number for the payment. Your name and words only if you give them on the thank-you page, and they show only if you ask. Stripe keeps the payment itself; your email and card never reach us.")}</li>
 <li>${tr("A cookie that keeps you signed in for 90 days.")}</li>
 </ul>
 <h2>${tr("Messages")}</h2>
@@ -48,6 +49,8 @@ export async function deleteAccount(req, env) {
     // A new sign-in later is a new person: these must not count twice
     db.prepare("DELETE FROM votes WHERE person_id = ?").bind(p.id),
     db.prepare("UPDATE bones SET status = 'revoked', reason = 'Account deleted' WHERE person_id = ?").bind(p.id),
+    // A tip's name and words go too; the amount stays, with nobody's name
+    db.prepare("UPDATE tips SET name = NULL, words = NULL, state = 'private', person_id = NULL WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM identities WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM sessions WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM updates WHERE person_id = ?").bind(p.id),

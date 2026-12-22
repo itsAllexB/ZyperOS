@@ -137,7 +137,7 @@ export async function mergePeople(db, keep, drop) {
     db.prepare("DELETE FROM interest WHERE person_id = ?").bind(drop),
     db.prepare("INSERT OR IGNORE INTO comment_votes (comment_id, person_id) SELECT comment_id, ? FROM comment_votes WHERE person_id = ?").bind(keep, drop),
     db.prepare("DELETE FROM comment_votes WHERE person_id = ?").bind(drop),
-    ...["requests", "comments", "media", "updates", "identities", "edits"].map(t => db.prepare(`UPDATE ${t} SET person_id = ? WHERE person_id = ?`).bind(keep, drop)),
+    ...["requests", "comments", "media", "updates", "identities", "edits", "tips"].map(t => db.prepare(`UPDATE ${t} SET person_id = ? WHERE person_id = ?`).bind(keep, drop)),
     db.prepare("DELETE FROM sessions WHERE person_id = ?").bind(drop),
     db.prepare("UPDATE people SET email = NULL, deleted_at = ?, name = 'deleted user' WHERE id = ?").bind(now(), drop),
     db.prepare("UPDATE people SET email = COALESCE(email, ?), blocked = MAX(blocked, ?) WHERE id = ?").bind(dropRow ? dropRow.email : null, dropRow ? dropRow.blocked : 0, keep),

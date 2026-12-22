@@ -366,10 +366,6 @@ textarea.short { min-height: 90px; }
 :lang(ja), :lang(zh-Hans) { line-break: strict; }
 :lang(ja) { word-break: auto-phrase; }
 :lang(ko) { word-break: keep-all; }
-/* The language switch: each language in its own words */
-.langsw { display: flex; align-items: center; gap: 8px; margin: 0; }
-.langsw label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--text-dim); }
-.langsw select { width: auto; height: 38px; font-size: 14px; padding: 0 36px 0 12px; border-radius: 10px; }
 .hint { margin: 2px 0 0; font-size: 14px; color: var(--text-dim); }
 .lead { font-size: 18px; color: var(--text); margin-bottom: 4px; }
 .sentnote { margin: 10px 0 4px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--accent-ink); }
@@ -1257,6 +1253,19 @@ pre.welcome { white-space: pre-wrap; font: inherit; font-size: 14px; background:
 .stream ins { color: var(--accent-ink); text-decoration: none; background: rgba(var(--accent-rgb), .14); border-radius: 3px; }
 .stream > li.cm { padding: 10px 12px; margin: 0; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--edge); }
 
+/* The thank-you after a tip, and the owner's list of them (src/tips.js) */
+.tipform { display: grid; gap: 16px; }
+.tipchecks label { font-weight: 400; cursor: pointer; }
+.tipchecks input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent-ink); }
+.tiprow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; }
+.tiprow > span { flex: 1 1 240px; }
+/* Zyper from the side: a strip of frames, a pixel for a cell, 4 a cell here */
+.zyside { display: block; width: 156px; image-rendering: pixelated; margin-bottom: 8px; }
+.zyside.stand { height: 112px; background: url(/board/zyper-side-stand.png) 0 0 / 1248px 112px no-repeat; animation: zyside-stand 720ms steps(8) infinite; }
+.zyside.fly { height: 136px; background: url(/board/zyper-side-fly.png) 0 0 / 936px 136px no-repeat; animation: zyside-fly 480ms steps(6) infinite; }
+@keyframes zyside-stand { to { background-position-x: -1248px; } }
+@keyframes zyside-fly { to { background-position-x: -936px; } }
+
 /* A released version's credits from its release notes */
 .vnotes { margin-top: 28px; }
 .vnotes .notes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
@@ -1265,3 +1274,27 @@ pre.welcome { white-space: pre-wrap; font: inherit; font-size: 14px; background:
 .vnotes .notes .chip { justify-self: start; }
 .vnotes .nt { display: grid; gap: 1px; }
 .vnotes .nt b { font-weight: 500; }
+
+/* Pictures and videos in a viewer on the page (board.js): the whole window,
+   dark around the picture in both themes; the counter, the original and the
+   close button on top, Previous and Next at the sides */
+.pics a[data-view], .cpics a[data-view] { cursor: zoom-in; }
+.mview { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; overflow: hidden; }
+.mview::backdrop { background: rgb(0 0 0 / .6); }
+.mview:focus { outline: none; }
+.mvstage { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; touch-action: none; }
+.mvstage img, .mvstage video { max-width: 100vw; max-height: 100dvh; object-fit: contain; display: block; }
+.mvstage img { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; cursor: zoom-in; transform-origin: center; transition: transform var(--t-quick) var(--ease-out); }
+.mview.zoomed .mvstage img { cursor: grab; transition: none; }
+.mvbar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px 24px; background: linear-gradient(rgb(0 0 0 / .7), transparent); pointer-events: none; }
+.mvbar > * { pointer-events: auto; }
+.mvcount { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 4ch; }
+.mvorig { margin-left: auto; color: #fff; text-decoration: underline; text-underline-offset: 4px; font-size: 15px; }
+.mvclose, .mvnav { min-width: 44px; min-height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid rgb(255 255 255 / .28); background: rgb(0 0 0 / .45); color: #fff; font: 600 26px/1 Lexend, "Avenir Next", system-ui, sans-serif; cursor: pointer; }
+.mvclose:hover, .mvnav:hover { background: rgb(255 255 255 / .16); }
+.mvclose:focus-visible, .mvnav:focus-visible, .mvorig:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mvnav { position: absolute; top: 50%; transform: translateY(-50%); }
+.mvnav[hidden] { display: none; }
+.mvprev { left: 12px; }
+.mvnext { right: 12px; }
+@media (prefers-reduced-motion: reduce) { .mvstage img { transition: none; } }

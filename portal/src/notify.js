@@ -15,7 +15,13 @@ import { tr, tk, trIn, trStored, negotiate, okLang } from "./i18n.js";
 // The person whose action it was is not told about it. The text is stored in
 // English (made with en(), src/i18n.js); each person reads it in their own
 // language, on the bell and in Zyper's message or the email.
-export async function notify(env, ctx, requestId, text, { to = "followers", actor = 0, origin = false } = {}) {
+// join: { key, add, text(n) }: a step that comes again and again (logs, one
+// file at a time) joins the reader's line for it while they have not seen it
+// and it is under JOIN_MS old: its count goes up, its words say so, its time
+// moves on, and it is not told again (the bell counts it once; the email,
+// still gathering, takes the last words).
+const JOIN_MS = 60 * 60000;
+export async function notify(env, ctx, requestId, text, { to = "followers", actor = 0, origin = false, join = null } = {}) {
   const db = env.DB, ids = new Set();
   for (const t of [].concat(to)) {
     let rows = [];
@@ -40,10 +46,22 @@ export async function notify(env, ctx, requestId, text, { to = "followers", acto
     }
   }
   if (!ids.size) return [];
-  const t = now();
-  await db.batch([...ids].map(id => db.prepare("INSERT INTO updates (person_id, request_id, text, created_at) SELECT ?, ?, ?, ? FROM people WHERE id = ? AND deleted_at IS NULL")
-    .bind(id, requestId, text, t, id)));
-  ctx.waitUntil(deliver(env, [...ids]).catch(() => {}));
+  const t = now(), add = join ? Math.max(1, join.add || 1) : 1, fresh = [];
+  for (const id of ids) {
+    if (join) {
+      // The count first, in one statement, so two files at once both count
+      const j = await db.prepare(`UPDATE updates SET n = n + ?, created_at = ? WHERE id = (SELECT id FROM updates
+          WHERE person_id = ? AND request_id = ? AND join_key = ? AND seen = 0 AND created_at > ? ORDER BY id DESC LIMIT 1) RETURNING id, n`)
+        .bind(add, t, id, requestId, join.key, t - JOIN_MS).first();
+      if (j) { await db.prepare("UPDATE updates SET text = ? WHERE id = ?").bind(join.text(j.n), j.id).run(); continue; }
+    }
+    fresh.push(id);
+  }
+  if (fresh.length) {
+    await db.batch(fresh.map(id => db.prepare("INSERT INTO updates (person_id, request_id, text, created_at, join_key, n) SELECT ?, ?, ?, ?, ?, ? FROM people WHERE id = ? AND deleted_at IS NULL")
+      .bind(id, requestId, join ? join.text(add) : text, t, join ? join.key : null, add, id)));
+    ctx.waitUntil(deliver(env, fresh).catch(() => {}));
+  }
   return [...ids];
 }
 
@@ -202,7 +220,7 @@ export async function updatesPage(req, env) {
   const p = await currentPerson(req, env);
   if (!p) return redirect("/board/signin?return=%2Fboard%2Fupdates");
   const rows = (await env.DB.prepare(`SELECT u.text, u.created_at, u.seen, u.request_id, r.title FROM updates u LEFT JOIN requests r ON r.id = u.request_id
-    WHERE u.person_id = ? ORDER BY u.id DESC LIMIT 100`).bind(p.id).all()).results;
+    WHERE u.person_id = ? ORDER BY u.created_at DESC, u.id DESC LIMIT 100`).bind(p.id).all()).results;
   await env.DB.prepare("UPDATE updates SET seen = 1 WHERE person_id = ? AND seen = 0").bind(p.id).run();
   return page({ title: tr("Updates"), person: { ...p, unread: 0 }, body: html`<h1>${tr("Updates")}</h1>
 ${rows.length ? html`<ul class="upd">${rows.map(u => html`<li class="${u.seen ? "" : "unseen"}"><a href="${`/board/${u.request_id}`}"><b>${trStored(u.text)}</b><span>#${u.request_id} ${u.title || ""} · ${timeTag(u.created_at)}</span></a></li>`)}</ul>`

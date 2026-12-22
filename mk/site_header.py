@@ -59,6 +59,8 @@ def render(out):
         lang = by_dir.get(parts[0]) if len(parts) > 1 else None
         rest = "/".join(parts[1:] if lang else parts)
         path = rest[:-len('index.html')] if rest.endswith('index.html') else rest
+        if path == '404.html':
+            path = ''  # the globe leads out of here, to each language's home page
         hrefs = {}
         for L in langs:
             there = (out / L["dir"] / path) if L["dir"] else (out / path)
@@ -72,7 +74,7 @@ def render(out):
             header, _ = i18n.say_all(header, words)
             here = i18n.home(lang)
             header = re.sub(r'href="/(#[^"]*)?"', lambda m: 'href="%s%s"' % (here, m.group(1) or ''), header)
-            header = re.sub(r'href="/(blog|handhelds)/', r'href="%s\1/' % here, header)
+            header = re.sub(r'href="/(%s)/' % i18n.LOCAL, r'href="%s\1/' % here, header)
             said = {w: words[w] for w in script_words if words.get(w)}
             extra = '<script type="application/json" id="page-words">%s</script>\n' % json.dumps(
                 said, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')

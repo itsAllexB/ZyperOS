@@ -87,6 +87,19 @@ npx wrangler dev -c wrangler.dev.toml --var ORIGIN:http://127.0.0.1:8787
    short client secret with the key for each sign-in, so nothing needs
    renewing every 6 months.
 
+11. **Tips (`src/tips.js`):** in Stripe, a webhook to
+   `https://zyperos.com/board/hooks/stripe` with the events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `charge.refunded` and `charge.dispute.created`; its signing secret goes in
+   `STRIPE_WEBHOOK_SECRET`. No Stripe API key: the Worker never acts on the
+   account. Every Payment Link on the tip page has the metadata
+   `project=zyperos-tip` (other payments are passed over) and goes to
+   `https://zyperos.com/board/tips/thanks` after the payment, with nothing in
+   the address: the thank-you page opens by a cookie of the browser that paid.
+   The repository's owner says yes to each name at `/board/inbox/tips`, and
+   makes the Treat Giver role there: that role alone, no rank. The thank-you
+   page offers the role from then on.
+
 `sh tools/set-secrets.sh dev` (or `prod`) asks for each one in turn, makes the webhook secret and the import token by itself, and puts the webhook secret on the clipboard for GitHub's form. By hand, each secret, typed at the prompt (add `-c wrangler.dev.toml` for the try-out):
 
 ```sh

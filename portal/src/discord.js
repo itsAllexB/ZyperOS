@@ -13,15 +13,21 @@ const DAY = 86400000;
 // The ranks that get a role (Pup and Barker stay off the member list)
 const ROLES = [["Fetcher", 0x8fa3b0], ["Tracker", 0x6fc2e8], ["Guard Dog", 0xc8f24a], ["Pack Leader", 0xf0b232]];
 const SEASON = ["Top of the season", 0xffd166];
+// A thank-you for a tip (src/tips.js), the same for any amount: a name and a color, no permissions
+const TREAT = ["Treat Giver", 0xe8638b];
 
-async function api(env, method, path, body) {
+// Discord's answer, whatever it says; null when none came
+async function ask(env, method, path, body) {
   try {
     // A slow Discord must not hold the Board: give up after a few seconds
-    const r = await fetch("https://discord.com/api/v10" + path, { method, headers: { Authorization: "Bot " + env.DISCORD_TOKEN, "content-type": "application/json" },
+    return await fetch("https://discord.com/api/v10" + path, { method, headers: { Authorization: "Bot " + env.DISCORD_TOKEN, "content-type": "application/json" },
       body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(Number(env.DISCORD_TIMEOUT_MS) || 5000) });
-    if (!r.ok) return null;
-    return r.status === 204 ? {} : await r.json().catch(() => ({}));
   } catch { return null; }
+}
+async function api(env, method, path, body) {
+  const r = await ask(env, method, path, body);
+  if (!r || !r.ok) return null;
+  return r.status === 204 ? {} : await r.json().catch(() => ({}));
 }
 const ready = env => !!(env.DISCORD_GUILD_ID && env.DISCORD_TOKEN);
 const getSetting = async (db, k) => { const r = await db.prepare("SELECT value FROM settings WHERE key = ?").bind(k).first(); return r ? JSON.parse(r.value) : null; };
@@ -47,21 +53,48 @@ export async function makeRoles(env) {
   return map;
 }
 
+// The tips' role alone, from the owner's tips page: the ranks start on their own day
+export const treatRole = env => ready(env) ? getSetting(env.DB, "discord_treat") : null;
+export async function makeTreat(env) {
+  if (!ready(env)) return null;
+  const g = env.DISCORD_GUILD_ID, have = await api(env, "GET", `/guilds/${g}/roles`);
+  if (!have) return null;
+  const kept = await treatRole(env), named = have.find(r => r.name === TREAT[0]);
+  if (kept && have.some(r => r.id === kept)) return kept;
+  const id = named ? named.id : (await api(env, "POST", `/guilds/${g}/roles`, { name: TREAT[0], color: TREAT[1], hoist: false, mentionable: false, permissions: "0" }) || {}).id;
+  if (id) await putSetting(env.DB, "discord_treat", id);
+  return id || null;
+}
+
 // The person's rank role, and only it; none at all when blocked or deleted
 export async function syncRole(env, ctx, personId) {
   if (!ready(env)) return;
   const db = env.DB, g = env.DISCORD_GUILD_ID;
-  const map = await getSetting(db, "discord_roles");
+  const map = (await getSetting(db, "discord_roles")) || {}, treat = await treatRole(env);
   const did = await discordId(db, personId);
-  if (!map || !did) return;
+  if (!(Object.keys(map).length || treat) || !did) return;
   const p = await db.prepare("SELECT blocked, deleted_at, rank_role FROM people WHERE id = ?").bind(personId).first();
   const member = await api(env, "GET", `/guilds/${g}/members/${did}`);
   if (!member || !p) return;
   const gone = p.blocked || p.deleted_at;
   const want = !gone && map[p.rank_role] ? map[p.rank_role] : null;
-  const ours = ROLES.map(([n]) => map[n]).filter(Boolean).concat(gone && map.season ? [map.season] : []);
+  const ours = ROLES.map(([n]) => map[n]).filter(Boolean).concat(gone ? [map.season, treat].filter(Boolean) : []);
   for (const id of ours) if (id !== want && member.roles.includes(id)) await api(env, "DELETE", `/guilds/${g}/members/${did}/roles/${id}`);
   if (want && !member.roles.includes(want)) await api(env, "PUT", `/guilds/${g}/members/${did}/roles/${want}`);
+}
+
+// The tips' role: "given", "absent" (Discord says the person is not in the
+// server), or "later" for everything else, which proves nothing either way
+export async function giveTreat(env, personId) {
+  if (!ready(env)) return "later";
+  const role = await treatRole(env), did = await discordId(env.DB, personId);
+  const p = await env.DB.prepare("SELECT blocked, deleted_at FROM people WHERE id = ?").bind(personId).first();
+  if (!role || !did || !p || p.blocked || p.deleted_at) return "later";
+  const r = await ask(env, "PUT", `/guilds/${env.DISCORD_GUILD_ID}/members/${did}/roles/${role}`);
+  if (r && r.ok) return "given";
+  // 10007 is Unknown Member; a 404 for a deleted role is not the person's
+  const e = r && r.status === 404 ? await r.json().catch(() => null) : null;
+  return e && e.code === 10007 ? "absent" : "later";
 }
 
 // A shout-out waits in shouts until it goes; one for each (kind, ref)
