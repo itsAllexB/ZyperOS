@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include "../src/album.h"
+#include "../src/db.h"
 #include "../src/shotname.h"
 
 static int checks, failures;
@@ -212,6 +213,110 @@ static void scan(void)
 	ck(alb_albums(NULL, 0, NULL, 0, al, 16) == 3, "with no picture: Favorites, Pictures and Recently Deleted");
 }
 
+#define DEL_SM1 ".album/deleted/" SM1
+
+static void favorites_and_deleted(void)
+{
+	char p[1024];
+	alb_item *it = NULL, *del = NULL;
+	alb_item sm1;
+	long D = shot_secs(2026, 12, 22, 22, 0, 0) / 86400;
+	int n, nd;
+	db *lib;
+	FILE *f;
+
+	snprintf(p, sizeof p, "%s/lib.db", g_card);
+	lib = db_open(p, DB_LIBRARY);
+	ck(lib != NULL, "the card's database opens");
+	if (!lib) return;
+
+	/* Favorites */
+	n = alb_scan(g_card, SYS, 3, 2, &it);
+	sm1 = *item(it, n, SM1);
+	ck(alb_fav_set(lib, &it[item(it, n, SM1) - it], true) && item(it, n, SM1)->fav, "a favorite is marked");
+	free(it);
+	n = alb_scan(g_card, SYS, 3, 2, &it);
+	alb_fav_load(lib, it, n);
+	{
+		int favs = 0;
+
+		for (int i = 0; i < n; i++) favs += it[i].fav;
+		ck(item(it, n, SM1)->fav && favs == 1, "and read back on a new scan: that one and no other");
+	}
+	db_set_int(lib, "album.fav:Screenshots/SNES/gone 2026-01-01 00.00.00.png", 1);
+	alb_fav_load(lib, it, n);
+	ck(!db_has(lib, "album.fav:Screenshots/SNES/gone 2026-01-01 00.00.00.png"), "a favorite of a file that is gone is dropped");
+	ck(alb_fav_set(lib, &it[item(it, n, SM1) - it], false) && !db_has(lib, "album.fav:" SM1), "taken off, its key is gone");
+	alb_fav_set(lib, &it[item(it, n, SM1) - it], true);
+	free(it);
+
+	/* Delete */
+	ck(alb_delete(lib, g_card, &sm1, D), "Delete moves a picture");
+	ck(on_card(DEL_SM1) && !on_card(SM1), "to .album/deleted, under its own path");
+	ck(!db_has(lib, "album.fav:" SM1), "and it is no favorite any more");
+	n = alb_scan(g_card, SYS, 3, 2, &it);
+	ck(n == 7 && !item(it, n, SM1), "the Library has one fewer");
+	free(it);
+	nd = alb_deleted(g_card, D, &del);
+	ck(nd == 1 && !strcmp(del[0].path, SM1) && del[0].days == 30 && del[0].kind == ALB_SHOT && del[0].glen == 13,
+	   "Recently Deleted has it, with 30 days left");
+	free(del);
+	nd = alb_deleted(g_card, D + 29, &del);
+	ck(nd == 1 && del[0].days == 1, "one day left on the 29th day after");
+	free(del);
+	nd = alb_deleted(g_card, D - 3, &del);
+	ck(nd == 1 && del[0].days == 30, "a clock that went back never shows more than 30");
+	free(del);
+
+	/* Restore */
+	put(SM1, 0, 0, 0);
+	ck(!alb_restore(g_card, &sm1) && on_card(DEL_SM1) && on_card(SM1), "Restore over a file of that name is refused, and both stay");
+	snprintf(p, sizeof p, "%s/%s", g_card, SM1);
+	remove(p);
+	ck(alb_restore(g_card, &sm1) && on_card(SM1) && !on_card(DEL_SM1), "Restore puts it back where it was");
+	ck(alb_deleted(g_card, D, &del) == 0 && del == NULL, "and Recently Deleted is empty again");
+
+	/* The 30 days */
+	alb_delete(lib, g_card, &sm1, D);
+	ck(alb_purge(g_card, D + 29, true) == 0 && on_card(DEL_SM1), "nothing goes before its 30 days are over");
+	ck(alb_purge(g_card, D + 30, false) == 0 && on_card(DEL_SM1), "nor ever while the clock is not known to be right");
+	ck(alb_purge(g_card, D + 30, true) == 1 && !on_card(DEL_SM1), "then it is taken off the card");
+	ck(alb_deleted(g_card, D + 30, &del) == 0, "and off the list");
+
+	/* Delete Forever */
+	put(SM1, 0, 0, 0);
+	alb_delete(lib, g_card, &sm1, D);
+	sm1.days = 30;
+	ck(alb_forever(g_card, &sm1) && !on_card(DEL_SM1) && alb_deleted(g_card, D, &del) == 0, "Delete Forever takes it off at once");
+
+	/* A list someone changed on a computer */
+	put(SM1, 0, 0, 0);
+	alb_delete(lib, g_card, &sm1, D);
+	snprintf(p, sizeof p, "%s/.album/deleted.txt", g_card);
+	f = fopen(p, "a");
+	fprintf(f, "%ld\tScreenshots/SNES/never there 2026-01-01 00.00.00.png\n", D);
+	fprintf(f, "not a line\n%ld\t../outside.png\n%ld\t/etc/passwd.png\n%ld\tPictures/a/../../x.png\n", D, D, D);
+	fclose(f);
+	nd = alb_deleted(g_card, D, &del);
+	ck(nd == 1 && !strcmp(del[0].path, SM1), "a line with no file, a line that is no line, and a path that leaves the card are left out");
+	free(del);
+	alb_restore(g_card, &sm1);
+	f = fopen(p, "r");
+	ck(f && fgetc(f) == EOF, "and the next write of the list drops them");
+	if (f) fclose(f);
+
+	/* A card that cannot be written */
+	if (geteuid() != 0) {
+		snprintf(p, sizeof p, "%s/.album", g_card);
+		nftw(p, rm_one, 16, FTW_DEPTH | FTW_PHYS);
+		chmod(g_card, 0555);
+		ck(!alb_delete(lib, g_card, &sm1, D) && on_card(SM1) && !on_card(".album"),
+		   "a card that cannot be written: Delete says no, the picture stays, no list is made");
+		chmod(g_card, 0755);
+	}
+	db_close(lib);
+}
+
 static void many(void)
 {
 	char rel[256];
@@ -244,6 +349,7 @@ int main(void)
 	listed();
 	days();
 	scan();
+	favorites_and_deleted();
 	many();
 	printf("album: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;

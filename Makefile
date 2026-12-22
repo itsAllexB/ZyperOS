@@ -579,9 +579,11 @@ build-native/shotname-check: tools/shotname-check.c src/shotname.c src/shotname.
 check-album: build-native/album-check
 	@./build-native/album-check
 
-build-native/album-check: tools/album-check.c src/album.c src/album.h src/shotname.c src/shotname.h FORCE
+build-native/album-check: tools/album-check.c src/album.c src/album.h src/shotname.c src/shotname.h \
+                          src/db.c src/db.h src/atomic.c src/atomic.h FORCE
 	@mkdir -p build-native
-	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/album-check.c src/album.c src/shotname.c
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/album-check.c src/album.c src/shotname.c \
+	      src/atomic.c src/db.c -lsqlite3
 
 # Collections on the card (src/collect.h): the lists read in their every
 # form and kept as written, added to and taken from, made, renamed and

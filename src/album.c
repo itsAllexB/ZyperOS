@@ -2,22 +2,26 @@
 /* Album's model. See src/album.h. */
 #include "album.h"
 
+#include "macfiles.h"
 #include "shotname.h"
 
 #include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <unistd.h>
 
 bool alb_listed(const char *name)
 {
 	static const char *const ends[] = { ".png", ".jpg", ".jpeg" };
 	size_t n;
 
-	if (!name || name[0] == '.' || !name[0]) return false;
+	if (card_hidden_name(name)) return false;
 	n = strlen(name);
 	for (size_t i = 0; i < sizeof ends / sizeof *ends; i++) {
 		size_t e = strlen(ends[i]);
@@ -97,7 +101,7 @@ static void scan_shots(const char *card, const char *rel, bool openbor, int owne
 		alb_item *it;
 		long when = 0;
 
-		if (e->d_name[0] == '.') continue;
+		if (card_hidden_name(e->d_name)) continue;
 		if (openbor) {
 			if (!shot_parse_openbor(e->d_name, game, sizeof game, NULL)) continue;
 			snprintf(full, sizeof full, "%s/%s", dir, e->d_name);
@@ -129,7 +133,7 @@ static void scan_pictures(const char *card, const char *rel, int depth, alb_list
 		alb_item *it;
 		long when;
 
-		if (e->d_name[0] == '.') continue;
+		if (card_hidden_name(e->d_name)) continue;
 		if (strlen(rel) + 1 + strlen(e->d_name) >= sizeof it->path) continue;
 		snprintf(full, sizeof full, "%s/%s", dir, e->d_name);
 		if (stat(full, &st) != 0) continue;
@@ -242,4 +246,306 @@ int alb_albums(const alb_item *it, int n, const alb_item *del, int ndel, alb_alb
 	}
 	out[na] = (alb_album){ .kind = ALB_A_DELETED, .owner = -1, .count = ndel, .first = ndel > 0 && del ? 0 : -1 };
 	return na + 1;
+}
+
+/* ---- favorites ------------------------------------------------------------ */
+
+static int by_path(const void *x, const void *y)
+{
+	return strcmp((*(alb_item *const *)x)->path, (*(alb_item *const *)y)->path);
+}
+
+typedef struct { alb_item **ix; int n; char (*stale)[sizeof ALB_FAV_KEY + sizeof ((alb_item *)0)->path]; int nstale, cap; } fav_walk;
+
+static bool fav_each(const char *key, const char *value, void *ctx)
+{
+	fav_walk *w = ctx;
+	alb_item k, *kp = &k, **hit;
+
+	(void)value;
+	snprintf(k.path, sizeof k.path, "%s", key + sizeof ALB_FAV_KEY - 1);
+	hit = w->n ? bsearch(&kp, w->ix, (size_t)w->n, sizeof *w->ix, by_path) : NULL;
+	if (hit) (*hit)->fav = 1;
+	else if (w->nstale < w->cap) snprintf(w->stale[w->nstale++], sizeof *w->stale, "%s", key);
+	return true;
+}
+
+void alb_fav_load(db *lib, alb_item *it, int n)
+{
+	fav_walk w = { .n = n, .cap = 64 };
+
+	for (int i = 0; i < n; i++) it[i].fav = 0;
+	if (!lib) return;
+	w.ix = n ? malloc((size_t)n * sizeof *w.ix) : NULL;
+	w.stale = malloc((size_t)w.cap * sizeof *w.stale);
+	if ((n && !w.ix) || !w.stale) { free(w.ix); free(w.stale); return; }
+	for (int i = 0; i < n; i++) w.ix[i] = &it[i];
+	if (n) qsort(w.ix, (size_t)n, sizeof *w.ix, by_path);
+	db_each_prefix(lib, ALB_FAV_KEY, fav_each, &w);
+	/* The key of a file that is gone (deleted on a computer): dropped, a
+	 * few a read, after the walk */
+	for (int i = 0; i < w.nstale; i++) db_del(lib, w.stale[i]);
+	free(w.ix);
+	free(w.stale);
+}
+
+bool alb_fav_set(db *lib, alb_item *it, bool on)
+{
+	char key[sizeof ALB_FAV_KEY + sizeof it->path];
+
+	if (!lib) return false;
+	snprintf(key, sizeof key, "%s%s", ALB_FAV_KEY, it->path);
+	if (on ? !db_set_int(lib, key, 1) : (db_has(lib, key) && !db_del(lib, key))) return false;
+	it->fav = on;
+	return true;
+}
+
+/* ---- Recently Deleted ----------------------------------------------------- */
+
+typedef struct { long day; char path[sizeof ((alb_item *)0)->path]; } del_line;
+
+/* A path Album itself could have written: from the card's root, no part of
+ * it ".." or empty, and a picture's name at its end */
+static bool del_path_ok(const char *p)
+{
+	const char *s = p, *base = p;
+
+	if (!*p || *p == '/') return false;
+	while (*s) {
+		const char *e = strchr(s, '/');
+		size_t len = e ? (size_t)(e - s) : strlen(s);
+
+		if (!len || (len == 2 && s[0] == '.' && s[1] == '.') || (len == 1 && s[0] == '.')) return false;
+		base = s;
+		if (!e) break;
+		s = e + 1;
+	}
+	return alb_listed(base);
+}
+
+static void del_file_path(const char *card, const char *rel, char *out, size_t n)
+{
+	snprintf(out, n, "%s/%s/%s", card, ALB_DELETED_DIR, rel);
+}
+
+/* The list's good lines whose file is in .album/deleted, in the file's
+ * order (the oldest delete first); how many, -1 with no memory */
+static int del_read(const char *card, del_line **out)
+{
+	char p[1536], line[512];
+	del_line *l = NULL;
+	int n = 0, cap = 0;
+	FILE *f;
+
+	*out = NULL;
+	snprintf(p, sizeof p, "%s/%s", card, ALB_DELETED_LIST);
+	if (!(f = fopen(p, "r"))) return 0;
+	while (fgets(line, sizeof line, f)) {
+		char *tab = strchr(line, '\t'), *end;
+		size_t len = strlen(line);
+		long day;
+
+		if (!len || line[len - 1] != '\n' || !tab) continue;
+		line[len - 1] = 0;
+		day = strtol(line, &end, 10);
+		if (end != tab || end == line || day < 0 || strlen(tab + 1) >= sizeof l->path || !del_path_ok(tab + 1)) continue;
+		del_file_path(card, tab + 1, p, sizeof p);
+		if (access(p, F_OK) != 0) continue;
+		if (n == cap) {
+			del_line *g = realloc(l, (size_t)(cap ? cap * 2 : 32) * sizeof *g);
+
+			if (!g) { free(l); fclose(f); return -1; }
+			l = g;
+			cap = cap ? cap * 2 : 32;
+		}
+		l[n].day = day;
+		snprintf(l[n].path, sizeof l[n].path, "%s", tab + 1);
+		n++;
+	}
+	fclose(f);
+	*out = l;
+	return n;
+}
+
+static bool make_dirs(const char *path)
+{
+	char b[1536];
+
+	snprintf(b, sizeof b, "%s", path);
+	for (char *s = b + 1; *s; s++) {
+		if (*s != '/') continue;
+		*s = 0;
+		if (mkdir(b, 0755) != 0 && errno != EEXIST) return false;
+		*s = '/';
+	}
+	return true;
+}
+
+/* The list written whole, beside itself, synced, then put in its place */
+static bool del_write(const char *card, const del_line *l, int n)
+{
+	char p[1536], tmp[1600];
+	bool ok = true;
+	FILE *f;
+
+	snprintf(p, sizeof p, "%s/%s", card, ALB_DELETED_LIST);
+	snprintf(tmp, sizeof tmp, "%s.new", p);
+	if (!make_dirs(p) || !(f = fopen(tmp, "w"))) return false;
+	for (int i = 0; i < n; i++)
+		if (fprintf(f, "%ld\t%s\n", l[i].day, l[i].path) < 0) ok = false;
+	if (fflush(f) != 0 || fsync(fileno(f)) != 0) ok = false;
+	if (fclose(f) != 0) ok = false;
+	if (ok && rename(tmp, p) != 0) ok = false;
+	if (!ok) unlink(tmp);
+	return ok;
+}
+
+/* The list without `path`'s line (every line of it), written */
+static bool del_drop(const char *card, const char *path)
+{
+	del_line *l;
+	int n = del_read(card, &l), k = 0;
+	bool ok;
+
+	if (n < 0) return false;
+	for (int i = 0; i < n; i++)
+		if (strcmp(l[i].path, path)) l[k++] = l[i];
+	ok = del_write(card, l, k);
+	free(l);
+	return ok;
+}
+
+/* The folders a file left empty in .album/deleted, taken away up to it */
+static void del_tidy(const char *card, const char *rel)
+{
+	char p[1536], top[1536];
+
+	del_file_path(card, rel, p, sizeof p);
+	snprintf(top, sizeof top, "%s/%s", card, ALB_DELETED_DIR);
+	for (;;) {
+		char *s = strrchr(p, '/');
+
+		if (!s) return;
+		*s = 0;
+		if (strlen(p) <= strlen(top) || rmdir(p) != 0) return;
+	}
+}
+
+bool alb_delete(db *lib, const char *card, const alb_item *it, long today)
+{
+	char from[1536], to[1536];
+	del_line *l;
+	int n;
+
+	if (!del_path_ok(it->path)) return false;
+	snprintf(from, sizeof from, "%s/%s", card, it->path);
+	del_file_path(card, it->path, to, sizeof to);
+	if (access(from, F_OK) != 0) return false;
+	/* Its line first: del_read keeps only lines whose file is there, so it
+	 * is written by hand here, after the lines that are good */
+	if ((n = del_read(card, &l)) < 0) return false;
+	{
+		del_line *g = realloc(l, (size_t)(n + 1) * sizeof *g);
+		bool ok;
+
+		if (!g) { free(l); return false; }
+		l = g;
+		l[n].day = today;
+		snprintf(l[n].path, sizeof l[n].path, "%s", it->path);
+		ok = del_write(card, l, n + 1) && make_dirs(to) && rename(from, to) == 0;
+		if (!ok) {
+			/* The card would not have it: the list as it was */
+			del_write(card, l, n);
+			free(l);
+			del_tidy(card, it->path);
+			return false;
+		}
+		free(l);
+	}
+	if (lib) {
+		alb_item k = *it;
+
+		alb_fav_set(lib, &k, false);
+	}
+	return true;
+}
+
+bool alb_restore(const char *card, const alb_item *it)
+{
+	char from[1536], to[1536];
+
+	if (!del_path_ok(it->path)) return false;
+	del_file_path(card, it->path, from, sizeof from);
+	snprintf(to, sizeof to, "%s/%s", card, it->path);
+	if (access(to, F_OK) == 0 || !make_dirs(to) || rename(from, to) != 0) return false;
+	del_tidy(card, it->path);
+	del_drop(card, it->path);
+	return true;
+}
+
+bool alb_forever(const char *card, const alb_item *it)
+{
+	char p[1536];
+
+	if (!del_path_ok(it->path)) return false;
+	del_file_path(card, it->path, p, sizeof p);
+	if (unlink(p) != 0) return false;
+	del_tidy(card, it->path);
+	del_drop(card, it->path);
+	return true;
+}
+
+int alb_deleted(const char *card, long today, alb_item **out)
+{
+	char p[1536], game[256];
+	del_line *l;
+	alb_item *it;
+	int n = del_read(card, &l);
+
+	*out = NULL;
+	if (n <= 0) return n;
+	if (!(it = calloc((size_t)n, sizeof *it))) { free(l); return -1; }
+	/* The one deleted last first: the list's order, turned round */
+	for (int i = 0; i < n; i++) {
+		const del_line *d = &l[n - 1 - i];
+		long age = today - d->day, when = 0;
+		alb_item *x = &it[i];
+
+		snprintf(x->path, sizeof x->path, "%s", d->path);
+		x->owner = -1;
+		x->days = (short)(age <= 0 ? ALB_KEEP_DAYS : age >= ALB_KEEP_DAYS ? 1 : ALB_KEEP_DAYS - age);
+		if (shot_parse(alb_base(x), game, sizeof game, &when) || shot_parse_openbor(alb_base(x), game, sizeof game, NULL)) {
+			x->kind = ALB_SHOT;
+			x->glen = (unsigned short)strlen(game);
+		} else {
+			x->kind = ALB_PIC;
+		}
+		if (!when) {
+			del_file_path(card, d->path, p, sizeof p);
+			when = file_when(p);
+		}
+		x->when = when < 0 ? 0 : when;
+	}
+	free(l);
+	*out = it;
+	return n;
+}
+
+int alb_purge(const char *card, long today, bool clock_ok)
+{
+	char p[1536];
+	del_line *l;
+	int n, k = 0, gone = 0;
+
+	if (!clock_ok || (n = del_read(card, &l)) <= 0) return 0;
+	for (int i = 0; i < n; i++) {
+		if (today - l[i].day < ALB_KEEP_DAYS) { l[k++] = l[i]; continue; }
+		del_file_path(card, l[i].path, p, sizeof p);
+		if (unlink(p) != 0) { l[k++] = l[i]; continue; }
+		del_tidy(card, l[i].path);
+		gone++;
+	}
+	if (gone) del_write(card, l, k);
+	free(l);
+	return gone;
 }

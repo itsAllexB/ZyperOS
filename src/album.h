@@ -7,6 +7,8 @@
  * OpenBOR's own, and the player's in Pictures/. Pure C, no SDL: the page is
  * src/album_screen.c, the viewer src/album_view.c, and tools/album-check.c
  * holds this (make check-album). */
+#include "db.h"
+
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -80,5 +82,42 @@ int alb_albums(const alb_item *it, int n, const alb_item *del, int ndel, alb_alb
 bool alb_in_album(const alb_album *a, const alb_item *it);
 /* The name of `it`'s file, after its folders */
 const char *alb_base(const alb_item *it);
+
+/* Favorites travel with the card, as a game's does: the card's database,
+ * a key a picture, "album.fav:<its path>". alb_fav_load marks the list's
+ * (`fav`), and drops the key of a file that is no longer on the card. */
+#define ALB_FAV_KEY "album.fav:"
+void alb_fav_load(db *lib, alb_item *it, int n);
+bool alb_fav_set(db *lib, alb_item *it, bool on);
+
+/* Delete (DESIGN.md 11.68) asks nothing and loses nothing: the file moves,
+ * by a rename on the same card, to .album/deleted/<its path>, and
+ * .album/deleted.txt gets its line, "<day>\t<path>". It stays
+ * ALB_KEEP_DAYS days. A day is shot_secs' seconds / 86400.
+ *
+ * The line is written before the file moves away, and taken out after the
+ * file moves back, so a power-off between the two leaves a line with no
+ * file, which every read drops, and never a file with no line. */
+#define ALB_KEEP_DAYS    30
+#define ALB_DELETED_DIR  ".album/deleted"
+#define ALB_DELETED_LIST ".album/deleted.txt"
+/* False, with the file where it was and the list as it was, when the card
+ * will not have it. `lib` (NULL for none): its favorite goes with it. */
+bool alb_delete(db *lib, const char *card, const alb_item *it, long today);
+/* Back where it was; false, and nothing changed, when a file of that name
+ * is there now or the card will not have it */
+bool alb_restore(const char *card, const alb_item *it);
+/* Off the card now */
+bool alb_forever(const char *card, const alb_item *it);
+/* The deleted pictures, the one deleted last first, into *out (the
+ * caller's to free): each under the path it had, with the days it has left
+ * (1 to ALB_KEEP_DAYS), its system not known (-1). A line with no file, one
+ * that is no line, and a path that would leave the card are left out, and
+ * the next write of the list drops them. How many; -1 with no memory. */
+int alb_deleted(const char *card, long today, alb_item **out);
+/* Takes those whose days are over off the card; how many. Nothing while
+ * the clock is not known to be right (`clock_ok` false): a handheld that
+ * woke in 1970, or in 2000, must not empty it. */
+int alb_purge(const char *card, long today, bool clock_ok);
 
 #endif
