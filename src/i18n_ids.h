@@ -1608,10 +1608,6 @@ typedef enum {
 	S_SHELF_LIST_SEP,
 	S_SHELF_OPEN_GAMES,
 	S_SHELF_OPEN_MP4,
-	/* res/strings/shots.txt */
-	S_SHOTS_DELETE,
-	S_SHOTS_DELETE_ASK,
-	S_SHOTS_FAILED,
 	/* res/strings/slots.txt */
 	S_SLOTS_SAVE_TO,
 	S_SLOTS_LOAD_FROM,

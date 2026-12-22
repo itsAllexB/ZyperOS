@@ -1096,7 +1096,6 @@ static void build_shots_shelf(app *a)
 
 static void drop_shots_shelf(app *a)
 {
-	shots_view_drop();
 	group_drop(a, HOMESYS_SHOT);
 }
 

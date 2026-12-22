@@ -1479,12 +1479,11 @@ for _name, _flags in (("shelf-list-snap", ["--screen", "games", "--view", "list"
     EXTRA.setdefault(_name, ("demo", "PS1", _flags))
 
 
-# Screenshots (src/shotname.h, DESIGN.md 11.68): the Screenshot hotkey's
-# pictures on the card, each a PNG made up here as Diatom names them, at its
-# game's own size, and one of a game no longer on the card. The home on the
-# group, its shelf in Covers, Grid and List, a shot opened with A (the Video
-# view) and at rest, its band and card away, Delete Screenshot's question and its
-# message, MENU's Sort By list, and Home Systems with the group's row Off
+# The Screenshot hotkey's pictures (src/shotname.h, DESIGN.md 11.68), on
+# the card as Diatom names them, each a PNG made up here at its game's own
+# size, and one of a game no longer on the card. The home on Album's group
+# with several and with one (its count in the singular), and Home Systems
+# with the group's row Off. Album's own page and viewer are further down.
 _SHOTS = {}
 for (_folder, _game, _when, _wh, _sky, _ground, _hue) in (
         ("SNES", "Super Metroid (USA)", "2026-11-20 09.12.40", (256, 224), (40, 30, 90), (110, 70, 50), (220, 80, 60)),
@@ -1495,29 +1494,19 @@ for (_folder, _game, _when, _wh, _sky, _ground, _hue) in (
         ("SNES", "Super Metroid (USA)", "2026-11-18 21.40.05", (256, 224), (90, 40, 30), (60, 50, 110), (80, 220, 90)),
         ("SNES", "A Game Since Deleted (USA)", "2026-11-16 17.20.48", (256, 224), (30, 90, 60), (90, 90, 40), (60, 120, 220))):
     _SHOTS["Screenshots/%s/%s %s.png" % (_folder, _game, _when)] = scene_png(*_wh, _sky, _ground, _hue)
-for _name, _flags in (("home-screenshots", []),
-                      ("shelf-screenshots", ["--screen", "games"]),
-                      ("shelf-screenshots-grid", ["--screen", "games", "--view", "grid"]),
-                      ("shelf-screenshots-list", ["--screen", "games", "--view", "list"]),
-                      ("screenshots-viewer", ["--screen", "games", "--shelf-press", "a"]),
-                      ("screenshots-viewer-rest", ["--screen", "games", "--shelf-press", "a", "--band", "1"]),
-                      ("screenshots-delete", ["--screen", "games", "--shots-delete"]),
-                      ("screenshots-said", ["--screen", "games", "--shots-said"]),
-                      ("screenshots-menu", ["--screen", "games", "--menu", "Sort By"]),
-                      ("screenshots-menu-sort", ["--screen", "games", "--menu", "Sort By", "--press", "a"])):
-    EXTRA.setdefault(_name, ("demo", "SHOT", _flags))
-    SHOT_TEXT[_name] = _SHOTS
-    CTL_FOCUS[_name] = "Super Metroid (USA).sfc"       # the newest shot, first
-# OpenBOR's own (my pick: under OpenBOR, by their file names and times), on
-# the card with an OpenBOR module: one of its game and one of its menu
+EXTRA.setdefault("home-album", ("demo", "SHOT", []))
+SHOT_TEXT["home-album"] = _SHOTS
+# OpenBOR's own (my pick: OpenBOR's, by their file names and times), on the
+# card with an OpenBOR module: Album's Library with one of its game and one
+# of its menu
 _OBOR_PNG = scene_png(320, 240, (200, 90, 40), (60, 50, 70), (240, 220, 80))
-EXTRA.setdefault("shelf-screenshots-openbor", ("openbor", "SHOT", ["--screen", "games"]))
-SHOT_TEXT["shelf-screenshots-openbor"] = {"Saves/openbor/ScreenShots/Beats of Rage - 0000.png": _OBOR_PNG,
-                                          "Saves/openbor/ScreenShots/Menu - 0000.png": _OBOR_PNG}
-# and one shot alone, its count said in the singular
-EXTRA.setdefault("home-screenshots-one", ("demo", "SHOT", []))
-SHOT_TEXT["home-screenshots-one"] = {"Screenshots/SNES/Super Metroid (USA) 2026-11-20 09.12.40.png":
-                                     _SHOTS["Screenshots/SNES/Super Metroid (USA) 2026-11-20 09.12.40.png"]}
+EXTRA.setdefault("album-openbor", ("openbor", "SHOT", ["--album", "library"]))
+SHOT_TEXT["album-openbor"] = {"Saves/openbor/ScreenShots/Beats of Rage - 0000.png": _OBOR_PNG,
+                              "Saves/openbor/ScreenShots/Menu - 0000.png": _OBOR_PNG}
+# and one picture alone, its count said in the singular
+EXTRA.setdefault("home-album-one", ("demo", "SHOT", []))
+SHOT_TEXT["home-album-one"] = {"Screenshots/SNES/Super Metroid (USA) 2026-11-20 09.12.40.png":
+                               _SHOTS["Screenshots/SNES/Super Metroid (USA) 2026-11-20 09.12.40.png"]}
 EXTRA.setdefault("homesys-page-shots", ("demo", "PS1", ["--homesys-page", "2"]))
 SHOT_TEXT["homesys-page-shots"] = _SHOTS
 SHOT_SETTINGS["homesys-page-shots"] = {"home.hidden": "SHOT"}
