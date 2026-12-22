@@ -6,6 +6,7 @@ import { now } from "../db.js";
 import { currentPerson } from "../auth/session.js";
 import { page } from "./layout.js";
 import { tr } from "../i18n.js";
+import { listChanged } from "../tips.js";
 
 export function privacyPage() {
   return page({ title: tr("Privacy"), body: html`<h1>${tr("Privacy")}</h1>
@@ -60,6 +61,8 @@ export async function deleteAccount(req, env) {
     db.prepare(`UPDATE people SET name = 'deleted user', email = NULL, discord_created_at = NULL, github_created_at = NULL, discord_joined_at = NULL,
       seasoned_at = NULL, rank_role = NULL, deleted_at = ? WHERE id = ?`).bind(now(), p.id),
   ]);
+  // Their name leaves the site's list of tips now, not when its copy ends
+  await listChanged(env);
   // Tools last: storage trouble here must not leave a half-deleted account
   try { await revokeAllGrants(env, p.id); } catch {}
   return redirect("/board", { "set-cookie": setCookie("zb_s", "", { maxAge: 0 }) });

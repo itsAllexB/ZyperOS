@@ -132,7 +132,10 @@
     // once more: the belt moves by half and starts over with no gap
     const again = Math.max(1, Math.ceil(Math.max(screen.width, innerWidth) / row.scrollWidth)) * 2;
     for (let i = 1; i < again; i++) { const c = row.cloneNode(true); c.setAttribute('aria-hidden', 'true'); belt.append(c); }
-    belt.style.animationDuration = `${tips.length * again / 2 * 7}s`;
+    // 48px a second, the pace Zyper walks at on it (tip.css, .walks)
+    const pace = () => { belt.style.animationDuration = `${belt.scrollWidth / 2 / 48}s`; };
+    pace();
+    addEventListener('resize', pace);
     const hold = wall.querySelector('.tip-hold');
     hold.addEventListener('click', () => {
       const held = belt.classList.toggle('held');

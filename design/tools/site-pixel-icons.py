@@ -244,6 +244,14 @@ def clock_icon():
     return g
 ICONS['clock'] = (clock_icon(), {**LIME, **CREAM, **DARK, '#': '#3f5212'})
 
+# Pix's symbol on cells, for the reais on the support page: the four parts of
+# the diamond with the lines between them, as Banco Central draws it. Flat, in
+# its own teal and with no outline, since it stands small beside a word
+_pix = ["........XXXXX........", ".......XXXXXXX.......", "......XXXXXXXXX......", ".....XXXXXXXXXXX.....",
+        "....XXXXXXXXXXXXX....", ".......XXXXXXX.......", "..XXXX..XXXXX..XXXX..", ".XXXXXX..XXX..XXXXXX.",
+        "XXXXXXXX..X..XXXXXXXX", "XXXXXXXXX...XXXXXXXXX"]
+ICONS['pix'] = (_pix + ["X" * 21] + _pix[::-1], {'X': '#32bcad'})
+
 # Discord's mark on cells, white on its blurple, on a rounded tile lit as the
 # kit lights its icons: for the README's Discord numbers, beside the site's
 # own icons. The mark as Discord draws it: a domed head with its two points,

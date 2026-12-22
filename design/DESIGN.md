@@ -1079,7 +1079,12 @@ draws the cells. *(My picks in the pixel Zyper lab, 2026-12-05.)*
   cell lower, a blink is one shut frame, a landing one frame squashed 6%,
   and a hop or a breath moves him by whole cells.
 - **Try It's hero**: the side view on cells of 3.2 units with the cell round
-  him; lying down, his back legs go back, behind his tail. Crawling, each
+  him. Each leg steps in its own time: a walk is a dog's, a hind paw, the
+  fore paw of its side, then the other side's two, a quarter of a step
+  apart, each paw on the ground going back at one even pace, its knee
+  bending as it lifts; a run is a gallop, the hind paws one after the other,
+  then the fore ones. A walking step is 12 cells of ground (`ZY_WALK_CELLS`),
+  so the site's row of tips goes by under his paws. Lying down, his back legs go back, behind his tail. Crawling, each
   leg reaches on past where lying puts it and back, so he stays on his
   belly. His secret's poses (11.74) are new shapes on the same cells, never
   a picture turned or stretched: asleep, his head on his paws with his eyes

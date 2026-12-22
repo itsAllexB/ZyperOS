@@ -2408,7 +2408,9 @@ check-border-lists:
 # its defaults, the RG35XX SP's with the two defines package/
 # rg35xxsp-rootswitch/rg35xxsp-rootswitch.mk passes (asserted here, so a flag
 # changed or mistyped there fails). rootswitch.c is Linux (devtmpfs, mount(2),
-# /sys), so the two builds are skipped where its headers are not.
+# /sys), so the two builds are skipped where its headers are not. The Brick's
+# syncs its root update, so here it has the checks' own sync()
+# (tools/hostsync.c), as check-checksync asks of every program in build-native/.
 check-rootswitch:
 	@mkdir -p build-native
 	@$(CC) -std=gnu11 -Wall -Wextra -O1 -g -Iplastron/buildroot/package/brick-rootswitch/src \
@@ -2420,7 +2422,8 @@ check-rootswitch:
 	  { echo "check-rootswitch: rg35xxsp-rootswitch.mk passes '$$defines', not the SP's two defines" >&2; exit 1; }
 	@if [ "$$(uname -s)" != Linux ]; then echo "check-rootswitch: rootswitch.c is Linux; both builds skipped"; exit 0; fi; \
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -O2 -Iplastron/buildroot/package/brick-rootswitch/src \
-	    -o build-native/rootswitch-brick plastron/buildroot/package/brick-rootswitch/src/rootswitch.c && \
+	    -o build-native/rootswitch-brick plastron/buildroot/package/brick-rootswitch/src/rootswitch.c \
+	    tools/hostsync.c && \
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -O2 -Iplastron/buildroot/package/brick-rootswitch/src \
 	    -DROOTSWITCH_NAMED_PARTS=0 -DROOTSWITCH_ROOT_UPDATE=0 \
 	    -o build-native/rootswitch-rg35xxsp plastron/buildroot/package/brick-rootswitch/src/rootswitch.c && \

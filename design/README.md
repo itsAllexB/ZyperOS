@@ -35,6 +35,7 @@ them; `make check-design-export` fails when one is stale, missing or extra.
 
 | Folder | What | Sizes |
 |---|---|---|
+| `export/web/art/` | `lockup.webp`, `lockup-light.webp`, `lineup.webp`, `favorites.webp` | whole pictures at their own size, no pixel lost |
 | `export/web/` | `lockup.png`, `lockup-light.png` | 162 x 46 at 1x (the site header's width), `@2x`, `@3x` |
 | `export/web/` | `zyper.png`, Zyper's head | 90 x 87 at 1x (the PIN gate's box, as `res/web/zyper*.svg`), `@2x`, `@3x` |
 | `export/web/` | `wordmark.png` | 110 x 31 at 1x (the word in the 1x lockup), `@2x`, `@3x` |

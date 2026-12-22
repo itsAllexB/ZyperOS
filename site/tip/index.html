@@ -42,9 +42,15 @@
       <span class="tip-plank"></span>
     </div></div>
     <aside class="tip-card" aria-labelledby="tip-card-title">
-      <div class="tip-card-top"><div class="tip-card-heart" aria-hidden="true"><img src="/art/FAVORITES-still.png" width="256" height="256" alt=""></div><div><h2 id="tip-card-title">A little support.</h2><p>It helps me keep improving ZyperOS.</p></div></div>
+      <div class="tip-card-top"><div class="tip-card-heart" aria-hidden="true"><img src="/art/favorites.webp" width="256" height="256" alt=""></div><div><h2 id="tip-card-title">A little support.</h2><p>It helps me keep improving ZyperOS.</p></div></div>
       <!-- With no script each currency's own links below do everything; site/tip.js puts these in their place -->
       <div class="tip-often" role="group" aria-label="How often" hidden><button type="button" data-often="once" aria-pressed="true">One time</button><button type="button" data-often="month" aria-pressed="false">Monthly</button></div>
+      <fieldset class="tip-currency">
+        <legend>Pay in</legend>
+        <label><input type="radio" name="currency" value="usd" checked><span>$ USD</span></label>
+        <label><input type="radio" name="currency" value="eur"><span>€ EUR</span></label>
+        <label><input type="radio" name="currency" value="brl"><span>R$ BRL <img src="/pixel/icons/pix.png" width="84" height="84" alt="Pix"></span></label>
+      </fieldset>
       <div class="tip-amounts" role="group" aria-label="Amount" hidden></div>
       <a class="tip-checkout tip-go" href="https://buy.stripe.com/7sY00kdm92wU4ZH1Rv9fW00" hidden></a>
       <div class="tip-pay" data-currency="usd" data-sign="$" data-amounts="5 10 20" data-first="10">
@@ -60,21 +66,15 @@
         <p class="tip-monthly">Or each month: <a data-month="10" href="https://buy.stripe.com/5kQ14oci50oMcs93ZD9fW0a">R$ 10</a> <a data-month="20" href="https://buy.stripe.com/7sY7sMgyl4F29fX7bP9fW0b">R$ 20</a> <a data-month="30" href="https://buy.stripe.com/4gM6oIfuhgnKgIp53H9fW0c">R$ 30</a> <a data-month="50" href="https://buy.stripe.com/dRm3cw2HvfjGgIp9jX9fW0d">R$ 50</a></p>
       </div>
       <p class="tip-fine tip-often-note" hidden></p>
-      <fieldset class="tip-currency">
-        <legend>Pay in</legend>
-        <label><input type="radio" name="currency" value="usd" checked><span>USD</span></label>
-        <label><input type="radio" name="currency" value="eur"><span>EUR</span></label>
-        <label><input type="radio" name="currency" value="brl"><span>BRL, Pix</span></label>
-      </fieldset>
       <p class="tip-same">Everyone gets the same ZyperOS, with or without a tip.</p>
       <p class="tip-fine">Tips help pay for what ZyperOS takes. The list is on this page. This is a tip, not a charitable donation. Stripe handles the payment for Caramanico, my business in Italy.</p>
       <p class="tip-fine">Already give each month? <a href="https://billing.stripe.com/p/login/7sY00kdm92wU4ZH1Rv9fW00">Change your card or stop it</a>.</p>
     </aside>
   </section>
 
-  <!-- The latest tips people asked to show, from the Board (portal/src/tips.js). Absent with fewer than five, or no answer -->
+  <!-- The latest tips people asked to show, from the Board (portal/src/tips.js). Absent with fewer than four, or no answer -->
   <section class="tip-wall" aria-labelledby="tip-wall-title" hidden>
-    <div class="in tip-wall-head"><i class="zyper-side runs" aria-hidden="true"></i><div><h2 id="tip-wall-title">Latest tips.</h2><p>Thank you. Every one made my day.</p></div><button type="button" class="tip-hold" aria-pressed="false">Pause</button></div>
+    <div class="in tip-wall-head"><i class="zyper-side walks" aria-hidden="true"></i><div><h2 id="tip-wall-title">Latest tips.</h2><p>Thank you. Every one made my day.</p></div><button type="button" class="tip-hold" aria-pressed="false">Pause</button></div>
     <div class="tip-belt"><ul></ul></div>
   </section>
 
