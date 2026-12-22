@@ -10625,9 +10625,12 @@ first, at most 12 asked at a time, read small so a 12-megapixel photo is a
 of them at a time; a tile off the window's rows gives its texture back. A
 picture that comes while a menu or a question is over the page is kept. The
 viewer's picture is one texture, for the picture on the screen, read at the
-panel's size. The measure on the Pixel 2 with a card of 10,000 pictures is
-still to take: the page open under 300 ms, and no frame over the panel's
-period while Down is held.
+panel's size. Measured on the Pixel 2 with 10,031 pictures, 10,000 of
+them in `Pictures/` (2026-12-22): the first frame 258 ms with nothing of the
+card in memory and 106 ms after, the pictures there at 656 and 265 ms, those
+in sight read at 891 and 382 ms; Down held is 60 frames a second at every
+zoom, 95 in 100 of them within 16.8 ms and one of 358 late, at Years; 73 MB
+for the launcher.
 
 Host shots: `home-album` (and `home-album-one`), `album-library`,
 `album-library-scrolled`, `album-zoom-in`, `album-zoom-months`,
