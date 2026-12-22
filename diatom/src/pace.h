@@ -60,6 +60,19 @@ static inline bool pace_present_undrawn(bool gpu_frame, bool fast, bool late_ski
 	return gpu_frame && !fast && late_skip;
 }
 
+/* Whether the core is told to leave out the drawing of its next frame
+ * (env.c, diatom_env_frame_shown). A frame not shown is. So is a Vulkan
+ * core's shown frame in fast forward: PPSSPP, the one there is, ends every
+ * call on a drawn picture and leaves out only the frame before it, so the
+ * call that is shown can run two frames as the others do. On OpenGL ES its
+ * emulation thread, ahead of the calls, reads the flag of the calls before
+ * and did that by itself. LocoRoco on the Pixel 2 at Max: 2.30x on OpenGL
+ * ES; on Vulkan 1.78x without this and 2.08x with it (2026-12-22). */
+static inline bool pace_leave_out(bool shown, bool fast, bool vulkan)
+{
+	return !shown || (fast && vulkan);
+}
+
 /* The queue's depth in frames, for a queue of `capacity`: half its target */
 static inline double pace_depth_frames(int capacity) { return capacity / 4.0; }
 

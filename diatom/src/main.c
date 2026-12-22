@@ -3862,7 +3862,7 @@ static int run_session_inner(const diatom_session *sn)
 					else { late_row++; late_unshown++; }
 				}
 			}
-			diatom_env_frame_shown(shown);
+			diatom_env_frame_shown(!pace_leave_out(shown, fast, diatom_vk_interface() != NULL));
 			last_shown = shown;
 
 			diatom_env_frame_begin();

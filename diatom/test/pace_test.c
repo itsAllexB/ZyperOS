@@ -447,6 +447,16 @@ int main(void)
 	ck(!pace_present_undrawn(true, true, true), "fast forward: only a turn's last frame, as before");
 	ck(!pace_present_undrawn(true, false, false), "no frameskip=late: as before");
 
+	/* What the core is told of a frame: to leave its drawing out, or not */
+	ck(pace_leave_out(false, false, false) && pace_leave_out(false, true, false) &&
+	   pace_leave_out(false, false, true),
+	   "a frame not shown: its drawing left out");
+	ck(!pace_leave_out(true, false, false) && !pace_leave_out(true, true, false),
+	   "a shown frame: drawn, at 1x and fast");
+	ck(!pace_leave_out(true, false, true), "a Vulkan core's shown frame at 1x: drawn");
+	ck(pace_leave_out(true, true, true),
+	   "a Vulkan core's shown frame, fast: one left out before the one it ends on");
+
 	printf("%d passed, %d failed\n", g_pass, g_fail);
 	return g_fail ? 1 : 0;
 }
