@@ -477,7 +477,7 @@ A game on more than one disc, such as Shenmue or Skies of Arcadia, goes in as an
 | **SELECT+Y**, held (in a Nintendo DS game) | the microphone: while you hold it, the game hears you blow into it. In other games SELECT+Y is the game's |
 | **SELECT + a button you choose** (in game) | your own hotkeys: Fast Forward, Next Shader, Next Display, Reset Game and Quit, none until you set them in **Hotkeys** (below) |
 | **MENU** (inside any menu) | closes the whole menu, however deep in it you are. B goes back one screen |
-| **MENU+L1** | a screenshot of the screen, on any screen: the home, a shelf, a menu. It goes to Screenshots/ZyperOS on the card and shows on the home's Screenshots group, named ZyperOS, beside your games' screenshots. In a game it is the game's own picture, in Screenshots/ under the game's system. MENU opens the menu when it is let go, so a button pressed while it is held does not open it |
+| **MENU+L1** | a screenshot of the screen, on any screen: the home, a shelf, a menu. It goes to Screenshots/ZyperOS on the card and shows in the home's Album, named ZyperOS, beside your games' screenshots. In a game it is the game's own picture, in Screenshots/ under the game's system. MENU opens the menu when it is let go, so a button pressed while it is held does not open it |
 | **MENU+L2** | locks the handheld, on any screen, in a game and over a port or your PICO-8, with the same lock as MP4's Lock Screen: the game or the port pauses, the screen goes dark and every button but the volume does nothing. A press shows the lock over what was on the screen, blurred; in MP4 with something playing or paused, over Now Playing or the video as they play, and a video playing stays in sight. Hold **SELECT+START** to unlock, a bar with a padlock filling at the top while you hold them, the padlock opening as it unlocks; the game or the port goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
 | **MENU+START**, held a second | **Force Quit**, as Hotkeys and the Controls pages name it: the way out of anything. Whatever runs ends (a game, saved as POWER saves it; a port; a screen that stopped answering) and the home comes back. Use it when a game or a port will not let you out. On the TrimUI Brick Pro and Smart Pro S, **HOME** does the same at a press |
 | **SELECT** | MP4, the music, audiobook and video player, from anywhere but a running game - the in-game menu included. Again to close it |
@@ -683,8 +683,8 @@ Screen** (MENU+L2), at the end of **MENU > System > Hotkeys** with **Hold to
 Unlock**, work on every screen, in a game and over a port. A game's Hotkeys list does not
 show them. A **screenshot** in a game is the game's own picture, saved as a PNG in
 `Screenshots/<system>/` on the card, named after the game and the time; a
-pop-up shows it small, and the home's **Screenshots** group has it (see
-[Screenshots](#screenshots)). **Next Shader** and **Next Display** turn on the
+pop-up shows it small, and the home's **Album** has it (see
+[Album](#album)). **Next Shader** and **Next Display** turn on the
 system's next shader or display mode and say which.
 
 **MENU Button**, the first of those rows, is the button that opens MENU:
@@ -812,8 +812,8 @@ than any one console:
 | **LED Lights** | the Pixel 2 and the TrimUI Brick, Brick Pro, Smart Pro and Smart Pro S, whose LEDs also have **Color**, **Effect**, **Brightness** and a switch for each place (above), and the R36S (its one light has Charging Bar, Low Battery, Files and Covers and Achievements, and **Color**, `Red` or its other color (`Green`, `Blue`, or `Green or Blue` where the card does not say), its color when nothing else shows, [the R36S](#the-r36s)): a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
 | **FN Switch** | in System, under Sticks, on the TrimUI handhelds: the FN switch's job while it is on, `Mute`, `Fast Forward`, `Night Mode`, `Lights Off`, `Wi-Fi Off` or `Nothing` - see **The FN switch** above. `Mute` on a new card, `Nothing` on the Smart Pro |
 | **System Order** | the home's systems `A to Z` by name, on a new device and after an upgrade, or by `Release Date`. Favorites stays first, then Recents, and Ports and MP4 stay last |
-| **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Screenshots (once you have one) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on. On a card it erases, ZyperOS Installer's **Systems** step sets which systems are on before the card's first start |
-| **Game Names** | `Short`, as it ships, or `File Name`: how every game is named, on the shelves in every view, Favorites, Recents, Collections, Screenshots, Search, Play Time, a game's details and the in-game menu - see [the shelf](#the-shelf) |
+| **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Album (once the card has a picture) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on. On a card it erases, ZyperOS Installer's **Systems** step sets which systems are on before the card's first start |
+| **Game Names** | `Short`, as it ships, or `File Name`: how every game is named, on the shelves in every view, Favorites, Recents, Collections, Album, Search, Play Time, a game's details and the in-game menu - see [the shelf](#the-shelf) |
 | **Appearance** | `Light`, `Dark` or `Auto`, which is dark in Night Mode's hours (**Night From** to **Until**, 9:00 PM to 7:00 AM to start) and light the rest of the day. `Light` on a new device. A handheld that had `Auto` in 1.0.5 keeps it, on the hours it had; one that 1.0.6 turned to `Light` or `Dark` keeps that - see [Light and dark](#light-and-dark) |
 | **Theme** | your look, in Display: **Accent** (ten colors, the same in both themes), **Light Background** and **Dark Background** (three tones each), **Folder Color**, **Corners** (`Rounded` or `Square`), **Highlight**, **Zyper** (`On` or `Off`) and **Reset to Default**. Left and right change a row at once; A opens its list, where the whole screen shows the choice under the cursor and B puts back what you had. **Folder Color** is the color of the folders of games on the shelves and of the consoles' folders on the File Transfer page: `System Colors`, each folder in its own system's color, or one of the ten accents for every folder. Its list shows three folders in the color under the cursor. **Highlight** is how the game or system in focus is marked on the home and the shelves: `Bar` (it grows a little, a short bar under it), `Border` (a ring in the accent round it), `Lift` (it rises on a soft shadow) or `None` (it grows, nothing else); in each, the others step back a little. Its list shows three of your systems marked that way. Menus keep their highlight bar whatever it says. `Lime`, `Warm`, `Black`, `System Colors`, `Rounded`, `Bar` and Zyper `On` on a new device and after an upgrade |
 | **Scraper** | box art, its sources and video snaps - see below. Its value is how many games have no cover, or `Complete` |
@@ -1241,25 +1241,48 @@ NextUI use, so a list from another handheld, or one you write by hand, shows up 
 A line for a game that is not on the card stays in the file and comes back with the game. Lines
 starting with `#` are notes. ZyperOS reads up to 36 collections.
 
-### Screenshots
+### Album
 
-Once you have taken a screenshot (MENU+L1, under Hotkeys above),
-the home has a **Screenshots** group after Favorites, Recents and
-Collections. Its shelf holds every shot, the newest first, each with its
-game's cover small in its corner, and under its name the system and when you
-took it. **A** opens a shot on the whole screen: Left and Right step through
-them, L1 and R1 go to the next or the last game's shots, and B goes back. The
-game itself starts from its own shelf. **X** deletes the shot after asking,
-the cursor on **Cancel**; the game stays. MENU on the shelf has
-**Sort By** (`Recently Added` to start with, `Name` or `System`) and **View**,
-as on any shelf. MENU > Home Systems can hide the group.
+Once the card has a picture, the home has an **Album** after Favorites,
+Recents and Collections. It holds every screenshot you take (MENU+L1, under
+Hotkeys above) and every picture you put in the card's **`Pictures`**
+folder, PNG or JPEG, in folders of your own if you like. **A** opens it.
 
-The shots stay on the card in `Screenshots/<system>/`. File Transfer does
-not list that folder: to copy them to a computer, use
-[Flash Drive](#plugging-into-a-computer) (the whole ZYPEROS drive) or put
-the card in a card reader. A shot of a game you renamed or deleted stays.
-OpenBOR's own screenshots, which it takes with SELECT into
-`Saves/openbor/ScreenShots`, are on the shelf too, under OpenBOR.
+- **Library** is every picture, the newest first, under a heading for each
+  day: Today, Yesterday, the weekday, then the date, then the month and the
+  year for older ones.
+- **Albums** (L1 and R1 change the tab) sorts them: **Favorites**,
+  **Pictures** (your own), one album for each game, and **Recently
+  Deleted**. A opens an album and B goes back.
+
+On a picture, **A** opens it on the whole screen, **Y** makes it a favorite
+and **X** deletes it. MENU has **Sort By** (`Newest First` to start with, or
+`Oldest First`). MENU > Home Systems can hide Album.
+
+With a picture open, Left and Right step through them, and L1 and R1 go to
+the day before and the day after. **A** hides the name and the strip of
+pictures so nothing covers the picture, and A again brings them back. B
+goes back. **MENU** opens the picture's own menu:
+
+| Row | What it does |
+|---|---|
+| **Play Game** | starts the game the screenshot is of |
+| **Use as Cover** | makes the screenshot the game's cover. The cover you had is kept as **Before** on the game's [Cover and Video](#where-covers-names-and-videos-come-from) page |
+| **Add to Favorites** | or **Remove from Favorites** |
+| **Delete** | moves it to Recently Deleted |
+
+**Delete does not ask**, because nothing is lost: the picture goes to
+**Recently Deleted** and stays there 30 days, each one showing the days it
+has left. There, **Y** (**Restore**) puts it back where it was, and **X**
+(**Delete Forever**) takes it off the card after asking. After 30 days a
+picture goes by itself. The game always stays.
+
+The screenshots stay on the card in `Screenshots/<system>/`. File Transfer
+does not list that folder: to copy them to a computer, or to put pictures
+in `Pictures`, use [Flash Drive](#plugging-into-a-computer) (the whole
+ZYPEROS drive) or put the card in a card reader. A screenshot of a game you
+renamed or deleted stays. OpenBOR's own screenshots, which it takes with
+SELECT into `Saves/openbor/ScreenShots`, are in Album too, under OpenBOR.
 
 Display is per-system, because a Game Boy and a Genesis do not want the
 same answer. Set here it applies from the next launch; the same row in the
@@ -2925,7 +2948,7 @@ ships: the downloaded name, or else the file's name without its brackets.
 **File Name** names each game by its file's whole name, every bracket in it,
 without the extension: "Final Fantasy VII (USA) (Disc 1)". A game in a
 folder of its own goes by the folder's name. It is for the whole handheld:
-the shelves in every view, Favorites, Recents, Collections, Screenshots,
+the shelves in every view, Favorites, Recents, Collections, Album,
 Search, Play Time, a game's details and the in-game menu. Every shelf takes
 it at once, with no rescan, and an order by name sorts again. A name you gave
 an arcade set or a port with Rename (below) shows under both.

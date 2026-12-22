@@ -1406,7 +1406,7 @@ own shelf, whose heading names it, there is no system. A part that would pass
 x 960 (the right margin, as the left) is left out with the ones after it.
 *(2026-11-07: on Favorites, the system under the game's name; then, seen
 at y 664 with a big margin, right under the name.)* On **Recents** the line is the system and when the game was last played,
-"SNES · yesterday 21:40" (11.48), as on Screenshots it is when the shot was
+"SNES · yesterday 21:40" (11.48), as in Album it is when the picture was
 taken (11.68).
 ### 11.2 Rail
 **bar** high, **track**, the marker a window onto every item's color.
@@ -6459,7 +6459,7 @@ turning View moves only the middle:
   every line at 4.5:1 or more in all 60 looks.
   to 3.3 over black art. A fact wider than the details (400) takes a second
   line where the facts after it still fit in three: the system's line with
-  its time (Recents, Screenshots) at its dot, the time under the system, and
+  its time (Recents) at its dot, the time under the system, and
   Played with its word over the time ("Tiempo de juego:", "10 min 0 s");
   where they do not, the system's name is the part cut, never the time, and
   Played is cut as before. The snap's play mark at the cover's foot, as on
@@ -7975,8 +7975,8 @@ card should lead somewhere.
 
 **When it was last played** *(1.1.0-rc.8: Recents shows when
 each game was last played)*: under the focused game's name, its own system and
-when it was last started, "PICO-8 · today 14:02", in the words the Screenshots
-shelf says when a shot was taken (11.68, src/stats.h's `stats_when`): the
+when it was last started, "PICO-8 · today 14:02", in the words Album
+says when a picture was taken (11.68, src/stats.h's `stats_when`): the
 calendar's days as Played says them, "yesterday 21:40", "3d ago" past
 yesterday, the clock for today and yesterday as MENU > Clock has it. The
 start, not the end, so the line agrees with Recents' order: a game further
@@ -8038,8 +8038,8 @@ tools/i18n-shots.py (`scene_bmp`).
 **Home Systems** in MENU's Display tab, under System Order: its value
 **All**, or how many of them are on ("8 of 10"); A opens its page. The page
 lists Favorites, Recents, Collections (11.56; its row once the card has
-a collection, as a system has one only with games) and Screenshots (11.68;
-its row once the card has a shot), a rule, then every system
+a collection, as a system has one only with games) and Album (11.68;
+its row once the card has a picture), a rule, then every system
 the card has games for, in the home's order (a system with none is not on the home, so not on
 the page either), each **On** or **Off**, Left, Right or A turning it over,
 heard as a ring, as LED Lights' parts are. Under a rule, the note: "Games
@@ -8062,7 +8062,7 @@ is the empty home's, which says the card has no games: its row is dead, and a
 second note says why ("One system stays on the home."). The home is built
 again once, as the page closes on a change, from the saved library, keeping
 the player's place (`shelves_reload`). The setting is one word in the device
-database, `home.hidden`: the tags that are off ("PRT,RECENT"; Collections' is COLL, Screenshots' SHOT),
+database, `home.hidden`: the tags that are off ("PRT,RECENT"; Collections' is COLL, Album's SHOT),
 so a new system is On without anyone saying so (src/homesys.h). Host shots:
 `--homesys-page ROW`. ZyperOS Installer's **Systems** step sets it for a card
 it erases, before there is a database: the tags it turned off go in
@@ -9007,11 +9007,11 @@ as on the cover row.
 **At rest.** After **hold-band** (2 s) with no press on a game whose snap
 plays, counted from the later of the last press and the snap's start (so a
 shelf come back to from a game keeps its band up as long), nothing covers
-the snap, as in the Screenshots viewer (11.68): the band goes down off the
+the snap: the band goes down off the
 screen in **move** (out), its covers and keys fading out as it goes, the
 name's card goes up off the top with it, and the ground's fade under the
-header goes with them *(2026-11-22: the title goes in Video as on
-Screenshots, and the bottom bar too; until then the band went down to
+header goes with them *(2026-11-22: the title goes in Video, and the
+bottom bar too; until then the band went down to
 a strip 48 high that held the rail, and the card stayed)*. Any press brings
 them back in **quick** and does what it does: Right steps on as the band
 comes up.
@@ -9578,8 +9578,8 @@ where (RUN `shots=`, with every game, so a key set in the game works at
 once); Diatom adds the time. **The pop-up** *(my pick: the picture, small)*
 carries the shot itself beside "Screenshot saved", the folder under it,
 kept in its shape at the two lines' height (`NOTICE_PICTURE`), for
-**hold-short**, as every pop-up over a game. The shots are on the home's
-Screenshots group (11.68), the first one making it as the game ends.
+**hold-short**, as every pop-up over a game. The shots are in the home's
+Album (11.68), the first one making its group as the game ends.
 
 **A shot is felt and heard** *(2026-11-20, on the PICO-8 hotkeys test: a
 screenshot makes a camera sound and a buzz)*, everywhere the
@@ -9680,12 +9680,11 @@ yet: their keys are portkeys'.
   frame, and a frame with no shot asked costs nothing more *(2026-12-05:
   1.1.1-rc.11 saved MP4's player blank)*. The shutter as it is taken, then a
   game's notice over the screen at the foot: the picture small, "Screenshot
-  saved", "Screenshots/ZyperOS", for 1.5 s. On the home's Screenshots
-  group (11.68) as a game's: by its time, the newest first, named ZyperOS
-  ("ZyperOS · today 10:04" under it), the group's own lime its color, A
-  opening it whole, X deleting it; the group is read again on the shelf's
-  next pass after it is written *(2026-11-23: in the home's
-  Screenshots group too, as game screenshots are)*.
+  saved", "Screenshots/ZyperOS", for 1.5 s. In the home's Album
+  (11.68) as a game's: by its time, the newest first, named ZyperOS
+  ("ZyperOS · today 10:04" under it), A opening it whole, X deleting it;
+  the group is counted again on the shelf's next pass after it is written
+  *(2026-11-23: with the game screenshots on the home too)*.
 - **The lock** is one for the whole system (`lock_run` in
   src/menukeys_screen.c): MENU+L2 on every screen, MP4's own keys (11.14),
   over a game and over a program of its own (above); and, while music
@@ -10404,106 +10403,179 @@ resumed: it was not heard.
   playing in MP4 over a Game Boy Color game, SELECT in the menu after the
   power-on did not show that video, paused.)*
 
-### 11.68 Screenshots
-*(Asked for as a place in the launcher to view screenshots, and on
-1.1.0-rc.3 the Screenshots option was missing from the home. My picks
-in the Screenshots lab, 2026-11-20; each pick is one place,
-src/shots_screen.h's list.)*
+### 11.68 Album
+*(Asked for on the Board as a photo viewer on the handheld, and to use a
+screenshot as a game's cover. Until then the home had a Screenshots group, a
+shelf of the hotkey's shots with a viewer of its own (my picks of
+2026-11-20). My picks in the Album lab, 2026-12-22, replace them: a page of
+its own, five pictures a row cut square, A hiding the bars, and Delete into
+Recently Deleted with no question. src/album.h is the model,
+src/album_screen.h the page, src/album_view.h the viewer.)*
 
 **A group on the home**, like Favorites, Recents and Collections, after them
-(first when there are none of the three), once the card has a shot: no shot,
-no card, as an empty Favorites shows none. Named **Screenshots** in the
-language that is on, "5 screenshots" under its name, A's hint **Open**. Its
-card is a placeholder until a real design comes: a pixel camera, its lens
-ringed in lime, its flash firing, two poses of 400 ms each as Favorites'
-heart beats (`design/systems/original/placeholders/screenshots-card.py`).
-Home Systems (11.48) has its row once the card has a shot, On as it ships;
-its tag is SHOT.
+(first when there are none of the three), once the card has a picture Album
+lists: no picture, no card, as an empty Favorites shows none. Named **Album**
+in the language that is on, "5 pictures" under its name, A's hint **Open**.
+Its card is a placeholder until a real design comes: two pixel prints, the
+one in front a day outside with its caption in lime, the sun a cell higher in
+the second of two poses of 400 ms each
+(`design/systems/original/placeholders/screenshots-card.py`). Home Systems
+(11.48) has its row once the card has a picture, On as it ships. Its tag is
+still SHOT and its art's key SCREENSHOTS, so a home that had Screenshots
+turned off has Album turned off. The group is a card and no shelf: it holds
+none of the pictures, only their count, and **A** opens Album's page, a loop
+of its own as Storage's page is. B on the page comes back to the home, on
+the group, which is counted again; the last picture gone, the group goes and
+the home stands on what took its place.
 
-**What it holds.** Every shot the Screenshot hotkey wrote (11.61),
-`Screenshots/<System>/<Game> 2026-11-18 21.40.05.png`, and OpenBOR's own
-*(my pick)*, which OpenBOR takes with SELECT and names itself,
-`Saves/openbor/ScreenShots/<module> - 0000.png` (its `screenshot()` at the
-pinned b8303cc: the module its `.pak`'s name, "Menu" in its own menu, the
-number the first free one), under OpenBOR - of a system the card has games
-for, on the home or turned off it: one stream, the newest first, the newest
-2000. An entry has its game's name and title, found by the name the shot was
-taken with (the hotkey's `shot_game_part`, OpenBOR's module; src/shotname.h),
-and is owned by its system as on Favorites; its file is the picture's own
-path. A shot of a game no longer on the card (renamed or deleted: Rename and
-Delete Game leave the shots alone) stays, under the name it was taken with.
-A file of another name is no shot. A hotkey shot's time is its name's wall
-clock, kept by the calendar alone, never through a time zone; OpenBOR's name
-has none, so its file's. Read once a scan, and again only after a game that
-took a shot (Diatom's SHOT); never in a game. OpenBOR runs as a program of
-its own, after which the launcher starts again and reads the card, so its
-shots are there when it comes back.
+**What it holds.** Every picture of the card, in one stream:
 
-**Its shelf** is a shelf's: Covers, Grid, List and Video, START stepping
-them, kept by its tag. Each card is Recents' Last Screen card (11.48,
-src/screencard.h): the shot at its own shape, scaled up whole by the nearest
-pixel toward 448, its game's cover small in its lower left corner (its own
-box art by the game's name; its generated card where it has none), made on
-the art workers. Under the name, the shot's system and when it was taken,
-"SNES · today 21:40", by the
-calendar's days as Played says them ("3d ago" past yesterday), the clock as
-MENU > Clock has it. No heart, no video snap and no snap mark. The foot: B
-Systems, START the next View, X Delete; A's word **View**.
+- the Screenshot hotkey's (11.61),
+  `Screenshots/<System>/<Game> 2026-11-18 21.40.05.png`, of a system the card
+  has games for, on the home or turned off it, and the launcher's own in
+  `Screenshots/ZyperOS`;
+- OpenBOR's own *(my pick of 2026-11-20, kept)*, which OpenBOR takes with
+  SELECT and names itself, `Saves/openbor/ScreenShots/<module> - 0000.png`,
+  under OpenBOR;
+- the player's own, in **`Pictures/`** on the card *(2026-12-22: a folder
+  for photos, as a phone's)*, to a depth of 8 folders.
 
-**A on a shot** opens it in the Video view (11.57), for as long as it is
-open; the View the shelf keeps does not change. The shot is whole on the
-screen at its own shape, as large as the screen holds it (on the Pixel 2 a
-SNES shot is 549 x 480 pixels), on ink; the name's card at the top left
-("Screenshots · 3 / 13", the game, its line); the band of shots at the foot.
-After **hold-band** with no press nothing covers the shot: the band goes
-down off the screen, and the name's card goes up off the top with it, in
-**move**, as on every Video view (11.57) *(2026-11-20: the top card with the
-name goes away too, so the whole image shows, and the collapsed footer is
-nothing)*. **A** puts them away at
-once, without the rest, and A held keeps them away *(straight to
-full, with no wait for them to go)*; any other press brings
-them back up in **quick** and does what it does. Until the picture is in,
-its card shows whole above the band, as a game's does until its snap. Left
-and Right step, L1 and R1 go to the next or the last game's first shot in
-the shelf's order, B goes back to the View it was opened from, X deletes;
-START plays **deny**. The viewer is for looking *(my pick)*: no key
-starts the shot's game there, which starts from its own shelf. The picture
-is asked of the art workers apart from the cards
-(`SHOTS_VIEW_SYS`). On the shelf's own Video View (START) the same, with B
-Systems and START Covers. A still shot does not hold the screensaver, as a
-playing snap does.
+A file is listed by its name alone: a PNG or a JPEG whose name does not
+start with a dot, so the `._name.png` a Mac leaves beside each picture it
+copies is none. No count is the limit: the 2000 newest of the old shelf was
+a shelf's cost, a `game_entry` a shot, and the page has none. A screenshot
+is found to be its game's by the name it was taken with (the hotkey's
+`shot_game_part`, OpenBOR's module; src/shotname.h); one of a game no longer
+on the card (renamed or deleted: Rename and Delete Game leave the shots
+alone) stays, under the name it was taken with. A hotkey shot's time is its
+name's wall clock, kept by the calendar alone, never through a time zone;
+OpenBOR's and a `Pictures/` file's name has none, so its file's.
 
-**Delete Screenshot** (X, on the shelf and in the viewer) asks first, as
-Delete Game does (11.31): "Delete this screenshot of Super Metroid? The game
-stays. This cannot be undone.", Delete over **Cancel**, the cursor on
-Cancel. Yes takes the file off the card and nothing else; the shelf is read
-again, on the shot that took its place; the last one deleted, the group
-goes and the home stands on what took its place. A card that will not let
-it go says so ("The screenshot was not deleted. Check the card and try
-again.").
+**The page.** The clock, the tabs and the battery on one line at the top;
+the grid's window under it; then the line about the focused picture and the
+keys. Two tabs, **Library** and **Albums**, L1 and R1 turning them round,
+each keeping its place. A third comes with a photo server, once one is
+connected, and not before *(my pick: the tab after the connection)*.
 
-**Its menu** is two rows under its name: **Sort By**, its own three -
-**Recently Added** (the newest first, as it ships), **Name** and **System**
-(the home's order of the systems), each game's newest first in those two -
-and **View**. No count and no Random Game: a shot is no game.
+- **Library**: every picture, the newest first, **five a row** on a 1024
+  canvas (`album-tile` 174, `album-gap` 6; a wider canvas has as many of
+  about that size as fill it), each **cut square** from its middle *(my
+  picks: 5, square)*. A picture read smaller than its tile is scaled by the
+  nearest pixel, so a Game Boy shot keeps its pixels; a larger one is read
+  small, to 256 on its long side, its pixels averaged (src/albumfit.h).
+  A favorite has its heart at its corner. **A heading a day** for the last
+  30, **Today**, **Yesterday**, the weekday for the five before them, then
+  "December 12"; then a month each of this year; then a year each. By the
+  calendar's days, as the times are kept. A heading scrolled off the
+  window's top is said by a pill at the window's top left, so the day is
+  always in sight.
+- **Albums**: **Favorites**, **Pictures** (the card's `Pictures/`), an
+  album a game, the game with the newest picture first, and **Recently
+  Deleted** last, always. Four a row on a 1024 canvas (`album-card-w` 206 by
+  `album-card-h` 154, the Grid view's cell). An album shows its newest
+  picture, its count in a pill at the lower right, and a game's own cover
+  small at the lower left, where it has one. Favorites and Pictures with
+  none, and Recently Deleted always, show their pixel art instead: a heart,
+  a print, a bin (`design/pixel/things/album-*.txt`, in src/pixelart.h by
+  `make design`), a cell a whole number of the panel's pixels. **A** opens
+  an album: its name and count in the tabs' place, its pictures in the
+  Library's grid with no headings, **B** back to the albums.
 
-**What it costs.** Nothing per frame and nothing in a game: a scan reads
-`Screenshots/`, its systems' folders and OpenBOR's, names only (and a stat
-of each of OpenBOR's, for its time), and finds the games by
-name in the listings in memory (a sort of each folder's names, a look-up a
-game); a card is made once on the art workers; the viewer's picture is one
-texture, for the shot in focus.
+Under the grid, the focused picture's name, its game's as every shelf names
+it (11.71) or its file's without the extension, and at the right its system
+and when it was taken, "SNES · today 21:40", in Recents' words (11.48); on
+the Albums tab, the album's name and "5 pictures". The directions move the
+focus by the grid's cells, across a heading to the nearest picture of the
+next day; a held direction stops at an end and plays **edge** once. The
+focus ring glides in **quick** and the grid scrolls in **move**, the room
+`album-over` kept over the focused picture so its heading stays in sight.
 
-Host shots: `home-screenshots` (and `home-screenshots-one`), `shelf-screenshots`
-(and `shelf-screenshots-openbor`, OpenBOR's own),
-`shelf-screenshots-grid`, `shelf-screenshots-list`, `screenshots-viewer`,
-`screenshots-viewer-strip`, `screenshots-delete`, `screenshots-said`,
-`screenshots-menu`, `screenshots-menu-sort` and `homesys-page-shots` (tools/i18n-shots.py, the
-shots made up as PNGs), with `--shots-delete`, `--shots-said` and
-`--shots-delete-now`. `check-shotname` holds the names and the orders;
-`check-homesys-groups` the shelf with its system turned off, OpenBOR's shots
-by their files' times, A in the viewer starting nothing, and Delete
-Screenshot.
+The keys on a picture: **A** View, **Y** Favorite (or Unfavorite), **X**
+Delete, **B** Systems (Back in an album), MENU the page's menu.
+
+**The viewer.** A on a picture opens it from its tile, in **move**: the
+picture whole on ink, as large as the screen holds it, a screenshot at a
+whole number of the panel's pixels and a photo fitted. At the top left, the
+name's card: where it is ("Library · 3 / 13"), the name, its system and
+time. At the foot, a strip of the pictures round it (`album-strip` 56, the
+one on the screen `album-strip-on` 78) over the keys. Until the whole
+picture is read, its tile's is shown in its place. A file that will not read
+as a picture says "This picture cannot be shown" in its place, and can
+still be deleted.
+
+- **A** hides the card and the strip, so nothing covers the picture, and A
+  again brings them back *(my pick: A hides the bars; the old viewer hid
+  them by itself after a rest)*. Any other key brings them back and does
+  what it does.
+- **Left** and **Right** step, the picture sliding in; a held one stops at
+  an end with **edge**. **L1** and **R1** go to the first picture of the
+  day before and of the day after.
+- **Y** makes it a favorite or takes that off; **X** deletes it; **B**
+  closes back to its tile, on the picture that was on the screen. START
+  plays **deny**. No key zooms *(my pick)*.
+- **MENU** opens the picture's sheet, up from the foot in **move**: a line
+  that says where the picture is ("On this card", or "In Recently Deleted,
+  26 days left"), then its rows. **Play Game**, for a screenshot of a game
+  on the card: the page closes and the game starts as from its shelf. **Use
+  as Cover**, for the same: the picture becomes the game's cover as the
+  Cover and Video page's own choice does (11.34, `mf_file_use`), the cover
+  there was kept as Before, and a pop-up says "Now the cover of Super
+  Metroid". **Add to Favorites** or **Remove from Favorites**. **Delete**. In
+  Recently Deleted the rows are **Restore** and **Delete Forever**.
+
+A still picture does not hold the screensaver.
+
+**Favorites** are the picture's path in the card's database
+(`album.fav:<path>`), so they go with the card. A picture deleted loses its
+mark.
+
+**Delete** (X, on the page and in the viewer) asks nothing *(my pick: into
+Recently Deleted at once)*: the file moves to `.album/deleted/` on the
+card, a line in `.album/deleted.txt` keeps where it was and the day, and a
+pop-up says "Moved to Recently Deleted". The line is written before the
+move, so a card pulled between the two leaves a line with no file, which is
+dropped, never a file with no line. **Recently Deleted** shows each picture
+with the days it has left at its corner ("26 d") and "Goes in 26 days" under
+the grid; **Y** Restore puts it back where it was, and **X** Delete Forever
+asks, the one question Album has: "Take this picture off the card now? This
+cannot be undone.", Delete over **Cancel**, the cursor on Cancel. A picture
+there 30 days is taken off the card when the page opens, and only when the
+clock is set: a handheld that woke up in 1970 deletes nothing. A card that
+will not let a file move says so ("The picture was not moved. Check the
+card and try again."). The game always stays.
+
+**Its menu** (MENU on the page) is one row under its name: **Sort By**,
+**Newest First** as it ships or **Oldest First**, kept on the handheld
+(`album.oldest`). No View: the page has one.
+
+**What it costs.** Nothing per frame on the home and nothing in a game. The
+home counts the pictures once a scan, after a game that took a shot, and
+when the page closes: a folder read, names only. The page reads the same
+names when it opens, and a stat only for those whose name has no time; it
+sorts them once, lays out the grid once a tab, and draws only the rows in
+the window. A tile is read on the art workers (src/texload.h), the newest ask
+first, at most 12 asked at a time, read small so a 12-megapixel photo is a
+256-pixel texture; a tile off the window's rows gives its texture back. The
+viewer's picture is one texture, for the picture on the screen, read at the
+panel's size. The measure on the Pixel 2 with a card of 10,000 pictures is
+still to take: the page open under 300 ms, and no frame over the panel's
+period while Down is held.
+
+Host shots: `home-album` (and `home-album-one`), `album-library`,
+`album-library-scrolled`, `album-albums`, `album-open`, `album-deleted`,
+`album-deleted-empty`, `album-empty`, `album-menu`, `album-forever-ask`,
+`album-openbor` (OpenBOR's own), `album-viewer`, `album-viewer-bars-off`,
+`album-viewer-photo`, `album-viewer-broken`, `album-sheet`,
+`album-sheet-deleted` and `homesys-page-shots` (tools/i18n-shots.py, the
+pictures made up as PNGs), by `--album <place>`. `check-album` holds the
+model on real folders: what is listed, the headings, the albums, favorites,
+Delete, Restore, Delete Forever and the 30 days; and the grid's cells,
+moves and scroll. `check-albumfit` holds a picture read small.
+`check-album-walk` walks the page by its keys in the real launcher: the
+Library, the viewer and its sheet, Delete and Restore. `check-shotname`
+holds the shots' names; `check-homesys-groups` the group with its system
+turned off, a card with only `Pictures/`, OpenBOR's shots by their files'
+times, and Delete.
 
 ### 11.69 A game's file on its details
 *(DoctorIssa on the Discord, 2026-11-21, under "Option to show (brackets) on
@@ -10599,7 +10671,7 @@ too). The menu's width is measured with the longer of On and Off.
 - **Where**: a console's shelf, every View (Covers, Grid, List and Video). Not
   on Favorites, where every game is one; not on Recents, whose order is when
   a game was played, nor on Collections, whose order is the player's list;
-  not on MP4's or Screenshots', which hold no games to favorite.
+  not on MP4's, which holds no games to favorite.
 - **The heart** says which games are favorites: before the focused game's
   name in Covers, Grid and Video (Video's name card had none, and has it
   now, as the cover row's), and at the right of each favorite's row in List.
@@ -10669,7 +10741,7 @@ extension alone after the name ("Bonk (USA) · pce"); no region is put after
 a name that has it already.
 
 **Everywhere a game is named**: Covers, Grid, List and Video, Favorites,
-Recents, Collections and Screenshots, Search, Play Time, the details'
+Recents and Collections, Album, Search, Play Time, the details'
 heading, the in-game menu, and the name on the card of a game with no art
 (11.1), so two discs of one game have two cards. A long name slides on focus
 as every long title does, and is cut with its ellipsis off focus, as before. Name orders and the
@@ -10682,7 +10754,7 @@ with what it does under the list, its example name in English. Kept in the
 device's database (`names`: "short" or "file") and read before the scan, as
 System Order is. Every shelf is named again in place (`refresh_game_titles`,
 what a download of names runs), each cursor on its game, the name orders
-sorted again; Screenshots built again, as its names are its games'. No
+sorted again. Album names a picture's game when its page opens. No
 rescan, no card read.
 
 `check-gamenames` holds the rule on a real folder and database (Short, File
