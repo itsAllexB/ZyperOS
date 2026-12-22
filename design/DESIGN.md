@@ -7663,6 +7663,10 @@ when its change lands.
 - The keyboard's focus steps from key to key; the number pad's glides in
   **quick**, as a menu's fill does (11.5, 2026-12-11).
 
+- Apps: the shelf, the store, an app's page and its questions (11.88 to
+  11.91) are designed and not built. Their new parts are the action button,
+  the icon's corners (19% of its side) and a question's rows.
+
 - A page's two-line heading is laid out three ways (`DS_HEAD_BALANCED`,
   `DS_HEAD_TWO`, `DS_HEAD_SUB`).
 - The keys on every screen stand on one foot since 1.0.6, `DS_FOOT_Y`
@@ -13256,3 +13260,236 @@ from `tools/designdef.py`; the pictures from `tools/board-art.py`.
 **Checks.** `portal/test/notify.test.js` (the news, the marks, the language, a
 title that is markup, and nothing a mail program refuses) and
 `portal/test/email.test.js` (the sign-in letter).
+
+### 11.88 The Apps shelf
+
+*(My picks in the app store labs, 2026-12-11 and 2026-12-22: installed apps
+on a shelf of their own, the store its first entry, and every screen of it a
+page on the ground, as the shelves are, never a menu panel. Planned; nothing
+of 11.88 to 11.91 is built, and docs/apps.md has the formats.)*
+
+Apps is a system on the home, before MP4, where the image has the box
+(docs/apps.md): a build's part, never a handheld's name. A card with no app
+still has the shelf, for its first entry, which is no game to the empty home
+(11.19) or to Random Game, as PortMaster's entry is none.
+
+- **The heading and the foot are the cover row's** (11.1): **Apps** at the
+  left, the place at the right, the keys on the foot.
+- **An app's cover is its icon**, a square: the focused one 288 at the row's
+  middle (y 208 to 496), its neighbours 208 at 268 either side and 152 at
+  468, as the cover row steps its cards. The icon is the maker's pixel art on
+  a flat plate (docs/apps.md), drawn nearest so its cells stay whole. Its
+  corners are 19% of its side (55 on the focused icon, 9 on a list's), a
+  shape of its own, since an icon is a plate and not a cover; with Corners on
+  Square (3.5) it is square. Highlight marks the focused one as it marks a
+  cover (3.5).
+- **The store is the first entry**, as Splore is PICO-8's (11.55) and
+  PortMaster's entry is on Ports (11.33): its name **Get Apps**, its icon the
+  arrow into a tray (Downloads' mark, 11.53) in **on-accent** on an
+  **accent** plate, the one icon that is the system's own. A's hint on it
+  says **Open the store**.
+- **The name** under the row in **game-title**, and **the line under it**
+  (11.1's line) in **support**: what the app is in two or three words
+  ("Strategy game"), **text-dim**; or its state, which wins: **Update** in
+  **accent-ink**, **Stopped** in **warning**, **No longer in the store** in
+  **text-dim**. On the store's entry the line counts what waits, "2
+  updates", in **accent-ink**, and is empty with none.
+- **A** opens the app (**Open**). **X** opens its page (**Details**, 11.90),
+  where another game has its details. **B** is Systems.
+- **A stopped app** (11.91) has its icon drawn grey, at 70% of its light. A
+  on it asks (11.91); it does not start.
+- The row steps in **move**, as every cover row.
+
+View's Grid and List are the shelf's as on any shelf, with the icon where a
+cover is; I have not drawn them yet. No Video.
+
+Host shots (planned): `--apps-shelf [store,update,stopped,left]`.
+
+### 11.89 The store
+
+*(My picks, 2026-12-22: a list, with the app under the cursor large beside
+it. I asked for it to feel like a place and not like a setting, with one
+picture, few words and nothing crowded.)*
+
+A on Get Apps. A page on **ground** under the status corner, with no heading
+and no Zyper: its tabs say where you are.
+
+- **The tabs** are 11.3's row (`ds_tabs`), on the ground: **Games**,
+  **Apps**, **Tools**, **Installed**, L1 and R1's glyphs at its ends, the
+  **accent-ink** bar under the one on, the place ("1 / 6") at the right in
+  **support** **text-dim**. L1/R1 turn them and go round; the rows come in
+  from the press's side in **move**.
+- **The list is the List view's** (11.39): its plate, its rows and its
+  window, eight in sight, the focus as Highlight marks a row (3.5). Where a
+  game has its small card, an app has its icon, 40 square. The name in
+  **meta**. At the row's end, in **support**: **Update** in **accent-ink**,
+  **Stopped** in **warning**, how far a download is ("41%") in
+  **accent-ink**, a tick in **text-dim** on an app that is installed (not on
+  Installed, where every row is), and nothing else. A state too long for a
+  row is said beside it only.
+- **The app under the cursor**, in the List view's box at the right: one
+  picture of it across the box, 248 tall, **radius-card**, on the **focus**
+  lift; its name in **title**; what it is and who made it in **support**
+  **text-dim** ("Puzzle game · kaori"); its line (docs/apps.md's `line`, 60
+  characters at most, so two lines hold it) in **support** **text-soft**;
+  then A's hint, **Details**, at the left and at the right, in **support**
+  **text-dim**, its size ("1.8 MB"), or **On the shelf**, or its state in
+  the state's color. Laid out on the layout engine (section 5): the picture
+  gives up height first. It changes with the cursor in **quick**.
+- **A** opens the app's page (11.90). **B** goes back to the shelf. Up and
+  Down move and go round; held, they stop at the ends with the edge sound.
+- **Installed** lists every app on the card, the ones the store no longer
+  has too. With none: "Nothing installed yet" in **menu** **text-soft**, in
+  the middle.
+- **With no network** the list is the last one the handheld kept, and a
+  download says what Downloads says (11.53). With no list yet, the page says
+  how to connect, in that handheld's words, as Downloads does.
+
+Updates install by themselves on Wi-Fi (docs/apps.md), so the store has no
+Update All: a row says **Update** until its turn comes, and the app's page
+updates it now.
+
+Host shots (planned): `--store [games,installed,empty,nonet]`.
+
+### 11.90 An app's page
+
+*(My picks, 2026-12-22: the icon, the name and one button; then the rest.
+The button that changes is my pick over A's glyph beside a bar.)*
+
+A on a row of the store, or X on an app on the shelf. A page on **ground**
+under the status corner. Everything on it is one column that scrolls; A is
+always the one action.
+
+**The top**, 144 tall from y 96:
+
+- The icon, 144 square, at the left margin.
+- The name in **title**, 24 right of the icon; under it, in **meta**
+  **text-dim**, what it is and who made it ("Puzzle game · kaori"), or its
+  state: **Stopped by ZyperOS** in **warning**, **From the card**, **No
+  longer in the store**.
+- **The action button** at the right margin, and one line under it in
+  **support** **text-dim**, centered on it.
+
+**The action button** is a new part for `src/ds/` (planned), the one filled
+button a page has: 256 x 72 (a menu row's height), **radius-row**, its word
+in **menu** with A's glyph before it, as B's is before a question's safe
+answer (11.3).
+
+| It says | It looks | The line under it |
+|---|---|---|
+| **Get** | the **accent** fill, **on-accent** | its size, "1.8 MB" |
+| **Update** | the same | "1.0.4 to 1.1.0" |
+| **Open** | **raised**, **text**, A's glyph lit | "On the Apps shelf" |
+| a download | **raised**; the wait ring (`ds_ring_fill`), 52 across, **accent-ink** on **track**, filling from the top; the percent in **meta**, its digits of one width | "1.2 of 1.8 MB" |
+| a download with no network | the ring's arc in **warning**, **Paused** | "Waits for Wi-Fi", in **warning** |
+| the check after it | the ring full, **Checking** | "Checking the file" |
+
+It changes in **quick**. The ring moves with the bytes, every frame it
+changes. When the app is on the card the reward sound plays once and the
+button says Open: no message, since the button says it. A download goes on
+when the page is left, as System Update's does.
+
+**Four facts**, a strip 84 tall under the top: a rule in **edge** above and
+below, four cells with a rule between them, each a caption in **support**
+**text-dim** over its value in **meta** **text**: **Size**, **Version**,
+**Tested on** (a handheld's short name), **Asks for** ("2 things", or
+"Nothing").
+
+**Its pictures**, a strip 276 tall: each 368 x 276 (4:3), **radius-card**, with
+the hairline every item has inside its edge (3.5), 24 apart, the first at the left margin
+and the third cut by the screen's edge, which says there are more.
+Left/Right step it by one in **move** and stop at the ends with the edge
+sound.
+
+**Down reads on.** Up and Down move the page between stops, in **move**: the
+top; then its words at the body's top; then on by 440 until the end. They
+stop at the ends with the edge sound. Off the top, a short head stays over
+the page on the **ground** with a rule in **edge** under it, 92 tall: the
+icon at 56, the name in **game-title**, and the action button small (208 x
+56, **meta**), so A's word is always in sight. The page fades to the ground
+under that head and over the keys, and the more mark (`ds_more`) stands over
+the keys while there is more below.
+
+Below the pictures, in this order:
+
+- **Its text**, in **meta** **text-soft**, lines 48 apart.
+- **New in 1.1.0**, a caption in **support** **text-dim** over the version's
+  news, when the card has an older version.
+- **It asks for**, the same caption, then a row 64 tall for each thing: its
+  mark at 40, its name in **meta** **text**, and at the row's end the maker's
+  reason in **support** **text-dim** ("When a line clears"). What a waiting
+  update adds has **Added** after its name in **accent-ink**. An app that
+  asks for nothing has one line, "Nothing beyond its own folder", in
+  **text-soft**.
+- **Information**, rows 56 tall, the label in **text-dim** and the value in
+  **text**, both **meta**: **Made by**, **License**, **Source**, **Runs on**.
+
+**A state has its say under the top**, in **meta** **text-soft**, lines 48
+apart, its first sentence in **warning** where it warns; the four facts then
+go under the pictures:
+
+- Stopped: "It sent data it did not say it would. Version 0.9.4 is safe, and
+  your saves stay." The reason is the catalog's own line (docs/apps.md,
+  `stop`). The icon is drawn grey.
+- No longer in the store: "It still works. It gets no more updates."
+- From the card (Developer Mode): "Not checked by ZyperOS. It runs in the
+  same box as every app."
+
+**The keys**: B **Back**; the d-pad's Left/Right **Pictures** at the top; X
+**Open** while an update waits, since the version on the card still opens;
+Y **Remove** on an installed app. While it downloads, B **Back** alone.
+
+The page opens from 97% and clear in **move**, and closes in **exit**.
+
+Host shots (planned): `--app-page [get,asks,busy,paused,open,update,stopped,left,card,more]`.
+
+### 11.91 What an app asks
+
+*(My picks, 2026-12-11 and 2026-12-22: what an app asks for is listed, and
+asked once; an update that wants more asks before it installs; an app found
+unsafe does not start.)*
+
+Each is a question with two answers (11.3), with one addition to that part:
+**rows of what it asks for** between the question and the answers, each 72
+tall with the thing's mark at 44, its name in **meta** **text**, and the
+maker's reason at the row's end in **support** **text-dim**. The heading is
+the action and the app's name is in the question, as 11.3 has it.
+
+| Heading | The question | Rows | Answers (the cursor on the first) |
+|---|---|---|---|
+| **Install App** | "Block Drop asks to use:" | what it asks for | **Cancel**, **Install** |
+| **Update App** | "Lap Timer 1.2.0 asks for one more thing. Version 1.1.0 stays if you say no." | what the update adds | **Not Now**, **Update** |
+| **Remove App** | "Remove Dice Tray? Its saves go too. This cannot be undone." | | **Cancel**, **Remove** in **warning** |
+| **Stopped App** | "Moss Quest sent data it did not say it would. Version 0.9.4 is safe. Your saves stay." | | **Back**, **Update** |
+
+- **An app that asks for nothing installs with no question.** Its own folder
+  and saves are every app's and are never asked for.
+- **The things**, each with a mark of its own: **Rumble**, **The side
+  lights**, **The internet**, and a card folder by its name ("The card's
+  Books folder").
+- **Remove App** on an app with a card folder says so in the question:
+  "Your files in Books stay."
+- **An update that asks for more** is the one update that waits: it asks
+  when its turn comes in the store, or on A on its page. Not Now keeps the
+  version on the card, which goes on working.
+- **Stopped App** is what A on a stopped app opens, on the shelf and in the
+  store. Update gets the safe version. With none yet, the question says so
+  and has **Back** and **Remove**.
+- **The first start of an app from the card** asks nothing: Developer Mode
+  put it there.
+
+**The words.** Get, Open, Update, Details, Remove, Install, Not Now. An app
+is **installed** and **on the shelf**; it is never downloaded "to" anything.
+The place is **Apps**, its catalog **the store** in a line and **Get Apps**
+as a name. An app is **stopped**, never banned or blocked, and it **left the
+store**, never deleted. What an app wants is what it **asks for**: the page,
+the question and the catalog use the same three words.
+
+**Motion and sound.** Nothing here has a token of its own: the page and the
+strip move in **move**, the button and the box beside the list in **quick**,
+a question opens as every panel does. Moves play the move sound, A the
+accept, B the back, the ends the edge, and a download done the reward.
+
+Checks (planned): `check-confirm` takes the four questions; the store, the
+page and the shelf get their host shots in `check-i18n-shots`, in each
+language and both themes, at 4:3, 16:9 and 1:1.
