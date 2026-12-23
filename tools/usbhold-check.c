@@ -369,6 +369,18 @@ static void board_facts(void)
 		      "the G350's otg_switch must drop regulator-boot-on so boot never drives 5 V onto a charger");
 		free(t);
 	}
+	/* a Y3506's port has the RK817's boost for its 5 V: at the boost's own
+	 * voltage, 4.7 V, as that board's stock trees leave it */
+	t = slurp("plastron/buildroot/board/r36s/dts/rk3326-gameconsole-r36s-y3506-zyperos.dts");
+	CHECK(t != NULL, "the Y3506's tree is there");
+	if (t) {
+		reg = strstr(t, "&usb_midu {");
+		end = reg ? strstr(reg, "};") : NULL;
+		CHECK(reg && end && strstr(reg, "regulator-min-microvolt = <4700000>;") &&
+		      strstr(reg, "regulator-min-microvolt = <4700000>;") < end,
+		      "the Y3506's usb_midu must let the boost stay at 4.7 V, as its stock trees do");
+		free(t);
+	}
 	t = slurp("plastron/buildroot/board/g350/rootfs-overlay/etc/default/usbrole");
 	{
 		char v[64];

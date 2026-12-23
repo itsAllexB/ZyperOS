@@ -430,6 +430,18 @@
 	vin-supply = <&otg_switch>;
 };
 
+/*
+ * That boost at 4.7 V, where the RK817 starts it: the stock trees (2548,
+ * 2551 and 2601) let it be from 4.7 to 5.4 V, and neither their kernel's
+ * regulator nor its charger driver sets it. The R36S's tree says 5.0 V at
+ * least, so the kernel raised it ("usb_midu: Bringing 4700000uV into
+ * 5000000-5000000uV"). There the boost feeds nothing outside; here it feeds
+ * what is plugged into the port, from the battery.
+ */
+&usb_midu {
+	regulator-min-microvolt = <4700000>;
+};
+
 /* The backlight's PWM period, 40 us, as the stock tree has it */
 &backlight {
 	pwms = <&pwm1 0 40000 0>;
