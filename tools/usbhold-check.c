@@ -379,6 +379,18 @@ static void board_facts(void)
 		CHECK(reg && end && strstr(reg, "regulator-min-microvolt = <4700000>;") &&
 		      strstr(reg, "regulator-min-microvolt = <4700000>;") < end,
 		      "the Y3506's usb_midu must let the boost stay at 4.7 V, as its stock trees do");
+		/* and on only while the port is a host: nothing else uses it */
+		CHECK(reg && end &&
+		      strstr(reg, "/delete-property/ regulator-always-on;") &&
+		      strstr(reg, "/delete-property/ regulator-always-on;") < end &&
+		      strstr(reg, "/delete-property/ regulator-boot-on;") &&
+		      strstr(reg, "/delete-property/ regulator-boot-on;") < end,
+		      "the Y3506's usb_midu must drop regulator-always-on and regulator-boot-on, so the boost rests with the port");
+		reg = strstr(t, "&otg_switch {");
+		end = reg ? strstr(reg, "};") : NULL;
+		CHECK(reg && end && strstr(reg, "/delete-property/ regulator-boot-on;") &&
+		      strstr(reg, "/delete-property/ regulator-boot-on;") < end,
+		      "the Y3506's otg_switch must drop regulator-boot-on, which would keep the boost on under it");
 		free(t);
 	}
 	t = slurp("plastron/buildroot/board/g350/rootfs-overlay/etc/default/usbrole");

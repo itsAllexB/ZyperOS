@@ -437,9 +437,22 @@
  * least, so the kernel raised it ("usb_midu: Bringing 4700000uV into
  * 5000000-5000000uV"). There the boost feeds nothing outside; here it feeds
  * what is plugged into the port, from the battery.
+ *
+ * On only while the port is a host, as on the BatleXP G350: nothing but the
+ * RK817's OTG switch is on it, in this tree and in the stock ones, which
+ * keep it on. A 2548 had it on for its whole start with nothing plugged in
+ * (1.1.3-y3506usb.1, 2026-12-23), and whined at rest. The switch gives up
+ * its regulator-boot-on too, which would hold the boost on under it; at the
+ * start the controller, a host until usbrole has looked, turns both on.
  */
 &usb_midu {
+	/delete-property/ regulator-always-on;
+	/delete-property/ regulator-boot-on;
 	regulator-min-microvolt = <4700000>;
+};
+
+&otg_switch {
+	/delete-property/ regulator-boot-on;
 };
 
 /* The backlight's PWM period, 40 us, as the stock tree has it */
