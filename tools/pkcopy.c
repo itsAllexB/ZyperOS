@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "../src/portpad.h"
@@ -214,6 +215,31 @@ fail:
 #endif
 }
 
+#ifdef __linux__
+static int64_t now_ms(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+/* A play or a stop of the copy's effect `k`, on the joypad */
+static void play(pkcopy *c, int k, int32_t count)
+{
+	struct input_event e;
+
+	c->count[k] = count > 0 ? count : 0;
+	c->until[k] = c->length[k] ? now_ms() + (int64_t)c->count[k] * c->length[k] : -1;
+	memset(&e, 0, sizeof e);
+	e.type = EV_FF;
+	e.code = (uint16_t)c->real_id[k];
+	e.value = count;
+	if (write(c->ff, &e, sizeof e) != (ssize_t)sizeof e)
+		fprintf(stderr, "portkeys: the port's rumble not played on the joypad: %s\n", strerror(errno));
+}
+#endif
+
 void pkcopy_ff(pkcopy *c)
 {
 #ifdef __linux__
@@ -238,8 +264,18 @@ void pkcopy_ff(pkcopy *c)
 				if (ioctl(c->ff, EVIOCSFF, &fx) < 0) {
 					up.retval = -errno;
 				} else {
-					c->real_id[up.effect.id] = fx.id;
+					const int k = up.effect.id;
+
+					c->real_id[k] = fx.id;
 					up.retval = 0;
+					/* Changed while it plays: played again at once. The
+					 * joypad's ff-memless takes an upload over a playing
+					 * effect off its list of playing ones until its next
+					 * timer, and a stop in that gap never reaches the
+					 * motor, which then runs on (diatom/port/
+					 * rumble_evdev.c does the same) */
+					c->length[k] = fx.replay.length ? fx.replay.length + fx.replay.delay : 0;
+					if (c->count[k] > 0 && (c->until[k] < 0 || now_ms() < c->until[k])) play(c, k, c->count[k]);
 				}
 			}
 			ioctl(c->fd, UI_END_FF_UPLOAD, &up);
@@ -253,21 +289,19 @@ void pkcopy_ff(pkcopy *c)
 			if (er.effect_id < PKCOPY_EFFECTS && c->real_id[er.effect_id] >= 0) {
 				if (c->ff >= 0 && ioctl(c->ff, EVIOCRMFF, c->real_id[er.effect_id]) < 0) er.retval = -errno;
 				c->real_id[er.effect_id] = -1;
+				c->count[er.effect_id] = 0;
 			}
 			ioctl(c->fd, UI_END_FF_ERASE, &er);
 		} else if (e.type == EV_FF && c->ff >= 0) {
 			/* A play or a stop of the copy's effect, or the gain or
 			 * autocentre, which are no effect's */
-			struct input_event out = e;
-
 			if (e.code < PKCOPY_EFFECTS) {
-				if (c->real_id[e.code] < 0) continue;
-				out.code = (uint16_t)c->real_id[e.code];
-			} else if (e.code != FF_GAIN && e.code != FF_AUTOCENTER) {
+				if (c->real_id[e.code] >= 0) play(c, e.code, e.value);
 				continue;
 			}
-			if (write(c->ff, &out, sizeof out) != (ssize_t)sizeof out)
-				fprintf(stderr, "portkeys: the port's rumble not played on the joypad: %s\n", strerror(errno));
+			if (e.code != FF_GAIN && e.code != FF_AUTOCENTER) continue;
+			if (write(c->ff, &e, sizeof e) != (ssize_t)sizeof e)
+				fprintf(stderr, "portkeys: the port's rumble's gain not set: %s\n", strerror(errno));
 		}
 	}
 #else

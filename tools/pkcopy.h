@@ -42,6 +42,9 @@ typedef struct {
 	int     fd;                      /* the copy (uinput), -1 for none */
 	int     ff;                      /* the joypad, opened to write, -1 */
 	int16_t real_id[PKCOPY_EFFECTS]; /* the copy's effect k is the joypad's real_id[k], -1 */
+	int32_t count[PKCOPY_EFFECTS];   /* the plays last asked of it, 0 stopped */
+	int64_t until[PKCOPY_EFFECTS];   /* when they end by themselves, ms; -1 never */
+	int32_t length[PKCOPY_EFFECTS];  /* one play and its delay, ms; 0 until stopped */
 	char    node[64], js[64];        /* the copy's /dev/input nodes, "" when not found */
 } pkcopy;
 
