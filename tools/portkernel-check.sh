@@ -126,5 +126,19 @@ grep -q '^CONFIG_OVERLAY_FS=y$' plastron/buildroot/board/px2/linux-px2.config &&
 	ok "the Pixel 2's fragment of changes says CONFIG_OVERLAY_FS=y (board/px2/linux-px2.config)" ||
 	bad "board/px2/linux-px2.config does not say CONFIG_OVERLAY_FS=y"
 
+# A handheld whose motor is a plain line gives ports rumble through a virtual
+# pad's force feedback (tools/pkmotor.h). Linux before 4.14 hangs a CPU when
+# such a pad goes away while a port holds an effect, so the A133's 4.9 kernel
+# has uinput's later code (the Brick's patches, which the Smart Pro's kernel
+# applies too)
+if grep -q 'pkdev_motor = &' tools/pkdev_brick.c; then
+	cat plastron/buildroot/board/brick/linux/patches/*.patch > "$T/a133"
+	grep -q '^+	init_completion(&request->done);$' "$T/a133" &&
+		grep -q '^+		dev->flush = uinput_dev_flush;$' "$T/a133" &&
+		! grep -q '^+	complete(&request->done);$' "$T/a133" &&
+		ok "the A133's uinput takes a pad with force feedback away safely (the port's rumble)" ||
+		bad "the A133's kernel hangs when a pad with force feedback goes away: no rumble for ports there without the fix"
+fi
+
 echo "portkernel: $fails failed"
 [ "$fails" = 0 ]

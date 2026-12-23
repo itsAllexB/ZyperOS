@@ -13,7 +13,9 @@ CHECKS += check-portkernel
 #| told 0): `OVERLAY_FS`, `TMPFS` and `TMPFS_XATTR` the same way, and the Pixel 2's fragment of
 #| changes says `CONFIG_OVERLAY_FS=y`; a device with ports and no config found fails; and the
 #| Brick's patches as 1.1.1-rc.11 built its kernel (without loop since the trim, and squashfs with
-#| LZ4 alone) fail on those two, and its patches before 0066 on overlayfs and tmpfs's xattrs
+#| LZ4 alone) fail on those two, and its patches before 0066 on overlayfs and tmpfs's xattrs; and
+#| where ports rumble on a plain motor line (`pkdev_motor`), the A133's uinput has the later kernels'
+#| code for a pad with force feedback that goes away, which hangs a 4.9 kernel
 
 check-portkernel:
 	@sh tools/portkernel-check.sh
