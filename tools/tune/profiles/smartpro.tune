@@ -1,0 +1,32 @@
+# The TrimUI Smart Pro's speakers, tuned by ear on the handheld with
+# tools/tune's rig (docs/speaker-tuning.md), 2026-12-23, on ZyperOS 1.1.2.
+# Listened to with PSP games and music; not measured with a microphone yet.
+#
+# The two small speakers have a hump in the low mids and little above
+# 10 kHz: the low shelf takes away what they cannot play, the peaks at 218
+# and 401 Hz give the body back, the cuts at 842, 1642 and 3754 Hz take the
+# box and the harshness out, and the wide peak at 11.9 kHz opens the top.
+# The trim is the headroom those boosts need; the compressor is a gentle,
+# wide-knee leveller, and the limiter catches what is left.
+profile 1
+name TrimUI Smart Pro
+trim -11
+eq on
+band loshelf 91 -18 1
+band peak 218 12.5 0.63
+band peak 401 4.5 1
+band peak 3754 -8.5 2.8
+band peak 1642 -7.5 4.37
+band peak 11856 16 0.56
+band peak 842 -10.5 6.19
+comp on
+threshold -27.5
+ratio 1.596
+knee 24
+attack 0.601
+release 2000
+makeup 5
+detector peak
+mix 1
+limiter on
+ceiling -0.5
