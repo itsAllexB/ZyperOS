@@ -290,11 +290,24 @@ class Launcher:
         shutil.rmtree(self.cdir, ignore_errors=True)
 
 
+def to_shelf(L):
+    """SELECT opens MP4 on its Library; Albums, its third row with nothing
+    playing (Playlists, Artists, Albums), is the shelf, whose START word only
+    it draws"""
+    L.key('select')
+    ok = L.waited(lambda: L.drawn('MP4 / Library'), 'SELECT: MP4\'s Library drawn')
+    if ok:
+        L.key('down')
+        L.key('down')
+        L.key('a')
+        ok = L.waited(lambda: L.drawn('Grid'), 'Albums: MP4\'s shelf drawn')
+    return ok
+
+
 def to_now_playing(L):
     """SELECT, A on the first album, A on its first song: Now Playing,
     playing"""
-    L.key('select')
-    ok = L.waited(lambda: L.drawn('MP4 / All'), 'SELECT: MP4\'s shelf drawn')
+    ok = to_shelf(L)
     if ok:
         L.key('a')
         ok = L.waited(lambda: L.drawn('Open Road'), 'A: the album\'s tracks drawn')
@@ -370,13 +383,15 @@ def now_playing(binary, desk, tmp):
               'MP4\'s own lock, over Now Playing drawn live: the song moved on, its title now Night Drive, '
               'and Now Playing drew it under the panel, still locked')
         check(L.unlock(), 'SELECT+START held for Hold to Unlock opens it')
-        # MP4's own key, as it always locked: over the same live picture
+        # MP4's own keys: over the same live picture. On a song they are
+        # SELECT+START (X is the song's More; it locks on a book or a video)
         n, k = L.unlocks(), L.locks()
-        L.key('x')
-        L.waited(lambda: L.locks() > k, 'X: locked')
+        L.ask('press select+start')
+        L.ask('release select+start')
+        L.waited(lambda: L.locks() > k, 'SELECT+START: locked')
         L.daemon.retitle('Open Water', 84.0)
         check(L.waited(lambda: L.drawn('Open Water'), 'the next title drawn under the lock') and L.unlocks() == n,
-              'X on Now Playing locks over the same live picture: Open Water drawn under it, still locked')
+              'SELECT+START on Now Playing locks over the same live picture: Open Water drawn under it, still locked')
         check(L.unlock(), 'and SELECT+START opens it')
     finally:
         L.end()
@@ -389,8 +404,7 @@ def video(binary, desk, tmp):
     try:
         if not (L.waited(L.sock.exists, 'the launcher up') and L.waited(lambda: L.drawn('Open games'), 'the home drawn')):
             return
-        L.key('select')
-        if not L.waited(lambda: L.drawn('MP4 / All'), 'SELECT: MP4\'s shelf drawn'):
+        if not to_shelf(L):
             return
         L.key('a')
         if not L.waited(lambda: L.drawn('Open Road'), 'A: the album\'s tracks drawn'):

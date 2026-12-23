@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* See pixvinyl.h. */
+#include "platform.h"
 #include "pixvinyl.h"
 
 #include "vinyl.h"
@@ -263,7 +264,7 @@ bool pv_ready(SDL_Renderer *r, pv_tex *t, const ds_theme *th, bool dark, unsigne
 	if (still_cells(&c, th, dark, vinyl, tracks)) t->still = texture_of(r, &c);
 	if (top_cells(&c, vinyl)) t->top = texture_of(r, &c);
 	if (arm_cells(&c, th, dark)) t->arm = texture_of(r, &c);
-	t->stage = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, PV_W, PV_H);
+	t->stage = SDL_CreateTexture(r, PLAT_TARGET_FORMAT, SDL_TEXTUREACCESS_TARGET, PV_W, PV_H);
 	if (t->stage) {
 		SDL_SetTextureBlendMode(t->stage, SDL_BLENDMODE_BLEND);
 		SDL_SetTextureScaleMode(t->stage, SDL_ScaleModeNearest);

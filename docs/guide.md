@@ -2813,8 +2813,8 @@ The Pixel 2 has no hardware video decoder that its Linux can use, so its four co
 
 **Repeat**, in MP4's menu on Videos and All only, is how videos play on: `Off`, each once and in order; `One`, the video playing again and again; or `All`, its folder round again. It is `Off` on a new card, changes a video already playing, and leaves music's play mode as it is. With `One` or `All` the controls show its mark before the time left, and the screen stays on while the video plays.
 
-**Lock Screen**, for a pocket: press **X** or **SELECT + START** together on
-any MP4 screen while something plays, pick Lock Screen in MP4's menu, or press
+**Lock Screen**, for a pocket: press **SELECT + START** together on
+any MP4 screen while something plays (on a book or a video, **X** too), pick Lock Screen in MP4's menu, or press
 **MENU+L2** there as on any screen: the same lock, over the same picture. With
 music, a book or a video playing, a press of **POWER** locks it too, anywhere, whatever
 **MENU > Power Button** says; the video does not pause. With

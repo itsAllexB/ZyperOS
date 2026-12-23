@@ -22,6 +22,7 @@
  * while something plays or is paused, MENU is MP4's menu, SELECT with START
  * locks. */
 #include "music_screen.h"
+#include "device/desk.h"   /* desk_note_focus: tools/desk's `state` */
 
 #include "app.h"
 #include "bgm.h"
@@ -191,6 +192,10 @@ static void page_draw(app *a, mpage *p, uint32_t now, uint32_t *wait)
 	        ZYPEROS_ACCENT, UI_LIFT_WASH);
 
 	p->layout(p, &sf, &b);
+	/* What is in front, for tools/desk's `state`: the page by its heading,
+	 * and the row the cursor is on */
+	desk_note_focus(p->heading, p->cursor,
+	                p->n > 0 && p->cursor < p->n && p->name_of ? p->name_of(p->ctx, p->cursor) : "");
 	/* The heading and the place, as the List view has them */
 	snprintf(count, sizeof count, "%d / %d", p->n ? p->cursor + 1 : 0, p->n);
 	cw = ui_text_tabular_width(chrome, count);
