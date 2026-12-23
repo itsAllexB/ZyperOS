@@ -8911,6 +8911,10 @@ int main(int argc, char *argv[])
 		charge_limit_apply();
 		g_aout_policy = aout_load();
 		g_channels = channels_load();
+		/* The speaker's tuning, where the handheld has one (src/spktune.h):
+		 * its file made before MP4's daemon (mp4_setup, below) and the menu
+		 * music's thread start, which look for it then */
+		spktune_init(P_ROOT, plat_profile()->id);
 
 		snprintf(cp, sizeof cp, "%s/cacert.pem", P_ROOT);
 		net_set_ca_path(cp);
@@ -9034,12 +9038,6 @@ int main(int argc, char *argv[])
 	if (!shot_path) texload_start();
 	/* This boot's zyperos.log held to about 2 MB (src/logcap.h) */
 	if (!shot_path) logcap_start();
-
-	/* The speaker's tuning, where the handheld has one (src/spktune.h):
-	 * before the menu music's thread and MP4's player, which look for its
-	 * file when they start. Not for --shot or a headless run, which play
-	 * nothing: the row is still there, from the profile. */
-	spktune_init(P_ROOT, plat_profile()->id);
 
 	/* The interface sounds, which read their files on a thread of their own,
 	 * so the first frame waits for none of them. Not for --shot, which

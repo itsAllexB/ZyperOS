@@ -7,14 +7,35 @@ takes away what the speaker cannot play and evens out what it can, then a
 compressor and a limiter that keep the result at a steady level without
 clipping.
 
-This page says how the tuning chain works, how to run it on a handheld
-today, and how to make a tuning for a handheld that has none.
+This page says how the tuning chain works, how ZyperOS runs it (MENU >
+Sound > Improved Speaker), and how to make a tuning for a handheld that has
+none.
 
 **Status.** This is work in progress and not part of a ZyperOS release. The
-chain, its check, the tuning rig and one profile (the TrimUI Smart Pro's)
-are in the tree. The chain is not yet run by ZyperOS's own programs, and
-there is no row for it in MENU > Sound; "Where this is going" below says
-what is left.
+chain, its check, the tuning rig, the Improved Speaker row and one profile
+(the TrimUI Smart Pro's) are in the tree. "What is left" below says what is
+not done.
+
+## Improved Speaker
+
+MENU > Sound > **Improved Speaker**, under Equalizer, is On or Off, and On
+on a new card. The row is there only on a handheld that has a profile,
+`res/speaker/<handheld id>.tune`; a handheld without one has no row and
+runs nothing.
+
+| part | what it does |
+| --- | --- |
+| `src/spktune.c` (the launcher) | reads the handheld's profile at start, keeps the row's setting (`speaker.tune` in the card's settings, kept only when Off), and writes one shared file, `/run/zyperos/eqtune`: the profile's settings with `on` as the row is, and a bit a program for whose sound is not on the speaker now |
+| `src/eqtune_follow.h` | what a program that plays includes: it maps the file when a stream starts, takes the settings when they change, and runs the chain on 16-bit sound in place |
+| Diatom, MP4 (`mp4d`), the menu music | each runs the chain right after the player's equalizer |
+
+Nothing is sent over a socket for it: a program that starts late, or again,
+finds in the file what the others have. Turning the row Off or On is heard
+at once, as a 20 ms crossfade.
+
+Not tuned: the interface's own sounds and the shelf's video snaps (neither
+goes through the player's equalizer either), and ports and standalone
+emulators.
 
 ## The chain
 
@@ -48,22 +69,30 @@ millisecond of a desktop computer's time for a second of stereo sound. It
 has not been measured on a handheld.
 
 `src/eqtune.h` is the chain, header-only C with no dependencies.
-`tools/eqtune-check.c` holds it to its numbers on test tones:
+`tools/eqtune-check.c` holds it to its numbers on test tones, and
+`make check-eqtune` runs it with every profile in `res/speaker`:
 
 ```sh
-cc -O2 -Wall -Wextra -o eqtune-check tools/eqtune-check.c -lm && ./eqtune-check
+make check-eqtune
 ```
 
 ### The speaker only
 
 A speaker's tuning played into headphones is wrong: it would cut their bass
 and boost their top. On these handhelds the speaker and the headphone jack
-are one ALSA device, and the kernel reports the jack as a switch
-(`SW_HEADPHONE_INSERT`) on the codec's input device. `zytune watch` sleeps
-on that device and, while headphones are in, sets a hold that the chain
-reads: the sound passes as it came. Taking them out brings the tuning back.
-Bluetooth headsets and USB DACs are ALSA devices of their own, and the
-chain is not in their path at all.
+are one ALSA device, so the chain cannot tell by the device it plays into.
+
+The launcher already knows where each program's sound goes
+(`src/audioout.h`: the jack's switch, a USB-C adapter, a Bluetooth headset,
+and which program holds the headset). Every pass it says whose sound is on
+the speaker (`spktune_route`, from `src/aout_route.c`), and the shared file
+carries a hold bit for games, for MP4 and for the menu music. A program
+whose bit is set passes the sound as it came; when the bit clears, the
+tuning is back. Both ways are a 20 ms crossfade.
+
+The rig (below) has no launcher to ask, so its `zytune watch` sleeps on the
+codec's input device for the jack's switch (`SW_HEADPHONE_INSERT`) and
+holds every program at once.
 
 ## A profile
 
@@ -115,37 +144,35 @@ default (flat, compressor off, limiter on at -1 dB). A file is taken whole
 or not at all: a word that is not a setting, or a number out of range, is an
 error that names its line.
 
-Profiles are in `tools/tune/profiles/`, one a handheld, named by the
-handheld's id (`smartpro.tune`).
+Profiles are in `res/speaker/`, one a handheld, named by the handheld's id
+in `config/handhelds` (`smartpro.tune`). Every card carries them all (they
+are a few hundred bytes each) and the launcher reads the one named for the
+handheld it runs on, so a handheld that runs on another's image has its own.
 
-## Running it on a handheld today
+## The tuning rig
 
-The tuning rig (`tools/tune/`, and its `README.md`) puts the chain into a
-running ZyperOS as an ALSA plugin, with nothing of ZyperOS built again. It
-has two uses.
+The rig (`tools/tune/`, and its `README.md`) is how a tuning is found: a
+page on your computer with the equalizer's curve, the compressor's controls
+and meters, driving the handheld over Developer Mode's SSH (the cable or
+Wi-Fi) while a game plays. Each change is heard within 20 ms.
 
-**Tuning live.** A page on your computer with the equalizer's curve, the
-compressor's controls and meters, driving the handheld over Developer
-Mode's SSH (the cable or Wi-Fi) while a game plays. Each change is heard
-within 20 ms.
+It writes the same shared file the launcher does, so there are two ways to
+hear it:
 
-**Living with a tuning.** `bridge.py install` puts a profile on the card and
-has the chain start with the handheld, before any program opens a sound:
+- **On a ZyperOS with Improved Speaker** (this tree): the programs already
+  follow the file. `zytune init` makes it on a handheld with no profile yet,
+  and a game started after that follows the page. Nothing is mounted.
+- **On a ZyperOS without it**: `tune.sh on` puts the chain in as an ALSA
+  plugin, with nothing of ZyperOS built again, and `bridge.py install` has
+  it start with the handheld from a profile on the card:
 
 ```sh
 tools/tune/build.sh
-python tools/tune/bridge.py install --host ADDRESS --key KEYFILE --profile tools/tune/profiles/smartpro.tune
+python tools/tune/bridge.py install --host ADDRESS --key KEYFILE --profile res/speaker/smartpro.tune
 ```
 
-Then restart the handheld. `bridge.py uninstall` takes it out again, and so
-does deleting `Developer/tune/speaker.tune` from the card. An update of
-ZyperOS also takes it out (it adds one marked block to the card's
-`ZyperOS/device.sh`, which an update replaces); run `install` again after
-one.
-
-What the rig covers: games and everything else Diatom runs, MP4 (video and
-music) and the launcher's own sounds, on the speaker. What it does not:
-ports and standalone emulators (a port has an ALSA config of its own).
+`bridge.py uninstall` takes the plugin out again. Use one way or the other:
+with both, the sound goes through the chain twice.
 
 ## Making a profile for another handheld
 
@@ -199,25 +226,21 @@ request what you found:
 - If you can, **a measurement**: a sweep recorded with a measurement
   microphone 30 cm in front of the handheld, with the tuning off and on.
 
-Put the file in `tools/tune/profiles/` under the handheld's id, with notes
-at its top saying who tuned it, when, on which ZyperOS, by ear or measured,
-and what each band is there for. A tuning nobody can explain cannot be
-reviewed.
+Put the file in `res/speaker/` under the handheld's id (`config/handhelds`),
+with notes at its top saying who tuned it, when, on which ZyperOS, by ear
+or measured, and what each band is there for. A tuning nobody can explain
+cannot be reviewed. `make check-eqtune` then reads it as the launcher will.
+That one file is the whole change: the row appears on that handheld.
 
-## Where this is going
+## What is left
 
-The rig is a way to find a tuning and to live with one early. What is meant
-to ship is the chain run by ZyperOS's own programs, as `src/eqdsp.h` is:
-
-- `src/eqtune.h` run after `eqdsp.h` in Diatom, MP4, the launcher's sounds
-  and the ports' plugin, so ports get it too and nothing is mounted.
-- A handheld's profile in its own files (`sd/<device>/`), read at start.
-- A row in MENU > Sound under Equalizer, **Improved Speaker**, on by
-  default, shown only on a handheld that has a profile, and in every
-  language.
-- The speaker only, from the launcher's own knowledge of where the sound
-  goes (`src/audioout.h`), in place of `zytune watch`.
-- The check as one of `make`'s (`mk/checks/check-eqtune.mk`).
+- **Ports and standalone emulators** are not tuned. A port's sound goes
+  through the ports' equalizer plugin (plastron's `zyperos-eq`), which would
+  run the chain the same way, and `portkeys` would keep the hold while the
+  launcher is away.
+- **The interface's own sounds** and **the shelf's video snaps** are not
+  tuned; they do not go through the player's equalizer either.
+- **MP4's own MENU** has an Equalizer row and no Improved Speaker row.
 
 ## Limits known
 

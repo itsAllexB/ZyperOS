@@ -23,7 +23,7 @@ in -> trim -> 8 bands (peak, shelf, high-pass, low-pass, notch) -> compressor ->
 | `tools/tune/zyperos_tune.c` | the chain as a LADSPA plugin, for the handheld's ALSA |
 | `tools/tune/zytune.c` | the handheld's helper: keeps the settings' file, says the meters, loads a profile, watches the headphone jack |
 | `tools/tune/tune.sh` | on the handheld: the chain put in the sound path, and taken out, now or at every start |
-| `tools/tune/profiles/` | the tunings found, one a handheld |
+| `res/speaker/` | the tunings found, one a handheld (ZyperOS reads its own at start: MENU > Sound > Improved Speaker) |
 | `tools/tune/build.sh` | the plugin and the helper built for the handheld |
 | `tools/tune/bridge.py` | on the computer: the page, and the SSH session to the handheld |
 | `tools/tune/ui/index.html` | the page |

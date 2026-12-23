@@ -217,6 +217,10 @@ static int g_gain_want;            /* the volume boost's gain, dB: the socket wr
 static volatile sig_atomic_t g_eq_live;
 #define EQ_LIVE_FRAMES (DEC_RATE * 60 / 1000)
 
+/* The speaker's tuning after the equalizer (src/spktune.h), followed from
+ * the launcher's file (src/eqtune_follow.h). The player thread's alone. */
+static tune_follow g_tune;
+
 static void eq_follow(eq_state *e, int16_t *buf, int n)
 {
 	static unsigned took = (unsigned)-1;
@@ -339,6 +343,11 @@ static void handle(const qcmd *q)
 	case C_NONE:
 		break;
 	case C_PLAY:
+		/* A daemon older than the tuning's file (a launcher that started
+		 * again made it after) looks for it as a file starts, not while one
+		 * plays; one that has it keeps it, so an album's next track does
+		 * not start the chain again */
+		if (!g_tune.share) tune_follow_open(&g_tune, DEC_RATE, TUNE_HOLD_MP4);
 		snprintf(S.path, sizeof S.path, "%s", q->path);
 		/* A PLAY with no speed means normal speed. It used to mean "whatever
 		 * the last one was", and speed is a property of a book, not of the
@@ -454,13 +463,10 @@ static void *player(void *arg)
 {
 	static int16_t buf[CHUNK * DEC_CHANNELS];
 	static eq_state eq;
-	/* The speaker's tuning after the equalizer (src/spktune.h): the launcher
-	 * made its file before it started this program */
-	static tune_follow tune;
 
 	(void)arg;
 	eq_init(&eq, DEC_RATE);
-	tune_follow_open(&tune, DEC_RATE, TUNE_HOLD_MP4);
+	tune_follow_open(&g_tune, DEC_RATE, TUNE_HOLD_MP4);
 	if (!pcm_open(g_dev)) say("%s", pcm_error());
 	pthread_mutex_lock(&S.mu);
 	while (!g_quit) {
@@ -488,7 +494,7 @@ static void *player(void *arg)
 		n = dec_read(g_dec, buf, CHUNK);
 		/* The equalizer on the stereo the file is, then the ears' mix */
 		if (n > 0) eq_follow(&eq, buf, n);
-		if (n > 0 && tune_follow_ready(&tune)) tune_follow_s16(&tune, buf, n);
+		if (n > 0 && tune_follow_ready(&g_tune)) tune_follow_s16(&g_tune, buf, n);
 		if (n > 0) mix_channels(buf, n);
 		if (n > 0 && !pcm_write(buf, n)) { n = -1; lost = true; }
 		/* The bars' copy, with what is still ahead of the listener: a
