@@ -1,0 +1,89 @@
+# The Android app of version 1.1.2 again, with its card fixes
+# (zyperos.com/board/143 and /358), signed with the project's key as
+# release.yml signs it. It publishes nothing: the APK is this run's artifact.
+name: Android 1.1.2 fix
+
+on:
+  push:
+    tags: ["android/v1.1.2-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # The wrapper jar against Gradle's own checksums, before it runs
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+      - name: The project's signing key, for a tag
+        if: github.ref_type == 'tag'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "no ANDROID_KEYSTORE_BASE64: set the Android signing secrets (android/README.md, Releases and signing)" >&2; exit 1; }
+          ( umask 077 && printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks" )
+          echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Unit tests, and the APK signed
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.ANDROID_KEYSTORE_PASSWORD || env.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ github.ref_type == 'tag' && secrets.ANDROID_KEY_ALIAS || env.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ github.ref_type == 'tag' && secrets.ANDROID_KEY_PASSWORD || env.ANDROID_KEY_PASSWORD }}
+        run: |
+          for v in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            eval "test -n \"\$$v\"" || { echo "no $v: set the Android signing secrets (android/README.md, Releases and signing)" >&2; exit 1; }
+          done
+          # The unit tests android.yml runs for a pull request: the Android Gradle Plugin makes
+          # them for the tested build type only, debug, and they run the same code R8 then
+          # shrinks into the release
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease
+      # What a phone will check an update against: the key it was signed
+      # with. A secret holding another key, or an APK at another version,
+      # stops the release here, before anything is uploaded
+      - name: The APK is signed with that key, at this version
+        env:
+          V: 1.1.2
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.ANDROID_KEYSTORE_PASSWORD || env.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ github.ref_type == 'tag' && secrets.ANDROID_KEY_ALIAS || env.ANDROID_KEY_ALIAS }}
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          apk=app/build/outputs/apk/release/app-release.apk
+          test -s "$apk" || { echo "no signed $apk" >&2; exit 1; }
+          want=$(keytool -exportcert -keystore "$ANDROID_KEYSTORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_KEY_ALIAS" | sha256sum | cut -d' ' -f1)
+          # apksigner's wording differs by build-tools version (37.0.0 prints
+          # "V2 Signer: certificate SHA-256 digest:", older ones "Signer #1 ..."),
+          # so read every certificate digest it prints, and require each one to be
+          # the keystore's. No digest at all, or a failed apksigner, stops here
+          if ! "$BT/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/apksigner.out" 2> "$RUNNER_TEMP/apksigner.err"; then
+            echo "apksigner ($BT) rejected the APK:" >&2; cat "$RUNNER_TEMP/apksigner.out" "$RUNNER_TEMP/apksigner.err" >&2; exit 1
+          fi
+          got=$(sed -n 's/^.*[Ss]igner.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.out" | sort -u)
+          echo "signed by $got (apksigner from $(basename "$BT"))"
+          if [ -z "$want" ] || [ -z "$got" ] || [ "$got" != "$want" ]; then
+            echo "the APK isn't signed only with the keystore's key ($want)" >&2
+            grep -v '^WARNING' "$RUNNER_TEMP/apksigner.out" >&2; cat "$RUNNER_TEMP/apksigner.err" >&2; exit 1
+          fi
+          "$BT/aapt2" dump badging "$apk" | grep -q "versionName='$V'" || { echo "the APK's version isn't $V" >&2; exit 1; }
+          rm -f "$ANDROID_KEYSTORE"
+      - name: Name
+        env:
+          V: 1.1.2
+        run: |
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk "../dist/ZyperOS-Installer-$V-Android.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-android
+          path: dist/*
