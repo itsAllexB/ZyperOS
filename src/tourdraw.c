@@ -1810,7 +1810,7 @@ static ch_box choice_box(int n, float i)
 	                 CH_Y, CH_W, CH_H, DS_RADIUS_ROW };
 }
 
-/* The home screen previews, res/tour/home-LAYOUT-THEME.png: loaded the first
+/* The home screen previews, res/tour/home-LAYOUT-THEME.png (design/illustrations/tour in the repo): loaded the first
  * time one is drawn and kept until tour_draw_free. [layout][theme]. */
 static SDL_Texture *prev_tex[3][DS_THEMES];
 static bool prev_tried[3][DS_THEMES];

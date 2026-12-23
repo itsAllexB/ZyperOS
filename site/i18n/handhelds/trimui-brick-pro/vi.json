@@ -41,5 +41,8 @@
  "Does it run on the Brick Pro U or Brick Hammer Pro U?": "Có chạy trên Brick Pro U hoặc Brick Hammer Pro U không?",
  "No. Those are the TG4070, with a Snapdragon chip and Android.": "Không. Đó là TG4070, dùng chip Snapdragon và Android.",
  "Does it change the Brick Pro's own system?": "Có đổi hệ thống gốc của Brick Pro không?",
- "No. ZyperOS runs from its own microSD card. Take it out, and the Brick Pro starts its own system.": "Không. ZyperOS chạy từ thẻ microSD riêng. Rút thẻ ra, Brick Pro sẽ khởi động hệ thống gốc của nó."
+ "No. ZyperOS runs from its own microSD card. Take it out, and the Brick Pro starts its own system.": "Không. ZyperOS chạy từ thẻ microSD riêng. Rút thẻ ra, Brick Pro sẽ khởi động hệ thống gốc của nó.",
+ "Card didn’t start? <a href=\"/fix/\">See what to do</a>.": "Thẻ không khởi động? <a href=\"/fix/\">Xem cách xử lý</a>.",
+ "Can I write the Brick Pro's card with Raspberry Pi Imager or balenaEtcher?": "Tôi có thể ghi thẻ của Brick Pro bằng Raspberry Pi Imager hoặc balenaEtcher không?",
+ "Not on its own: the Brick's image has neither the closed files nor the line that starts a Brick Pro. Use ZyperOS Installer and pick TrimUI Brick Pro, which adds both.": "Không thể dùng riêng: ảnh của Brick không có các tệp đóng lẫn dòng khởi động Brick Pro. Hãy dùng ZyperOS Installer và chọn TrimUI Brick Pro, công cụ thêm cả hai."
 }

@@ -5,6 +5,9 @@ import { tr, tk } from "../i18n.js";
 
 // The names of the steps and kinds; shown with tr(STATUS[s])
 export const STATUS = { new: tk("New"), accepted: tk("Accepted"), progress: tk("In progress"), ready: tk("Ready to test"), released: tk("Released"), closed: tk("Closed"), merged: tk("Merged"), hidden: tk("Hidden"), draft: tk("Draft") };
+// The five steps an open post goes through, and the build it is in, when it is in one
+export const STEPS = ["new", "accepted", "progress", "ready", "released"];
+export const versionOf = r => (r.status === "ready" && r.ready_in) || (r.status === "released" && r.released_in) || "";
 export const KIND = { bug: tk("Bug"), idea: tk("Idea") };
 
 // noAccepted: the list leaves out the plain Accepted, every open item's state

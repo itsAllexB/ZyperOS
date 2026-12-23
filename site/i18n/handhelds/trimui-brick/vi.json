@@ -62,5 +62,6 @@
  "Does the Brick play Nintendo 64, Dreamcast and PSP games on ZyperOS?": "Brick có chơi được game Nintendo 64, Dreamcast và PSP trên ZyperOS không?",
  "Yes. Since ZyperOS 1.1.0 the Brick's graphics chip draws the Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP and Saturn.": "Có. Từ ZyperOS 1.1.0, chip đồ họa của Brick vẽ được Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP và Saturn.",
  "How do I update ZyperOS on the Brick?": "Cập nhật ZyperOS trên Brick thế nào?",
- "From 1.1.1 on, MENU &gt; System Update brings each release over Wi-Fi, with the closed files a new system needs. A card on an older release takes Update card in ZyperOS Installer 1.1.1. Both keep your games, saves, music and settings.": "Từ 1.1.1, MENU &gt; Cập nhật đưa từng bản mới về qua Wi-Fi, kèm các tệp đóng mà hệ thống mới cần. Thẻ đang ở bản cũ hơn thì dùng Update card trong ZyperOS Installer 1.1.1. Cả hai cách đều giữ game, bản lưu, nhạc và cài đặt của bạn."
+ "From 1.1.1 on, MENU &gt; System Update brings each release over Wi-Fi, with the closed files a new system needs. A card on an older release takes Update card in ZyperOS Installer 1.1.1. Both keep your games, saves, music and settings.": "Từ 1.1.1, MENU &gt; Cập nhật đưa từng bản mới về qua Wi-Fi, kèm các tệp đóng mà hệ thống mới cần. Thẻ đang ở bản cũ hơn thì dùng Update card trong ZyperOS Installer 1.1.1. Cả hai cách đều giữ game, bản lưu, nhạc và cài đặt của bạn.",
+ "Card didn’t start? <a href=\"/fix/\">See what to do</a>.": "Thẻ không khởi động? <a href=\"/fix/\">Xem cách xử lý</a>."
 }

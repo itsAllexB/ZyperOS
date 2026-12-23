@@ -56,14 +56,14 @@ def card():
         elif not line.startswith('sys|') and len(f) >= 3 and f[1] in GAMES:
             rows.append(line)        # the PSP's needs and frameskip lines, the DS's pace...
     (OUT / 'root/systems.cfg').write_text('\n'.join(rows) + '\n')
-    (OUT / 'root/system-icons').symlink_to(ROOT / 'res/system-icons', target_is_directory=True)
+    (OUT / 'root/system-icons').symlink_to(ROOT / 'design/systems/system-icons', target_is_directory=True)
     (OUT / 'root/diatom').write_text(DIATOM)
     (OUT / 'root/diatom').chmod(0o755)
     env = os.environ | {'ZYPEROS_HEADLESS': '1', 'SDL_VIDEODRIVER': 'dummy',
                         'SDL_RENDER_DRIVER': 'software', 'ZYPEROS_ROOT': str(OUT / 'root'),
                         'ZYPEROS_CARD': str(OUT), 'ZYPEROS_ROMS': str(OUT / 'Roms'),
                         'ZYPEROS_USERDATA': str(OUT / 'userdata'), 'ZYPEROS_SHARED': str(OUT / 'shared'),
-                        'ZYPEROS_WEB': str(OUT), 'ZYPEROS_FONT': str(ROOT / 'res/fonts/menu.ttf'),
+                        'ZYPEROS_WEB': str(OUT), 'ZYPEROS_FONT': str(ROOT / 'design/fonts/menu.ttf'),
                         'ZYPEROS_DIATOM_SOCKET': str(OUT / 'none.sock')}
     env.pop('ZYPEROS_AUTOLAUNCH', None)
     return env

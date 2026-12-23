@@ -197,6 +197,151 @@
     if (ok) hop();
   });
 
+  // Pictures and videos in a viewer on the page: a picture of the request
+  // or of a comment opens there, and the counter, Previous and Next, the
+  // arrow keys or a swipe step through all of the page's pictures and videos
+  // in its order. A picture zooms (a double click or a double tap, a pinch,
+  // + and -, 0 back) and pans while zoomed. Esc, Back, the close button or a
+  // tap beside the picture closes it, and the focus goes back where it was.
+  // The links still open the file itself with no script.
+  const MV = { d: null, list: [], i: 0, from: null, z: { s: 1, x: 0, y: 0 } };
+  function mvItem(el) {
+    const video = el.tagName === "VIDEO";
+    const img = video ? null : el.querySelector("img");
+    return { video, src: video ? el.getAttribute("src") : el.getAttribute("href"), label: video ? el.getAttribute("aria-label") || "" : (img && img.alt) || "" };
+  }
+  function mvZoom(s, x = MV.z.x, y = MV.z.y) {
+    const m = MV.d && MV.d.querySelector(".mvstage img");
+    if (!m) return;
+    s = Math.min(4, Math.max(1, s));
+    // Held so the picture's edge never passes the stage's middle
+    const lx = (s - 1) * m.offsetWidth / 2, ly = (s - 1) * m.offsetHeight / 2;
+    MV.z = { s, x: s === 1 ? 0 : Math.max(-lx, Math.min(lx, x)), y: s === 1 ? 0 : Math.max(-ly, Math.min(ly, y)) };
+    m.style.transform = `translate(${MV.z.x}px, ${MV.z.y}px) scale(${MV.z.s})`;
+    MV.d.classList.toggle("zoomed", MV.z.s > 1);
+  }
+  // Zoom toward a point of the stage (a tap's, a click's), or its middle
+  function mvZoomAt(s, cx, cy) {
+    const st = MV.d.querySelector(".mvstage").getBoundingClientRect();
+    const px = cx - st.left - st.width / 2, py = cy - st.top - st.height / 2, k = s / MV.z.s;
+    mvZoom(s, px - (px - MV.z.x) * k, py - (py - MV.z.y) * k);
+  }
+  function mvShow(i) {
+    const n = MV.list.length;
+    MV.i = (i + n) % n;
+    const it = mvItem(MV.list[MV.i]), stage = MV.d.querySelector(".mvstage");
+    stage.querySelectorAll("video").forEach(v => v.pause());
+    stage.replaceChildren();
+    MV.z = { s: 1, x: 0, y: 0 };
+    MV.d.classList.remove("zoomed");
+    if (it.video) {
+      const v = document.createElement("video");
+      v.controls = true; v.playsInline = true; v.preload = "metadata"; v.src = it.src;
+      if (it.label) v.setAttribute("aria-label", it.label);
+      stage.append(v);
+    } else {
+      const m = new Image();
+      m.src = it.src; m.alt = it.label; m.draggable = false;
+      stage.append(m);
+    }
+    MV.d.querySelector(".mvcount").textContent = n > 1 ? T("{n} of {total}", { n: MV.i + 1, total: n }) : "";
+    MV.d.querySelector(".mvorig").href = it.src;
+    MV.d.querySelectorAll(".mvnav").forEach(b => { b.hidden = n < 2; });
+    // The next and the last pictures load meanwhile
+    for (const j of [MV.i + 1, MV.i - 1]) { const x = mvItem(MV.list[(j + n) % n]); if (!x.video) new Image().src = x.src; }
+  }
+  function mvClose(fromBack) {
+    if (!MV.d || !MV.d.open) return;
+    MV.d.querySelectorAll("video").forEach(v => v.pause());
+    MV.d.close();
+    MV.d.querySelector(".mvstage").replaceChildren();
+    if (!fromBack && history.state && history.state.mview) history.back();
+    if (MV.from && document.contains(MV.from)) MV.from.focus();
+  }
+  function mvMake() {
+    const d = document.createElement("dialog");
+    d.className = "mview";
+    d.setAttribute("aria-label", T("Pictures and videos"));
+    d.innerHTML = `<div class="mvstage"></div><div class="mvbar"><span class="mvcount" aria-live="polite"></span><a class="mvorig" target="_blank" rel="noopener">${esc(T("Open the original"))}</a><button type="button" class="mvclose" aria-label="${esc(T("Close"))}"><span aria-hidden="true">\u00d7</span></button></div><button type="button" class="mvnav mvprev" aria-label="${esc(T("Previous"))}"><span aria-hidden="true">\u2039</span></button><button type="button" class="mvnav mvnext" aria-label="${esc(T("Next"))}"><span aria-hidden="true">\u203a</span></button>`;
+    document.body.append(d);
+    const stage = d.querySelector(".mvstage");
+    d.querySelector(".mvclose").addEventListener("click", () => mvClose(false));
+    d.querySelector(".mvprev").addEventListener("click", () => mvShow(MV.i - 1));
+    d.querySelector(".mvnext").addEventListener("click", () => mvShow(MV.i + 1));
+    // Esc is the dialog's own cancel: closed here, so Back's step goes too
+    d.addEventListener("cancel", e => { e.preventDefault(); mvClose(false); });
+    d.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight") { e.preventDefault(); mvShow(MV.i + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); mvShow(MV.i - 1); }
+      else if (e.key === "Home") { e.preventDefault(); mvShow(0); }
+      else if (e.key === "End") { e.preventDefault(); mvShow(MV.list.length - 1); }
+      else if (e.key === "+" || e.key === "=") mvZoom(MV.z.s * 1.5);
+      else if (e.key === "-") mvZoom(MV.z.s / 1.5);
+      else if (e.key === "0") mvZoom(1);
+    });
+    // A tap beside the picture or the video closes; on it, nothing
+    d.addEventListener("click", e => { if (e.target === d || e.target === stage) mvClose(false); });
+    d.addEventListener("dblclick", e => { if (e.target.tagName === "IMG") mvZoomAt(MV.z.s > 1 ? 1 : 2.5, e.clientX, e.clientY); });
+    // The trackpad's pinch (a wheel with ctrl)
+    stage.addEventListener("wheel", e => { if (e.ctrlKey && stage.querySelector("img")) { e.preventDefault(); mvZoomAt(MV.z.s * Math.exp(-e.deltaY / 100), e.clientX, e.clientY); } }, { passive: false });
+    // Touch and pen: a swipe steps, a pinch zooms, a drag pans while zoomed,
+    // a double tap zooms in or back
+    const pts = new Map();
+    let start = null, pinch = null, lastTap = 0;
+    stage.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) start = { x: e.clientX, y: e.clientY, zx: MV.z.x, zy: MV.z.y, moved: false };
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: MV.z.s }; }
+    });
+    stage.addEventListener("pointermove", e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        mvZoomAt(pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      } else if (start) {
+        const dx = e.clientX - start.x, dy = e.clientY - start.y;
+        if (Math.abs(dx) + Math.abs(dy) > 8) start.moved = true;
+        if (MV.z.s > 1) mvZoom(MV.z.s, start.zx + dx, start.zy + dy);
+      }
+    });
+    const up = e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = null;
+      if (pts.size || !start) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y, was = start;
+      start = null;
+      if (e.type === "pointercancel") return;
+      if (MV.z.s === 1 && was.moved && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { mvShow(MV.i + (dx < 0 ? 1 : -1)); return; }
+      if (e.pointerType !== "mouse" && !was.moved && e.target.tagName === "IMG") {
+        const t = Date.now();
+        if (t - lastTap < 300) { mvZoomAt(MV.z.s > 1 ? 1 : 2.5, e.clientX, e.clientY); lastTap = 0; } else lastTap = t;
+      }
+    };
+    stage.addEventListener("pointerup", up);
+    stage.addEventListener("pointercancel", up);
+    window.addEventListener("popstate", () => mvClose(true));
+    return d;
+  }
+  // A reload while the viewer was open leaves its step in the history: no
+  // viewer is open now, so the step goes, and Back leaves the page as it should
+  try { if (history.state && history.state.mview) history.replaceState(null, ""); } catch {}
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a[data-view]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    MV.d = MV.d || mvMake();
+    MV.list = [...document.querySelectorAll("[data-view]")];
+    MV.from = a;
+    document.querySelectorAll("video").forEach(v => v.pause());
+    MV.d.showModal();
+    history.pushState({ mview: true }, "");
+    mvShow(MV.list.indexOf(a));
+    MV.d.querySelector(".mvclose").focus();
+  });
+
   // Zyper blinks at rest, every three to six seconds (zyper-blink-gap), as
   // on the File Transfer page; he shuts his eyes while a code is typed
   const ms = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-" + n)) || 0;
@@ -219,13 +364,6 @@
   // The board's finder: a changed select shows its list at once
   const finder = document.querySelector("form.finder");
   if (finder) finder.querySelectorAll("select").forEach(x => x.addEventListener("change", () => finder.requestSubmit ? finder.requestSubmit() : finder.submit()));
-  // The language switch: a pick changes the page at once, no button needed
-  for (const x of document.querySelectorAll("select[data-autosubmit]")) {
-    const f = x.form, b = f.querySelector("[data-nojs]");
-    if (b) b.hidden = true;
-    x.addEventListener("change", () => f.submit());
-  }
-
   // Email sign-in: Cloudflare's human check runs when Send is pressed, out of
   // sight; only if it needs a click does it open, in a popup over the page
   const hf = document.querySelector("form[data-human]");
@@ -272,6 +410,7 @@
     closed: T("Closed. The reporter sees why."), merged: T("Merged. Votes and followers moved."), hidden: T("Hidden."), "hidden-comment": T("Comment hidden."),
     blocked: T("Hidden and blocked."), picture: T("Picture added."), video: T("Video added."), logs: T("Logs added. Thank you."), "asked-reporter": T("Asked. You hear when they answer."), "review-again": T("ZyperBot reviews it again in the next 15 minutes."), undone: T("Undone. It is back in To review."), "not-undone": T("Not undone: it changed since ZyperBot's step."), "taken-down": T("Taken down. You can open it again for 30 days."), "close-asked": T("Asked. A maintainer decides."), reopened: T("Open again."), kept: T("Kept open."),
     works: T("Thanks for testing it."), broken: T("Sent to the developers."), sent: T("Sent."), name: T("Name saved."), "not-name": T("That name is the Board's own. Pick another."),
+    "machine-name": T("Give the machine a name."), "machine-max": T("That is the most machines for one person. Remove one first."), "machine-removed": T("Removed. Its token stopped."),
     "messages-on": T("Messages on."), "messages-off": T("Messages off."), copied: T("Copied."),
   };
   const headZy = document.querySelector(".bbar .zy");
@@ -399,6 +538,61 @@
       set(ZB.keepPics(r.file ? [...kept, r.file] : kept, -1));
     });
     thumbs.addEventListener("click", e => { const b = e.target.closest("[data-drop]"); if (b) { note = ""; set(ZB.keepPics(kept, Number(b.dataset.drop))); } });
+  }
+
+  // The Control Room (src/pages/control-room.js): a station opens beside the
+  // line, or under its own card on a phone, with no reload; the address keeps
+  // which one is open. Each minute, while the tab shows, the page is read
+  // again and its content put in place, the open station kept open.
+  const cr = document.getElementById("cr");
+  if (cr) {
+    const narrow = matchMedia("(max-width: 760px)");
+    const sheetOf = id => cr.querySelector(`.xp[data-sheet="${id}"]`), cardOf = id => cr.querySelector(`.st[data-st="${id}"]`);
+    const current = () => { const x = cr.querySelector(".xp:not([hidden])"); return x ? x.dataset.sheet : ""; };
+    // On a phone the open sheet sits in the line, after its station's cell
+    function place() {
+      const id = current(), el = id && sheetOf(id), cell = id && cardOf(id) && cardOf(id).closest(".c"), home = cr.querySelector(".sheets");
+      if (!el || !home) return;
+      if (narrow.matches && cell) { el.style.order = cell.style.order; if (cell.nextElementSibling !== el) cell.after(el); }
+      else if (el.parentNode !== home) { el.style.order = ""; home.append(el); }
+    }
+    function show(id, moved) {
+      const home = cr.querySelector(".sheets");
+      cr.querySelectorAll(".xp").forEach(x => { x.hidden = x.dataset.sheet !== id; x.classList.toggle("in", !!moved && x.dataset.sheet === id); if (x.hidden && home && x.parentNode !== home) { x.style.order = ""; home.append(x); } });
+      cr.querySelectorAll(".st").forEach(c => { const on = c.dataset.st === id; c.classList.toggle("sel", on); c.setAttribute("aria-expanded", String(on)); c.setAttribute("href", on ? "/board/control-room" : "/board/control-room?open=" + c.dataset.st); });
+      place();
+      try { history.replaceState(null, "", id ? "/board/control-room?open=" + id : "/board/control-room"); } catch {}
+    }
+    cr.addEventListener("click", e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      if (e.target.closest("[data-close]")) { e.preventDefault(); const was = current(); show(""); const c = cardOf(was); if (c) c.focus({ preventScroll: true }); return; }
+      if (e.target.closest(".xp")) return;
+      const st = e.target.closest("[data-st]");
+      if (!st) return;
+      e.preventDefault();
+      const id = current() === st.dataset.st && st.classList.contains("st") ? "" : st.dataset.st;
+      show(id, true);
+      const x = id && sheetOf(id).querySelector("[data-close]");
+      if (x) x.focus({ preventScroll: !narrow.matches });
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && current()) { const was = current(); show(""); const c = cardOf(was); if (c) c.focus({ preventScroll: true }); } });
+    narrow.addEventListener("change", place);
+    place();
+    setInterval(async () => {
+      // Not while the tab is away, and not under a name being typed
+      if (document.hidden || cr.querySelector("form:focus-within")) return;
+      const stale = () => { const s = cr.querySelector(".crsrc .stale"); if (s) s.hidden = false; };
+      try {
+        const r = await fetch(location.href, { credentials: "same-origin", headers: { accept: "text/html" } });
+        const next = r.ok && new DOMParser().parseFromString(await r.text(), "text/html").getElementById("cr");
+        if (!next) return stale();
+        const open = current(), had = document.activeElement && cr.contains(document.activeElement) ? document.activeElement.closest("[data-st], [data-close]") : null;
+        cr.innerHTML = next.innerHTML;
+        show(open);
+        const again = had && (had.hasAttribute("data-close") ? open && sheetOf(open).querySelector("[data-close]") : cardOf(had.dataset.st));
+        if (again) again.focus({ preventScroll: true });
+      } catch { stale(); }
+    }, 60000);
   }
 
   // The item's upload: a video is made smaller before Upload sends it

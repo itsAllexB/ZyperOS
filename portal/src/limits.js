@@ -7,6 +7,10 @@ export function waitWords(ms) {
   return min < 60 ? tr("in {n} min", { n: min }) : tr("in {n} h", { n: Math.ceil(min / 60) });
 }
 
+// The Board's own people wait for no count: the limits below and beside the
+// posts, comments, asks, uploads and tools are for everyone else
+export const unlimited = p => !!(p && p.roles && p.roles.has("maint"));
+
 // Simple counted limits in D1: true when this key passed max in its window
 export async function over(db, key, max, windowMs) {
   const w = Math.floor(Date.now() / windowMs);

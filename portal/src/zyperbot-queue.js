@@ -2,7 +2,7 @@
 // reporter's answer, or ready for review. To review, the MCP's inbox, the
 // header's count and #mod-log's notice show a post only when it is ready:
 // after ZyperBot's review, with its drafts or its flag. A post is never held
-// back for good: when ZyperBot is off (no key, no maintainer, the key or
+// back for good: when ZyperBot is off (no key, the key or
 // model refused, the day's reviews spent) or a post has waited
 // ZYPERBOT_WAIT_MAX for it, the post is ready as it was before ZyperBot.
 // Kept apart from zyperbot.js so the pages read it without the API client.
@@ -20,15 +20,8 @@ const num = (v, d) => v === undefined || v === null || v === "" ? d : Math.max(0
 export const conf = env => ({ daily: num(env.ZYPERBOT_DAILY, 40), size: Math.max(1, num(env.ZYPERBOT_BATCH_SIZE, 5)),
   wait: num(env.ZYPERBOT_BATCH_WAIT, 120) * MIN, limit: num(env.ZYPERBOT_BATCH_LIMIT, 180) * MIN, max: num(env.ZYPERBOT_WAIT_MAX, 360) * MIN });
 
-// The maintainer ZyperBot's drafts wait for: the GitHub account in
-// ZYPERBOT_FOR (its number), while it has write access
-export async function maintainer(env) {
-  const gh = String(env.ZYPERBOT_FOR || "").trim();
-  if (!gh) return null;
-  return env.DB.prepare(`SELECT p.id, p.name FROM identities i JOIN role_cache rc ON rc.github_id = i.provider_id JOIN people p ON p.id = i.person_id
-    WHERE i.provider = 'github' AND i.provider_id = ? AND rc.role = 'maint' AND p.blocked = 0 AND p.deleted_at IS NULL`).bind(gh).first();
-}
-export const isOn = async env => !!env.ANTHROPIC_API_KEY && !!(await maintainer(env));
+// ZyperBot is the Board's own: on with its key, for no one maintainer
+export const isOn = async env => !!env.ANTHROPIC_API_KEY;
 
 // The day's share used: reviews and failed tries in 24 hours, and the posts
 // out in a batch now
@@ -43,7 +36,7 @@ export async function active(env) {
   return (await used(env)) < conf(env).daily;
 }
 
-// Each New post by id: { state, since, at, lang, todo, sent }. state is "bot" (with
+// Each New post by id: { state, since, at, lang, todo, sent, undecided }. state is "bot" (with
 // ZyperBot: waiting for a batch, in one, or to be read alone), "reporter"
 // (ZyperBot asked its reporter; it comes back to ZyperBot with the answer)
 // or "review" (ready for the maintainer). since: when it began to wait for
@@ -51,13 +44,25 @@ export async function active(env) {
 // (or has an answer to read) and it is under ZYPERBOT_WAIT_MAX, whether or
 // not ZyperBot takes posts now: a post that went to the maintainer while
 // ZyperBot was stopped still gets its look when it comes back
+// undecided: ready, and ZyperBot gives no step for it (its flag, a review that
+// failed, or a post it did not read in time); not a maintainer's own post, one
+// with a step waiting for an OK, or one whose reporter did not answer
+export const byMaint = "EXISTS (SELECT 1 FROM identities i JOIN role_cache rc ON rc.github_id = i.provider_id WHERE i.person_id = r.person_id AND i.provider = 'github' AND rc.role = 'maint')";
+// A maintainer's own post, on the board as Accepted from the start: for its
+// first day, while nobody works on it, ZyperBot reads it once, for the same
+// thing already on the Board and nothing else. SQL on requests r
+export const ownCheck = t => `(r.status = 'accepted' AND r.created_at > ${Number(t) - DAY} AND ${byMaint})`;
+export async function ownToCheck(env) {
+  return (await env.DB.prepare(`SELECT r.id, r.created_at AS since FROM requests r LEFT JOIN bot_reviews b ON b.request_id = r.id LEFT JOIN bot_sent s ON s.request_id = r.id
+    WHERE ${ownCheck(now())} AND r.lang IS NOT NULL AND b.request_id IS NULL AND s.request_id IS NULL ORDER BY r.created_at`).all()).results;
+}
 export async function reviewStates(env) {
   const on = await active(env);
   const bot = Number(await getSetting(env.DB, "zyperbot_person")) || 0;
   const { max } = conf(env), t = now();
   const rows = (await env.DB.prepare(`SELECT r.id, r.lang, r.created_at, r.asked, r.asked_by, r.asked_at,
-      b.request_id AS reviewed, b.action, b.created_at AS reviewed_at, b.requeued_at, s.request_id AS sent,
-      EXISTS (SELECT 1 FROM identities i JOIN role_cache rc ON rc.github_id = i.provider_id WHERE i.person_id = r.person_id AND i.provider = 'github' AND rc.role = 'maint') AS own,
+      b.request_id AS reviewed, b.action, b.error, b.created_at AS reviewed_at, b.requeued_at, s.request_id AS sent,
+      ${byMaint} AS own,
       EXISTS (SELECT 1 FROM mcp_drafts d WHERE d.request_id = r.id AND d.status = 'waiting' AND d.client != ?) AS drafted
     FROM requests r LEFT JOIN bot_reviews b ON b.request_id = r.id LEFT JOIN bot_sent s ON s.request_id = r.id WHERE r.status = 'new'`).bind(NAME).all()).results;
   const out = new Map();
@@ -71,7 +76,8 @@ export async function reviewStates(env) {
     // Not read yet: with ZyperBot while it takes posts (or holds this one in
     // a batch), for ZYPERBOT_WAIT_MAX at most
     else { at = since + max; todo = at > t; if ((on || x.sent) && todo) state = "bot"; else if (!on && !x.sent) at = since; }
-    out.set(x.id, { state, since, at, lang: x.lang, sent: !!x.sent, todo });
+    const undecided = state === "review" && !asked && !x.own && !x.drafted && (!x.reviewed || !!x.requeued_at || x.action === "flag" || !!x.error || !x.action);
+    out.set(x.id, { state, since, at, lang: x.lang, sent: !!x.sent, todo, undecided });
   }
   return out;
 }

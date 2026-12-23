@@ -15,6 +15,7 @@ import { works, broken } from "../requests.js";
 import { setPlan } from "../plans.js";
 import { sendNew } from "../pages/new.js";
 import { NEEDS } from "../asks.js";
+import { unlimited } from "../limits.js";
 import { STATUS } from "../pages/parts.js";
 import { saveDraft } from "../imports.js";
 
@@ -165,7 +166,7 @@ export async function draftIt(env, person, client, name, raw, why = null) {
   if (name === "done_item" && a.add && a.tick !== undefined) return { error: "Add a line and tick a line in one call each." };
   if (name !== "post" && !a.id) return { error: "Give the item's number (id)." };
   const waiting = (await env.DB.prepare("SELECT COUNT(*) AS c FROM mcp_drafts WHERE person_id = ? AND status = 'waiting'").bind(person.id).first()).c;
-  if (waiting >= MAX_WAITING) return { error: `${MAX_WAITING} drafts already wait for your OK. Approve or drop some on the Board first.` };
+  if (!unlimited(person) && waiting >= MAX_WAITING) return { error: `${MAX_WAITING} drafts already wait for your OK. Approve or drop some on the Board first.` };
   const r = await env.DB.prepare("INSERT INTO mcp_drafts (person_id, client, tool, args, summary, request_id, why, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
     .bind(person.id, client, name, JSON.stringify(a), summary(name, a), n(a.id) || null, why ? oneLine(why) : null, now()).first();
   return { draft: r.id, waiting: `Waiting for your OK: ${env.ORIGIN}/board/inbox/sessions`, summary: summary(name, a) };

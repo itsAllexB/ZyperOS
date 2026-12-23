@@ -3,8 +3,8 @@
  * splash: ZyperOS's boot animation on the Pixel 2, from the moment the panel
  * lights until ZyperOS is ready.
  *
- * The frames are ZyperOS's own boot animation (res/boot/, from its
- * tools/genboot.py), turned onto the portrait panel ahead of time by
+ * The frames are ZyperOS's own boot animation (design/illustrations/boot/, from its
+ * design/tools/genboot.py), turned onto the portrait panel ahead of time by
  * scripts/make-splash-frames.py: the first frame whole, then each one as the
  * band of rows that changed from the one before, zlib'd. An animation may
  * end in a loop, played over and over from a given frame (an idle Zyper

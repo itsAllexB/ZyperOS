@@ -2,7 +2,7 @@
 # Draw each handheld page's social card, site/og/<slug>.png (1200 x 630),
 # from tools/site-og-handheld.html: the handheld's name (the page's name:, or
 # site/devices.json's for its device:), the page's card: line
-# (site/handhelds/<slug>.html) and the handheld's poster (site/models/): the
+# (site/handhelds/<slug>.html) and the handheld's poster (design/handhelds/models/): the
 # R36S's for a handheld with no model of its own, or the screenshot a shot:
 # key names (res/readme/). mk/blog.py points the page's og:image, and its
 # guides' on the blog, at the card.

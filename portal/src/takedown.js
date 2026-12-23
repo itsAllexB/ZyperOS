@@ -10,6 +10,7 @@ import { notify } from "./notify.js";
 import { dropClaim } from "./claims.js";
 import { page, notFound } from "./pages/layout.js";
 import { tr, en, tk } from "./i18n.js";
+import { unlimited } from "./limits.js";
 
 const WHY = {
   bug: { setup: [tk("It was my card, setup or settings"), tk("it was their card, setup or settings")], works: [tk("It works now"), tk("it works now")], mistake: [tk("I posted it by mistake"), tk("they posted it by mistake")] },
@@ -41,7 +42,7 @@ export async function takeDown(req, env, ctx, id) {
     return done(`/board/${id}`, "taken-down");
   }
   // A maintainer kept it open: the same ask waits 7 days, so it cannot become a flood of messages
-  if (await env.DB.prepare("SELECT 1 FROM events WHERE request_id = ? AND text LIKE '% kept it open' AND created_at > ?").bind(id, now() - 7 * 86400000).first())
+  if (!unlimited(p) && await env.DB.prepare("SELECT 1 FROM events WHERE request_id = ? AND text LIKE '% kept it open' AND created_at > ?").bind(id, now() - 7 * 86400000).first())
     return no(id, 429, tr("A maintainer kept it open, as others still have it. You can ask again in a week."));
   await env.DB.prepare("UPDATE requests SET close_ask = ?, close_ask_note = ?, close_ask_at = ? WHERE id = ?").bind(k, note || null, now(), id).run();
   await addEvent(env.DB, id, note ? en('{name} asks to close it: {why}. "{note}"', { name: p.name, why: words(r, k), note }) : en("{name} asks to close it: {why}.", { name: p.name, why: words(r, k) }), p.id);

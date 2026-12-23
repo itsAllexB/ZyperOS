@@ -2,9 +2,12 @@
 
 Bugs and ideas for ZyperOS, at https://zyperos.com/board. Anyone reads it.
 People sign in with Discord, Google or Apple (no password) to post, vote,
-comment and follow; developers sign in with GitHub to claim work. Email
-sign-in links and email updates are there too, but off until `SEND_EMAIL`
-is "on" (Cloudflare's free plan emails only verified addresses). A new
+comment and follow; developers sign in with GitHub to claim work. Someone
+with no Discord, or whose Discord refuses the message, hears of updates by
+email, through Resend (`RESEND_KEY`).
+Updates wait 10 minutes to be joined and a person gets one email in 6 hours at
+most. Signing in by email goes the same way, at most 40 links a day; with no
+`RESEND_KEY` both need `SEND_EMAIL` "on" (Cloudflare's Email Service). A new
 request shows as New until a maintainer (anyone with write access to this
 repository) accepts it. A PR that says `Fixes zyperos.com/board/12` (or
 `Part of ...`) links to it; the merge and the release that has it move it to
@@ -14,7 +17,7 @@ hears so, by email or as a Discord message from Zyper.
 One Cloudflare Worker (`src/index.js`) draws every page on the server, with
 one D1 database (`migrations/`), pictures in R2, and email through
 Cloudflare's Email Service. Its look is the site's: `public/board/board.css`
-carries the tokens `make design` writes (`tools/designdef.py`), and
+carries the tokens `make design` writes (`design/tools/designdef.py`), and
 `tools/gen-header.mjs` copies the site's header and list of handhelds in.
 
 ## Tests
@@ -40,7 +43,11 @@ npx wrangler dev -c wrangler.dev.toml --var ORIGIN:http://127.0.0.1:8787
    then put each `database_id` in its toml; `npx wrangler r2 bucket create
    board-media-dev` (and `board-media`).
 2. **Email:** in Cloudflare, Email Service on the zyperos.com zone, with the
-   sender `board@zyperos.com` allowed for the `EMAIL` binding.
+   sender `board@zyperos.com` allowed for the `EMAIL` binding. For the
+   updates' emails on Cloudflare's free plan, a Resend account with
+   zyperos.com as a domain: its API key (sending access, that domain only)
+   goes in `RESEND_KEY`. Its free plan sends 100 emails a day; one over that
+   is not sent, and its update stays on the bell.
 3. **Turnstile:** a widget for `zyperos.com` (and the try-out host); its site
    key goes in `TURNSTILE_SITE_KEY`, its secret in `TURNSTILE_SECRET`.
 4. **Discord sign-in:** Zyper's application, OAuth2: add the redirect
@@ -80,6 +87,19 @@ npx wrangler dev -c wrangler.dev.toml --var ORIGIN:http://127.0.0.1:8787
    short client secret with the key for each sign-in, so nothing needs
    renewing every 6 months.
 
+11. **Tips (`src/tips.js`):** in Stripe, a webhook to
+   `https://zyperos.com/board/hooks/stripe` with the events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `charge.refunded` and `charge.dispute.created`; its signing secret goes in
+   `STRIPE_WEBHOOK_SECRET`. No Stripe API key: the Worker never acts on the
+   account. Every Payment Link on the tip page has the metadata
+   `project=zyperos-tip` (other payments are passed over) and goes to
+   `https://zyperos.com/tips/thanks` after the payment, with nothing in the
+   address: the thank-you page opens by a cookie of the browser that paid.
+   The repository's owner says yes to each name at `/board/inbox/tips`, and
+   makes the Treat Giver role there: that role alone, no rank. The thank-you
+   page offers the role from then on.
+
 `sh tools/set-secrets.sh dev` (or `prod`) asks for each one in turn, makes the webhook secret and the import token by itself, and puts the webhook secret on the clipboard for GitHub's form. By hand, each secret, typed at the prompt (add `-c wrangler.dev.toml` for the try-out):
 
 ```sh
@@ -100,8 +120,15 @@ goal on the Board first, not its words: it reads the Board's index (the id,
 status and title of every item on the Board and of the ideas closed as not
 planned) beside the 20 items nearest by meaning (with their match, no lower
 limit) and the 10 that share the most words, never ordered by votes. It
-follows my standing decisions in `src/zyperbot-decisions.js`, one line each
-with the item that holds it; edit that list when a decision changes.
+follows the maintainers' standing decisions in `src/zyperbot-decisions.js`, one line each
+with the item that holds it; edit that list when a decision changes. It is
+the Board's own, with its own account, and works for every maintainer alike.
+
+A maintainer's own post is Accepted at once and never in To review. ZyperBot
+reads it once in its first day, only for the same thing already on the Board:
+it merges the post when it is sure (Undo puts it back on the board), and asks
+in the staff channel when it is not. A post for a new handheld game console
+is accepted, one item a model, so people can vote.
 
 From a new post to To review:
 
@@ -120,15 +147,18 @@ From a new post to To review:
      itself, at once, in its own name, and the reporter hears it as from a
      maintainer. The points an accept or a merge gives are held until its
      Undo window ends (7 days), then count; a bug's toy comes then too. It closes only as a game's own bug, not enough to go on, or
-     already done; a close comment with a link, an address or an email is
-     your call instead. To review lists what ZyperBot did in the last 7
+     already done; a close comment with a link, an address or an email is a
+     maintainer's call instead. To review lists what ZyperBot did in the last 7
      days, each with its one line why and an **Undo**: the post goes back to
      New and to To review (an accept's points taken back, a merge's votes
      given back, a close's comment hidden).
    - **Needs your call:** no step; the post reaches To review with
      ZyperBot's line and the items to look at. A post that may not fit
      ZyperOS, or that a standing decision says no to, is always this:
-     ZyperBot never closes a post as not planned.
+     ZyperBot never closes a post as not planned. Zyper says so in the staff
+     channel (`DISCORD_REVIEW_ID`), once, with ZyperBot's line. That is the
+     one thing the maintainers hear on Discord: replies, logs, claims and
+     posts open for a while stay on the bell, with no message and no email.
    - **More context needed:** ZyperBot asks the reporter itself, at once, in
      its own name, with a short note (left out when it carries a link, an
      address or an email). The post waits on the reporter (To review lists
@@ -146,7 +176,7 @@ can. One review a post, and one more after its reporter's answer: an edit
 does not review it again; Review again on To review does (and drops its
 drafts). It sends only the post's title, text and fields, the reporter's own
 comments after its ask, and the Board's index and nearest items: never logs,
-pictures, videos or who posted.
+pictures, videos or who posted (only that a maintainer did, when so).
 
 Use a key for the Board alone, in a Claude Console workspace of its own with
 a monthly spend limit, so a key that leaks costs no more than that limit and
@@ -161,11 +191,8 @@ the API refuses the key or the model, To review says so, and it tries again
 each tick.
 `wrangler.toml` sets:
 
-- `ZYPERBOT_FOR`: the GitHub account number of the maintainer ZyperBot
-  works for (`gh api users/<login> --jq .id`); it needs write access, and
-  ZyperBot is off without one.
 - `ZYPERBOT_CONFIDENCE`: how sure ZyperBot must be to take a step itself
-  (`high`; `medium` lets more through); below it, the post is yours.
+  (`high`; `medium` lets more through); below it, the post is a maintainer's.
 - `ZYPERBOT_DAILY`: reviews and failed tries in 24 hours at most (40; `"0"`
   turns it off); a post stops being tried after 3 calls with no answer.
 - `ZYPERBOT_BATCH_SIZE` (5) and `ZYPERBOT_BATCH_WAIT` (120 minutes): when a
@@ -248,6 +275,115 @@ IMPORT_TOKEN=... node tools/import.mjs drafts.json --to https://zyperos.com
 origin_provider, origin_id, origin_name, origin_url}`. When an author signs in
 with that Discord or GitHub account, their requests become theirs.
 
+## The Control Room
+
+`/board/control-room`, for maintainers: the whole line from a player's report
+to a release, as eleven stations (Reports, Triage, Backlog, Work, Pull
+requests, Build slots, Merge train, main, Test builds, Testers, Release). Each
+has a number against a limit, a lamp, and a mode: Auto (it runs alone), Assist
+(a tool does it and a person says yes) or Manual (a person does it). Under the
+line are twelve alarms, the machines and a log. The page only reads; each
+action on it is a link to the page that does it today. It reads again each
+minute. The rules (limits, lamps, alarms, an item's stage) are
+`src/control-room.js`; the words and the page are `src/pages/control-room.js`.
+
+Three sources, each with its age on the page:
+
+- **The Board's own rows**, read as the page is drawn.
+- **GitHub**, in one read kept for a minute (`githubState` in `src/github.js`,
+  `settings.control_room_github`): the open pull requests with their checks,
+  the merges of the last 7 days, the releases, the checks that run now. It
+  uses `GITHUB_TOKEN`. When GitHub does not answer, the last read stands and
+  the page says how old it is; with no read at all, GitHub's stations show no
+  number and the rest still shows.
+- **A maintainer's machine**, for what only it knows: its build slots and
+  their queue, its merge trains, a handheld in use, free disk, work folders,
+  the last gates. `tools/board-report.py` (Python, standard library only)
+  reads them and sends them once a minute. A machine silent for 5 minutes is
+  shown as silent and its numbers leave the stations.
+
+A machine, once:
+
+1. On the page, under Machines: Add a machine. Its token shows once (the
+   Board keeps its SHA-256). Save it in a file only you can read.
+2. Write `~/.config/zyperos/board-report.json` with the token file and this
+   machine's folders (the script's first lines say what goes in it).
+3. `python3 tools/board-report.py --print` shows the report and sends nothing;
+   with no option it sends once; `--install` runs it each minute (a launchd
+   agent with a copy of the script), `--uninstall` removes that.
+
+A report is `POST /board/machine` with `Authorization: Bearer <token>`: lanes
+of jobs that run and wait, and a few gauges. Any setup fits it:
+
+```json
+{ "lanes": [ { "name": "Build slots", "kind": "build", "slots": 3, "free": 0,
+               "running": [ { "what": "make preflight", "who": "my-fix", "since": 1797960000000, "slots": 3 } ],
+               "waiting": [ { "what": "make check", "who": "study", "since": 1797940000000, "slots": 3,
+                              "session": "local_6d69abcd", "folder": "study", "lane": "first", "place": 1 },
+                            { "what": "merge train e", "who": "gate", "since": 1797950000000, "slots": 3, "place": 2 } ] },
+             { "name": "Merge trains", "kind": "train", "running": [],
+               "waiting": [ { "what": "Train e", "who": "gate", "since": 1797950000000, "prs": [1009, 1005],
+                              "held_by": { "what": "make check", "folder": "study", "session": "local_6d69abcd",
+                                           "since": 1797940000000, "slots": 3 } } ] } ],
+  "gauges": { "disk_free_gb": 212, "folders": 148, "folders_changed": 12 },
+  "gates": [ { "at": 1797900000000, "ok": false, "prs": 7 } ],
+  "flaky": [ { "check": "check-pkkeys", "n": 5 } ] }
+```
+
+`kind` is `build`, `train`, `device` or `other`: the Build slots and Merge
+train stations add up the `build` and `train` lanes of every machine that
+reports; a `device` lane shows in its machine's block. A job may say whose it
+is: `session` (at most 80 of `A-Za-z0-9_-`), `folder` (the work folder it runs
+in), `lane` (`first` for the priority lane, or empty) and `place` (its place in
+the queue); a train that waits may say what holds it, `held_by`, the job at the
+head of the queue. Limits: 8 lanes, 100
+rows a lane (`waiting_total` says how many wait when the list is cut), 30 pull
+requests a row, 200 characters a text, 20 gates, 5 checks, 64 KB, 6 reports a
+minute. A report past a limit is refused whole, with the reason, and the kept
+one stays. Its texts are data: shown escaped. A person has 5 machines at most.
+Only a maintainer's machine is heard: its owner's role is asked of GitHub
+again once a day, as on their own visits, and a blocked or deleted owner's
+machine stops at once. Any maintainer may remove a machine.
+
+Of a job's command the script sends only the safe words: the program, a
+script's name, make's targets and listed settings, the pull requests after
+`--merge`. A command line can carry a secret, so every other word stays on
+the machine.
+
+The twelve alarms are kept over time (`src/alarms.js`, tables `alarms` and
+`alarm_notes`): when each went on and off, who handles it and what they wrote.
+Which alarm is on is only the line's rule in `src/control-room.js`;
+`recordAlarms` there writes the changes: on the Board's timer, before
+`take_alarm`, and from the machines' reports at most once in 5 minutes for the
+whole Board, because it reads the whole line (`alarmsForReport`). An alarm has
+one open row at most. One that comes on again within 15 minutes goes on in its
+row, with its start, holder and notes; later it is a new row. "Review waits" counts the viewer's own drafts, so its row is open
+when it is on for any maintainer. A lit tile says since when, who took it and
+the last note; the open station lists the notes of the last week. Rows go 90
+days after their alarm went off.
+
+The answer to a report is `{ "ok": true, "alarms": [...] }`: every alarm as
+`{ key, level, on, since, taken_client }`. It is the last answer kept in
+`settings.control_room_alarms`, 5 minutes old at most. The script keeps that list in
+`~/Library/Caches/ZyperOS/alarms.json` (beside its cache), so a watcher on the
+machine reads a file and asks the Board nothing. The keys: `queue`, `held`,
+`gates`, `checks`, `conflicts`, `contributors`, `review`, `flaky`, `bot`,
+`reporter`, `disk`, `machine`.
+
+The same line is the MCP's `control_room` tool, for a maintainer's coding tool:
+each job with its `session`, `folder` and `lane`, each alarm with its `key`,
+`since`, `taken_by`, `taken_client` and `note`. Three more tools handle an
+alarm, each with `{ key, note }` (a note is 300 characters at most):
+
+- `take_alarm`: this tool handles it. Refused while another holds it (another
+  person, or another tool of the same person) and its last note is under 30
+  minutes old.
+- `alarm_note`: its holder adds a note.
+- `release_alarm`: its holder lets it go, with a last note.
+
+They are no public change: they run at once, with no draft, and each is kept
+with the tool's name. The holder may still write after the alarm went off.
+
 ## Connecting a coding tool (MCP)
 
 The Board is an MCP server at `https://zyperos.com/board/mcp`. A tool signs
@@ -263,9 +399,11 @@ Then run `/mcp` in Claude Code and choose the server to sign in.
 - **Read the Board** (always): search, one item (with its comments,
   Helpful votes, and links to its pictures and videos), your work, a
   version's plan, an rc's tests, and (maintainers) what waits for review and
-  what became of your drafts (waiting, ran with its link, or dropped).
+  what became of your drafts (waiting, ran with its link, or dropped), and the
+  Control Room.
 - **Change things** (always): claim, comment, post, Works / Still broken,
-  and (maintainers) plan a version, area, Needs design, Done means. A
+  and (maintainers) plan a version, area, Needs design, Done means, and take
+  a Control Room alarm, write on it or let it go. A
   maintainer's public changes (comments, posts, accept, close, merge,
   questions to reporters) become drafts that wait for that maintainer at
   `/board/inbox/sessions`.
@@ -276,7 +414,8 @@ Then run `/mcp` in Claude Code and choose the server to sign in.
 
 Your Board page lists each connected tool, with Cancel. A block or a deleted
 account cancels every tool of that person. Limits: 60 calls a minute and
-30 changes an hour per tool, plus the website's own daily limits.
+30 changes an hour per tool, plus the website's own daily limits. A
+maintainer has none of these (`unlimited` in `src/limits.js`).
 
 Setup: the `OAUTH_KV` KV namespace (tokens and grants, hashed by the
 library), and a second route for the OAuth discovery documents at the site

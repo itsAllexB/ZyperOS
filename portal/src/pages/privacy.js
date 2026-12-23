@@ -6,18 +6,20 @@ import { now } from "../db.js";
 import { currentPerson } from "../auth/session.js";
 import { page } from "./layout.js";
 import { tr } from "../i18n.js";
+import { listChanged } from "../tips.js";
 
 export function privacyPage() {
   return page({ title: tr("Privacy"), body: html`<h1>${tr("Privacy")}</h1>
-<p class="sub">${tr("The board keeps only what it needs to work, and there is no tracking: no ads and no analytics. The pages load the Lexend font from Google Fonts, and the email sign-in uses Cloudflare Turnstile to keep bots out.")}</p>
+<p class="sub">${tr("The board keeps only what it needs to work, and there is no tracking: no ads and no analytics. The email sign-in uses Cloudflare Turnstile to keep bots out.")}</p>
 <h2>${tr("What it keeps")}</h2>
 <ul class="list">
 <li>${tr("Your name on the board, which everyone sees.")}</li>
 <li>${tr("How you sign in: your Discord, GitHub, Google or Apple account id, and the email address Google or GitHub gives (Apple gives none). Nobody else sees these.")}</li>
-<li>${tr("Your email address, to send you a sign-in link and, if you want them, messages about what you follow.")}</li>
+<li>${tr("Your email address, to send you a sign-in link and, if you want them, messages about what you follow.")} ${tr("Resend sends those messages.")}</li>
 <li>${tr("What you post: requests, comments, pictures, votes and follows. Cloudflare Workers AI reads the text of requests and comments to find similar ones and to show text in other languages in English; your words as written stay beside the English.")} ${tr("Claude (Anthropic's API) reads a new request's title, text and fields once, as ZyperBot, for a first review; never your logs, pictures, videos or account.")}</li>
 <li>${tr("Your test reports and their logs, and the bones you earn.")}</li>
 <li>${tr("When your Discord and GitHub accounts were made, and when you joined our Discord, so new accounts wait before their votes count.")}</li>
+<li>${tr("If you leave a tip: the amount, the day and Stripe's number for the payment. Your name and words only if you give them on the thank-you page, and they show only if you ask. Stripe keeps the payment itself; your email and card never reach us.")}</li>
 <li>${tr("A cookie that keeps you signed in for 90 days.")}</li>
 </ul>
 <h2>${tr("Messages")}</h2>
@@ -48,8 +50,12 @@ export async function deleteAccount(req, env) {
     // A new sign-in later is a new person: these must not count twice
     db.prepare("DELETE FROM votes WHERE person_id = ?").bind(p.id),
     db.prepare("UPDATE bones SET status = 'revoked', reason = 'Account deleted' WHERE person_id = ?").bind(p.id),
+    // A tip's name and words go too; the amount stays, with nobody's name
+    db.prepare("UPDATE tips SET name = NULL, words = NULL, state = 'private', person_id = NULL WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM identities WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM sessions WHERE person_id = ?").bind(p.id),
+    // Their machines stop reporting to the Control Room (src/machines.js)
+    db.prepare("DELETE FROM machines WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM updates WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM follows WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM claim_people WHERE person_id = ?").bind(p.id),
@@ -57,6 +63,8 @@ export async function deleteAccount(req, env) {
     db.prepare(`UPDATE people SET name = 'deleted user', email = NULL, discord_created_at = NULL, github_created_at = NULL, discord_joined_at = NULL,
       seasoned_at = NULL, rank_role = NULL, deleted_at = ? WHERE id = ?`).bind(now(), p.id),
   ]);
+  // Their name leaves the site's list of tips now, not when its copy ends
+  await listChanged(env);
   // Tools last: storage trouble here must not leave a half-deleted account
   try { await revokeAllGrants(env, p.id); } catch {}
   return redirect("/board", { "set-cookie": setCookie("zb_s", "", { maxAge: 0 }) });

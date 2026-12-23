@@ -2,7 +2,7 @@
 """The README's drawn pictures, from the design system.
 
     res/readme/hero-light.png, hero-dark.png       the handhelds' banner: their
-                                                   3D renders (site/models/),
+                                                   3D renders (design/handhelds/models/),
                                                    the lockup and one line
     res/readme/numbers-light.png, numbers-dark.png 2 s back in your game, and
                                                    the systems, handhelds and
@@ -48,10 +48,10 @@ PICTURES = {"hero": (1280, 600), "numbers": (1280, 230),
 
 
 def glyphs(*names):
-    """res/pixel/glyphs' sprites, as rows, for the page to draw"""
+    """design/pixel/glyphs' sprites, as rows, for the page to draw"""
     out = {}
     for n in names:
-        rows = (ROOT / f"res/pixel/glyphs/{n}.txt").read_text().splitlines()
+        rows = (ROOT / f"design/pixel/glyphs/{n}.txt").read_text().splitlines()
         out[n] = [r for r in rows if r and not r.startswith("#")]
     return out
 

@@ -20,7 +20,9 @@
 #
 # The unit tests read files from the rest of the repository: the desktop
 # installer's squashfs fixtures, the R36S's r36s-boot.txt, and each plastron
-# board's flavor and genimage.cfg.
+# board's flavor and genimage.cfg. The build takes the design's files from
+# where they are made (app/build.gradle.kts): the font and its license, the
+# lockup at each density, Zyper, and the handhelds' list and posters.
 name: Android installer
 
 on:
@@ -32,6 +34,13 @@ on:
       - plastron/buildroot/board/r36s/r36s-boot.txt
       - plastron/buildroot/board/*/genimage.cfg
       - plastron/buildroot/board/*/*.flavor
+      - design/fonts/menu.ttf
+      - design/fonts/title.ttf
+      - design/fonts/OFL.txt
+      - design/export/android/**
+      - design/handhelds/models/*-poster.webp
+      - res/web/zyper*.svg
+      - site/devices.json
       - .github/workflows/android.yml
   pull_request:
     paths:
@@ -41,6 +50,14 @@ on:
       # Each handheld's card layout, which the data's update_skip is held to
       - plastron/buildroot/board/*/genimage.cfg
       - plastron/buildroot/board/*/*.flavor
+      # The design's files the build takes
+      - design/fonts/menu.ttf
+      - design/fonts/title.ttf
+      - design/fonts/OFL.txt
+      - design/export/android/**
+      - design/handhelds/models/*-poster.webp
+      - res/web/zyper*.svg
+      - site/devices.json
       - .github/workflows/android.yml
   workflow_dispatch:
 

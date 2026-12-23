@@ -10,18 +10,17 @@ import { TOY_ART } from "./gen/pixel.js";
 import { unclaimed } from "./founding.js";
 import { ASSET_V } from "./gen/assets.js";
 import { tr, tk, en, trStored } from "./i18n.js";
+import { tones } from "./pages/pixel.js";
 
-// Zyper's things on the Board's pixel grid: res/pixel/toys/ ("x": the shade
+// Zyper's things on the Board's pixel grid: design/pixel/toys/ ("x": the shade
 // along an edge), shared with the launcher and the site
 const ART = TOY_ART;
 export function mark(name, size = 16) {
   const rows = ART[name], h = rows.length, w = rows[0].length;
-  let d = "", o = "";
-  rows.forEach((r, y) => { for (let x = 0; x < w; x++) { if (r[x] === "X") d += `M${x} ${y}h1v1H${x}z`; else if (r[x] === "x") o += `M${x} ${y}h1v1H${x}z`; } });
-  return raw(`<svg class="pxm" viewBox="0 0 ${w} ${h}" width="${Math.round(size * w / h)}" height="${size}" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${d}"/>${o ? `<path fill="currentColor" fill-opacity=".55" d="${o}"/>` : ""}</svg>`);
+  return raw(`<svg class="pxm" viewBox="0 0 ${w} ${h}" width="${Math.round(size * w / h)}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">${tones(rows)}</svg>`);
 }
 const bone = s => mark("bone", s);
-// Each rank's pixel mark (res/pixel/ranks/, tools/board-art.py), in RANKS' order
+// Each rank's pixel mark (design/pixel/ranks/, design/tools/board-art.py), in RANKS' order
 const RANK_ART = ["pup", "barker", "fetcher", "tracker", "guard", "leader"];
 export const rankMark = i => html`<img class="rkm" src="${`/board/rank-${RANK_ART[i]}.svg?v=${ASSET_V.rank}`}" alt="">`;
 const TAG = raw(`<svg class="t" viewBox="0 0 74 86" aria-hidden="true"><path fill="currentColor" d="M37 2c6 0 10 4 10 9v4h17c4 0 8 4 8 8v52c0 4-4 8-8 8H10c-4 0-8-4-8-8V23c0-4 4-8 8-8h17v-4c0-5 4-9 10-9z"/><circle cx="37" cy="11" r="4" fill="var(--ground)"/></svg>`);

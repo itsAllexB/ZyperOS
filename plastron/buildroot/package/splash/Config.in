@@ -48,7 +48,7 @@ config BR2_PACKAGE_SPLASH_PICTURES
 	  for the package's own (the Pixel 2's and the Brick's): through
 	  DRM the first start's line and bar (first-start*.bin), on a
 	  framebuffer the picture for a card without the closed files
-	  (closed-missing*.bin, ZyperOS's tools/genclosed.py).
+	  (closed-missing*.bin, ZyperOS's design/tools/genclosed.py).
 
 config BR2_PACKAGE_SPLASH_PANELS
 	string "other panels' frames and pictures"

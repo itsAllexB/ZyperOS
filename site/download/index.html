@@ -25,12 +25,11 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/download.css">
 <script src="/downloads.js" defer></script>
 <!--devices:names-->
+<!--devices:writers-->
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -90,17 +89,30 @@
     <!--release:candidate-->
 
     <details class="advanced-downloads" id="card-image">
-      <summary>Card image and checksums <span>For another disk-image writer</span></summary>
-      <div class="advanced-files">
-        <a data-download="image-brick" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-brick.img.xz"><strong>TrimUI Brick card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
-        <a data-download="image-smartpro" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-smartpro.img.xz"><strong>TrimUI Smart Pro card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
-        <a data-download="image-smartpros" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-smartpros.img.xz"><strong>TrimUI Smart Pro S card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
+      <summary>Card images and checksums <span>For ZyperOS Installer</span></summary>
+      <p class="image-group">Write these with ZyperOS Installer: it adds what each handheld needs.</p>
+      <div class="advanced-files" data-image-group="installer">
+        <a data-download="image-brick" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-brick.img.xz"><strong>TrimUI Brick card image</strong><em class="image-chip">Needs ZyperOS Installer</em><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
+        <a data-download="image-smartpro" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-smartpro.img.xz"><strong>TrimUI Smart Pro card image</strong><em class="image-chip">Needs ZyperOS Installer</em><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
+        <a data-download="image-smartpros" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-smartpros.img.xz"><strong>TrimUI Smart Pro S card image</strong><em class="image-chip">Needs ZyperOS Installer</em><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
         <a data-download="image-r36s" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-r36s.img.xz"><strong>R36S card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
-        <a data-download="image-pixel2" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-pixel2.img.xz"><strong>GKD Pixel 2 card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
         <a data-download="image-g350" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-g350.img.xz"><strong>BatleXP G350 card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
+      </div>
+      <p class="image-group">GKD Pixel 2 only: any disk image writer works too.</p>
+      <div class="advanced-files" data-image-group="any">
+        <a data-download="image-pixel2" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-pixel2.img.xz"><strong>GKD Pixel 2 card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
         <a data-download="checksums" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/SHA256SUMS"><strong>SHA256SUMS</strong><span>Check the release files</span></a>
       </div>
+      <p class="image-drop">Already have an image? Drop it on ZyperOS Installer’s window: it writes it with everything the handheld needs.</p>
     </details>
+    <dialog class="image-ask" id="image-ask" aria-labelledby="image-ask-title">
+      <h2 id="image-ask-title" data-ask-title>This handheld needs ZyperOS Installer</h2>
+      <p>The card image alone does not start: ZyperOS Installer adds the handheld’s graphics files as it writes the card. It also writes an image you already downloaded: drop the file on its window.</p>
+      <div class="image-ask-ways">
+        <a class="image-ask-get" href="#choose-computer" data-ask-get>Get ZyperOS Installer</a>
+        <a class="image-ask-image" href="#card-image" data-ask-image>Download the image</a>
+      </div>
+    </dialog>
   </section>
 
   <section class="install-next" aria-labelledby="install-title">

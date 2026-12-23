@@ -475,7 +475,7 @@ def note_art(manifest,where,folder,kind,name,path):
 def card_dirs(card):
     for folder in ['ZyperOS','Roms','userdata','shared']: (card/folder).mkdir(parents=True)
     shutil.copyfile(ROOT/'config/systems.cfg',card/'ZyperOS/systems.cfg')
-    shutil.copytree(ROOT/'res/system-icons',card/'ZyperOS/system-icons')
+    shutil.copytree(ROOT/'design/systems/system-icons',card/'ZyperOS/system-icons')
     (card/'ZyperOS/VERSION').write_text('0.1.0\n')
 
 def stand_in_bios(card):
@@ -563,7 +563,7 @@ def demo_card(card,art,manifest):
         for track in ['01 First Light.mp3','02 Open Road.mp3','03 Home Again.mp3']: (d/track).touch()
     # The tutorial's Menu Music step shows only on a card with tracks
     shutil.copytree(ROOT/'res/bgm',card/'ZyperOS/res/bgm',ignore=shutil.ignore_patterns('*.json'))
-    shutil.copytree(ROOT/'res/tour',card/'ZyperOS/res/tour')
+    shutil.copytree(ROOT/'design/illustrations/tour',card/'ZyperOS/res/tour')
     # The Shader list's pictures (src/shaderdemo.h), each panel's
     shutil.copytree(ROOT/'res/shaderdemo',card/'ZyperOS/res/shaderdemo')
     up=card/'userdata/update';up.mkdir(parents=True)
@@ -681,10 +681,10 @@ def ports_card(card):
 
 def pm_art(card):
     """PortMaster's covers and icon in the card's ZyperOS, as the payload
-    puts them there (res/portmaster)"""
+    puts them there (design/systems/original/utility/portmaster-<name>)"""
     (card/'ZyperOS/portmaster').mkdir(parents=True,exist_ok=True)
     for name in ('cover-light.png','cover-dark.png','icon.png'):
-        shutil.copyfile(ROOT/'res/portmaster'/name,card/'ZyperOS/portmaster'/name)
+        shutil.copyfile(ROOT/'design/systems/original/utility'/f'portmaster-{name}',card/'ZyperOS/portmaster'/name)
 
 def pm_env(env,name,folder):
     """env with name's status file, when it is one of PM_SHOTS"""
@@ -785,14 +785,14 @@ def portal_card(card):
         (card/folder).mkdir(parents=True,exist_ok=True)
     shutil.copyfile(ROOT/'config/systems.cfg',card/'ZyperOS/systems.cfg')
     # The pictures every folder wears on the page, as the card has them
-    shutil.copytree(ROOT/'res/system-icons',card/'ZyperOS/system-icons')
+    shutil.copytree(ROOT/'design/systems/system-icons',card/'ZyperOS/system-icons')
     # The menu music's folder, at the top of the card with the cassette
     (card/'Menu Music').mkdir(exist_ok=True)
 
 def web_dir(web):
     """res/web as mk/payload.sh lays it out on the card"""
     shutil.copytree(ROOT/'res/web',web)
-    for font in ['menu.ttf','title.ttf']: shutil.copyfile(ROOT/'res/fonts'/font,web/font)
+    for font in ['menu.ttf','title.ttf']: shutil.copyfile(ROOT/'design/fonts'/font,web/font)
 
 class DevTools:
     """Just enough of a WebSocket client for Chrome's DevTools protocol:
@@ -927,7 +927,7 @@ def play_shots(chrome,dest,only,manifest):
         dest.mkdir(parents=True,exist_ok=True)
         # res/web as the card has it, the page's faces beside it too
         web_dir(web)
-        for font in ['menu.ttf','title.ttf']: shutil.copyfile(ROOT/'res/fonts'/font,web/'play'/font)
+        for font in ['menu.ttf','title.ttf']: shutil.copyfile(ROOT/'design/fonts'/font,web/'play'/font)
         subprocess.run(['make','-s','build-native/p2d','build-native/p2d-feed'],cwd=ROOT,check=True)
         # The feed stops after PLAY_FRAMES and holds the share as it is until
         # it is told to go, so every shot shows the same still picture
@@ -1017,7 +1017,7 @@ def env_for(card):
     return dict(os.environ, ZYPEROS_HEADLESS='1', SDL_VIDEODRIVER='dummy', SDL_RENDER_DRIVER='software',
                 ZYPEROS_ROOT=str(card/'ZyperOS'),ZYPEROS_CARD=str(card),ZYPEROS_ROMS=str(card/'Roms'),
                 ZYPEROS_USERDATA=str(card/'userdata'),ZYPEROS_SHARED=str(card/'shared'),ZYPEROS_WEB=str(card/'web'),
-                ZYPEROS_FONT=str(ROOT/'res/fonts/menu.ttf'))
+                ZYPEROS_FONT=str(ROOT/'design/fonts/menu.ttf'))
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)

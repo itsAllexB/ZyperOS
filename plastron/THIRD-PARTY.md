@@ -537,5 +537,5 @@ Diatom's.
   buildroot/package/splash/frames.bin, frames-brick.bin,
   frames-brick-light.bin
                    ZyperOS's boot animation, Zyper, from ZyperOS's
-                   tools/genboot.py. GPL-3.0-or-later.
+                   design/tools/genboot.py. GPL-3.0-or-later.
 ```

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "syncd.h"
 #include "xfer_screen.h"
+#include "reportsend.h"
 #include "radl.h"
 #include "hwreport.h"
 #include "ds/mark.h"   /* ds_bar_in */
@@ -721,6 +722,17 @@ void xfer_logs_free(xfer_logs_kit *k)
 	/* the names it kept to hide go with it */
 	memset(k, 0, sizeof *k);
 	free(k);
+}
+
+/* Report a Bug's logs on the card, for the page (hare_set_report): the
+ * pack, its size and time, the code's link kept beside it, the Board's
+ * address */
+static bool xs_report_info(hare_report *o)
+{
+	if (!reportsend_card_info(o->link, sizeof o->link, &o->bytes, &o->when)) return false;
+	reportsend_card_path(o->path, sizeof o->path);
+	snprintf(o->board, sizeof o->board, "%s", report_board_base());
+	return true;
 }
 
 /* Gathered and packed at once, on the screens' thread: tar, waited for as
@@ -1906,6 +1918,7 @@ static bool xs_open(app *a, int way)
 	}
 	t_link = plat_now_ms();
 	hare_set_logs(xfer_logs_pack);
+	hare_set_report(xs_report_info, reportsend_card_remove);
 	hare_set_before_delete(mp4_before_delete);
 	hare_set_after_rename(mp4_after_rename);
 	/* Box art fetched by the page is USB File Transfer's alone (hareart.h);

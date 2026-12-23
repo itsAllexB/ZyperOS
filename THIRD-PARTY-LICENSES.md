@@ -176,7 +176,7 @@ copy, the PICO-8 for Raspberry Pi download they bought from Lexaloffle: its
 `pico8_64` and `pico8.dat` go on that player's card only, in `Bios/PICO-8`,
 under Lexaloffle's license. ZyperOS runs it as a separate program through its
 own script (`sd/zyperos/PICO-8.sh`), as it runs OpenBOR. The Splore entry's art
-(`res/pico8`, `tools/genpico8-art.py`) is ZyperOS's own and uses no part of
+(`design/illustrations/pico8`, `design/tools/genpico8-art.py`) is ZyperOS's own and uses no part of
 Lexaloffle's.
 
 ---
@@ -201,47 +201,50 @@ own) runs on the system's Python 3. It downloads **PortMaster**
 GitHub releases onto the card when the player asks, and PortMaster updates
 itself from then on. ZyperOS carries no part of PortMaster: the other files
 in `res/portmaster/` are ZyperOS's own settings for it, which launch.sh puts
-in PortMaster's folder before each port, and the Ports shelf's art for its
-entry (`cover-light.png`, `cover-dark.png` and `icon.png`), ZyperOS's own
-system art (`res/system-art/original/utility`) with no part of PortMaster's
-logo or any brand's art, under ZyperOS's own license.
+in PortMaster's folder before each port. The Ports shelf's art for its entry
+(`cover-light.png`, `cover-dark.png` and `icon.png` in the card's
+`portmaster` folder) is ZyperOS's own system art
+(`design/systems/original/utility`), with no part of PortMaster's logo or
+any brand's art, under ZyperOS's own license.
 
 ---
 
 ## Files ZyperOS carries
 
-- The system art (`res/system-art/original`, compiled into
-  `res/system-icons`) is ZyperOS's own, under ZyperOS's license: every
+- The system art (`design/systems/original`, compiled into
+  `design/systems/system-icons`) is ZyperOS's own, under ZyperOS's license: every
   console, handheld, shelf symbol, folder and PortMaster's art was drawn for
   ZyperOS, and none of it is taken from another artist's work or from a
-  photograph ([its README](res/system-art/original/README.md) records how
+  photograph ([its README](design/systems/original/README.md) records how
   each was made). The consoles' and programs' names, wordmarks (DOOM,
   PICO-8, TIC-80 and the rest) and hardware designs belong to their owners,
   and no endorsement is implied.
-- `res/fonts/menu.ttf` and `res/fonts/title.ttf` - **Lexend** Regular and
+- `design/fonts/menu.ttf` and `design/fonts/title.ttf` - **Lexend** Regular and
   SemiBold, by The Lexend Project Authors (https://github.com/googlefonts/lexend),
   from Google Fonts, SIL Open Font License 1.1, with the Reserved Font Name
-  "RevReading Lexend"; full text in `res/fonts/OFL.txt`. `menu.ttf` (Regular)
+  "RevReading Lexend"; full text in `design/fonts/OFL.txt`. `menu.ttf` (Regular)
   is the UI face, the in-game menu's, the face of the titles on the cards the
-  launcher generates (src/ui.c) and of tools/gensingles.py's cover;
+  launcher generates (src/ui.c) and of design/tools/gensingles.py's cover;
   `title.ttf` (SemiBold) is the title role's (DESIGN.md 4), the file transfer page's
   bold and the face of system and game titles. The ZyperOS name is not set in a font:
-  tools/zyperdef.py draws its letters as strokes.
-- `res/fonts/zh-menu.otf` and `res/fonts/zh-title.otf` - **Noto Sans SC**
-  2.002 Regular and Bold, and `res/fonts/ja-menu.otf` and
-  `res/fonts/ja-title.otf` - **Noto Sans JP** 2.001 Regular and Bold, by
+  design/tools/zyperdef.py draws its letters as strokes.
+  `design/fonts/web/*.woff2` are the site's and the Board's, the same Lexend as
+  Google Fonts serves it.
+- `design/fonts/zh-menu.otf` and `design/fonts/zh-title.otf` - **Noto Sans SC**
+  2.002 Regular and Bold, and `design/fonts/ja-menu.otf` and
+  `design/fonts/ja-title.otf` - **Noto Sans JP** 2.001 Regular and Bold, by
   Adobe and Google (https://github.com/notofonts/noto-cjk), from Google
   Fonts, SIL Open Font License 1.1, with the Reserved Font Name "Source";
-  full text in `res/fonts/OFL-NotoSansSC.txt` and `OFL-NotoSansJP.txt`. Cut
-  by tools/cjkfont.py to the characters ZyperOS writes and the first level
+  full text in `design/fonts/OFL-NotoSansSC.txt` and `OFL-NotoSansJP.txt`. Cut
+  by design/tools/cjkfont.py to the characters ZyperOS writes and the first level
   of GB 2312 or of JIS X 0208's kanji. The UI's faces in 简体中文 and
   日本語, Lexend having neither, and the faces of Chinese or Japanese text
   in any language.
-- `res/fonts/ko-menu.ttf` and `res/fonts/ko-title.ttf` - **ZyperOS Korean UI**,
+- `design/fonts/ko-menu.ttf` and `design/fonts/ko-title.ttf` - **ZyperOS Korean UI**,
   Regular and Bold subsets of Noto Sans KR variable font v2.002 by Adobe
   (https://github.com/notofonts/noto-cjk), SIL Open Font License 1.1. The
-  full license in `res/fonts/OFL-NotoSansKR.txt` ships in `Licenses/`.
-- `res/fonts/hand.ttf` - **Caveat** SemiBold, by Impallari Type and The
+  full license in `design/fonts/OFL-NotoSansKR.txt` ships in `Licenses/`.
+- `design/fonts/hand.ttf` - **Caveat** SemiBold, by Impallari Type and The
   Caveat Project Authors (https://github.com/googlefonts/caveat), from
   Google Fonts (google/fonts at 82823f5, `ofl/caveat/Caveat[wght].ttf`),
   SIL Open Font License 1.1; full text in `LICENSES/OFL-Caveat.txt`, which
