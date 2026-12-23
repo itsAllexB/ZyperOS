@@ -177,6 +177,38 @@ if [ -n "$pin_new" ] && [ "$pin_new" != "$pin_old" ]; then
 		cp "$ZYPEROS_DIR/freej2me/.pin" "$BIOS_PATH/freej2me_plus.pin"
 fi
 
+# blueMSX's databases and its C-BIOS machines, the free BIOS an MSX2 cartridge
+# starts on with nothing brought (mk/payload.sh), where its core looks,
+# Bios/Machines and Bios/Databases, whenever a new ZyperOS brings other ones
+# or the machines are gone. A player's own are in the same two folders, so a
+# file that is there stays, unless it is one ZyperOS put there and nobody
+# changed since: msx-bios holds the .pin of the last copy, then the sums of
+# those. It is beside the shared states, not in Bios/, which Sync copies to
+# handhelds that may run another ZyperOS. Each file is renamed into place
+# whole, and msx-bios written after the last one, so a full card or a power
+# cut is tried again at the next start
+pin_new=; pin_old=
+msx_new=$ZYPEROS_DIR/bluemsx msx_list=$SHARED_USERDATA_PATH/msx-bios
+[ -f "$msx_new/.pin" ] && read -r pin_new < "$msx_new/.pin"
+[ -d "$BIOS_PATH/Machines" ] && [ -f "$msx_list" ] && read -r pin_old < "$msx_list"
+if [ -n "$pin_new" ] && [ "$pin_new" != "$pin_old" ]; then
+	if (cd "$msx_new" && find Machines Databases -type f) | while IFS= read -r f; do
+		if ! cmp -s "$msx_new/$f" "$BIOS_PATH/$f" 2> /dev/null; then
+			if [ -e "$BIOS_PATH/$f" ]; then
+				sum=$(cd "$BIOS_PATH" && md5sum "$f") || exit 1
+				grep -qxF "$sum" "$msx_list" 2> /dev/null || continue
+			fi
+			mkdir -p "$BIOS_PATH/${f%/*}" && cp "$msx_new/$f" "$BIOS_PATH/$f.part" &&
+				mv "$BIOS_PATH/$f.part" "$BIOS_PATH/$f" ||
+				{ rm -f "$BIOS_PATH/$f.part"; exit 1; }
+		fi
+		(cd "$BIOS_PATH" && md5sum "$f") || exit 1
+	done > "$msx_list.sums"; then
+		{ echo "$pin_new"; cat "$msx_list.sums"; } > "$msx_list.part" && mv "$msx_list.part" "$msx_list"
+	fi
+	rm -f "$msx_list.sums"
+fi
+
 # One log per boot, carrying the launcher and everything it starts. Ten boots
 # kept: this one and zyperos.log.1 to .9, newest first. One wasn't enough: a
 # player's report can come several reboots after the fault. Only the last

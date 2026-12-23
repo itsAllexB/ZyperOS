@@ -230,5 +230,30 @@ fetch_core bluemsx           cb6a7d33d93a23e4089f5cf3d44406b6e45dadc2d0ba429fa71
 fetch_core opera             6d849ed4e515663601a4518f1dbe66a9af9cb82f9e8d7a7bcf73042d8e0947f2
 fetch_core mame2003_plus     81c74e5f1497ba2380706112675c122f8d909272bb99540e0752fe8e2e86a269
 
+# blueMSX's databases and its three C-BIOS machines, from its own tree at the
+# commit the core above is built from: git checks every object by its hash, so
+# the commit names all of it. The core falls back to a C-BIOS machine for a
+# cartridge when the machine it chose is not in Bios/Machines (libretro.c,
+# retro_load_game), so an MSX2 cartridge starts with no BIOS brought. Those
+# paths and no others: the same tree's Machines/Shared Roms holds the BIOS of
+# real MSX computers, which is their makers' and never ships with ZyperOS
+# (mk/payload.sh refuses it). A new core's commit goes here too.
+MSX_PIN=e3086eb5d36d77fa11704cf53dc176686e70127d
+if [ "$(cat "$VENDOR/bluemsx/.pin" 2> /dev/null)" = "$MSX_PIN" ]; then
+	echo "  ok      blueMSX's C-BIOS machines"
+else
+	git init -q "$DL/bluemsx"
+	git -C "$DL/bluemsx" remote add origin https://github.com/libretro/blueMSX-libretro
+	git -C "$DL/bluemsx" fetch -q --depth 1 --filter=blob:none origin "$MSX_PIN"
+	git -C "$DL/bluemsx" archive -o "$DL/bluemsx.tar" "$MSX_PIN:system/bluemsx" Databases \
+		"Machines/MSX - C-BIOS" "Machines/MSX2 - C-BIOS" "Machines/MSX2+ - C-BIOS"
+	mkdir "$DL/msx"
+	tar -C "$DL/msx" -xf "$DL/bluemsx.tar"
+	echo "$MSX_PIN" > "$DL/msx/.pin"
+	rm -rf "$VENDOR/bluemsx"
+	cp -R "$DL/msx" "$VENDOR/bluemsx"
+	echo "  fetched blueMSX's C-BIOS machines"
+fi
+
 echo "vendor/cores ready:"
 ls "$VENDOR/cores"

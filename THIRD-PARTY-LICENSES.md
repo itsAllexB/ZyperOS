@@ -121,6 +121,17 @@ Fonts license, with DejaVu's changes in the public domain), for the text Java
 draws on a system without fontconfig; its license is beside it,
 `lib/fonts/LICENSE-DejaVu`.
 
+### The BIOS MSX2 cartridges start on
+
+`ZyperOS/bluemsx`, which ZyperOS copies into `Bios/`, is C-BIOS
+(http://cbios.sourceforge.net), a BIOS for MSX computers written from
+scratch: the machines `MSX - C-BIOS`, `MSX2 - C-BIOS` and `MSX2+ - C-BIOS`,
+as https://github.com/libretro/blueMSX-libretro has them at e3086eb
+(`system/bluemsx/Machines`). BSD-2-Clause; its notice, conditions and
+disclaimer ship beside each machine, `cbios.txt`. The game databases in
+`Databases/` are blueMSX's own, from the same tree, under its GPL-2.0. No
+BIOS of a real MSX is part of it.
+
 ### OpenBOR
 
 `ZyperOS/openbor/OpenBOR` on the Pixel 2's card is OpenBOR, a program of its

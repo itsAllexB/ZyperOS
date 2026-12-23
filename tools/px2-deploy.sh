@@ -71,7 +71,7 @@
 # Then what has to start again, and nothing else, and never with zyperos
 # stop, which would end SSH with nothing to start ZyperOS again:
 #  - launch.sh, device.sh, zyhome, or what launch.sh copies at its start
-#    (scummvm/, ppsspp/, freej2me/, prboom/): the device restarts, as the
+#    (scummvm/, ppsspp/, freej2me/, bluemsx/, prboom/): the device restarts, as the
 #    shell running launch.sh keeps reading the file it opened; a deploy with
 #    --system binds its files again once SSH is back.
 #  - zyperos.elf, or anything else the launcher reads: the launcher, as the
@@ -379,7 +379,7 @@ plan() {
 	reboot= diatom= mp4d= p2d= gauge= launcher= later=
 	while IFS= read -r p; do
 		case $p in
-		launch.sh | device.sh | zyhome | scummvm/* | ppsspp/* | freej2me/* | prboom/*) reboot=1 ;;
+		launch.sh | device.sh | zyhome | scummvm/* | ppsspp/* | freej2me/* | bluemsx/* | prboom/*) reboot=1 ;;
 		diatom | cores/*) diatom=1 launcher=1 ;;
 		mp4d) mp4d=1 ;;
 		p2d) p2d=1 ;;

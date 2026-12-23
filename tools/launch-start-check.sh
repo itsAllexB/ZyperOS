@@ -35,6 +35,11 @@
 #      come up at boot: the log says so, and after that what the Wi-Fi
 #      script (a stand-in for /etc/init.d/wpa_supplicant) said on its
 #      standard error, its why, and nothing of its standard output.
+#  10. blueMSX's databases and C-BIOS machines are copied into Bios/ beside
+#      a player's own, which stay, one of the same name included; a new
+#      ZyperOS's replace the ones nobody changed; a copy that fails (a full
+#      card) leaves no half file and is made at the next start; and a start
+#      with nothing new copies nothing.
 D=${TMPDIR:-/tmp}/zyperos-launch-check.$$
 trap 'rm -rf "$D"' EXIT
 fails=0
@@ -208,6 +213,59 @@ for dev in $(python3 tools/handhelds.py images); do
 	[ ! -f "$U/home-setup.txt" ] || fail "a first start with no zyperos-home.txt made home-setup.txt"
 	rm -rf "$D/bootfs"
 	[ "$fails" = 0 ] && echo "ok $dev: a fresh install's PICO-8 and home's systems copied from the boot partition at the first start only"
+
+	# The MSX2's free BIOS: stand-ins for blueMSX's files, a player's own
+	# machine and a database of theirs under the name of one of ours
+	prepare || continue
+	U=$D/card/.userdata/$dev
+	M="Machines/MSX2 - C-BIOS" new=$D/card/ZyperOS/bluemsx bios=$D/card/Bios
+	list=$D/card/.userdata/shared/msx-bios
+	mkdir -p "$new/$M" "$new/Databases" "$bios/Machines/MSX2+" "$bios/Databases"
+	echo e3086eb > "$new/.pin"
+	echo 'one' > "$new/$M/config.ini"
+	echo 'one' > "$new/$M/cbios.rom"
+	echo 'ours' > "$new/Databases/msxromdb.xml"
+	echo 'ours' > "$new/Databases/msxsysromdb.xml"
+	echo 'theirs' > "$bios/Machines/MSX2+/config.ini"
+	echo 'theirs' > "$bios/Databases/msxromdb.xml"
+	launcher off
+	# A card with no room, for the last file: cp leaves half of it and fails
+	last=$(cd "$new" && find Machines Databases -type f | tail -n 1)
+	cat > "$D/bin/cp" << EOF
+#!/bin/sh
+case \$1 in "$new/$last") printf ha > "\$2"; exit 1 ;; esac
+exec $(command -v cp) "\$@"
+EOF
+	chmod +x "$D/bin/cp"
+	[ "$last" != Databases/msxromdb.xml ] || rm "$bios/Databases/msxromdb.xml"
+	run
+	[ ! -f "$list" ] && [ ! -f "$bios/$last" ] || fail "a copy that failed counts as made"
+	rm "$D/bin/cp"
+	echo 'theirs' > "$bios/Databases/msxromdb.xml"
+	run
+	[ "$(cat "$bios/$M/config.ini" "$bios/$M/cbios.rom" "$bios/Databases/msxsysromdb.xml" 2> /dev/null)" = "one
+one
+ours" ] || fail "blueMSX's files are not all in Bios/: $(cd "$bios" && find . -type f)"
+	[ "$(cat "$bios/Machines/MSX2+/config.ini" "$bios/Databases/msxromdb.xml")" = "theirs
+theirs" ] || fail "a player's own MSX2 file was written over"
+	[ -z "$(find "$bios" "${list%/*}" -name '*.part' -o -name '*.sums')" ] || fail "a half file was left"
+	rm "$bios/$M/config.ini"
+	run
+	[ ! -f "$bios/$M/config.ini" ] || fail "a start with nothing new copied blueMSX's files"
+	echo 'one' > "$bios/$M/config.ini"
+	echo 'changed' > "$bios/$M/cbios.rom"
+	echo 2222222 > "$new/.pin"
+	echo 'two' > "$new/$M/config.ini"
+	echo 'two' > "$new/$M/cbios.rom"
+	run
+	[ "$(cat "$bios/$M/config.ini")" = two ] || fail "a new ZyperOS's machine did not replace the last one's"
+	[ "$(cat "$bios/$M/cbios.rom" "$bios/Machines/MSX2+/config.ini" "$bios/Databases/msxromdb.xml")" = "changed
+theirs
+theirs" ] || fail "a file a player changed was written over by a new ZyperOS"
+	rm -rf "$bios/Machines"
+	run
+	[ -f "$bios/$M/config.ini" ] || fail "the machines were not put back after they were deleted"
+	[ "$fails" = 0 ] && echo "ok $dev: the MSX2's free BIOS copied beside a player's own files, which stay"
 
 	# Wi-Fi left on and its radio not coming up at boot, on the handhelds
 	# whose device.sh starts it as the splash ends: the log says so, and then

@@ -588,11 +588,21 @@ int main(void)
 			ck(bios_check_file(msx, games[i], false, dir, &r) == BIOS_MISSING, games[i]);
 		bios_message(&r, sub, sizeof sub);
 		ck(!strcmp(sub, "Needs Machines/ in Bios"), "blueMSX's Machines folder is asked for");
+		ck(bios_check_file(msx, "Snatcher.dsk", false, dir, &r) == BIOS_MISSING && !strcmp(r.name, "Machines/MSX2+/"),
+		   "a disk asks for a real machine");
 		put("Machines", 100);
 		ck(bios_check_file(msx, games[0], false, dir, &r) == BIOS_MISSING, "a file of that name is not the folder");
 		put("Machines", -1);
 		snprintf(sub, sizeof sub, "%s/Machines", dir);
 		ck(mkdir(sub, 0755) == 0 && bios_check_file(msx, games[0], false, dir, &r) == BIOS_OK, "with it, the core is tried");
+		snprintf(sub, sizeof sub, "%s/Machines/MSX2 - C-BIOS", dir);
+		ck(mkdir(sub, 0755) == 0 && bios_check_file(msx, games[0], false, dir, &r) == BIOS_OK &&
+		   bios_check_file(msx, games[3], false, dir, &r) == BIOS_MISSING, "C-BIOS is for cartridges, not disks");
+		rmdir(sub);
+		snprintf(sub, sizeof sub, "%s/Machines/MSX2", dir);
+		ck(mkdir(sub, 0755) == 0 && bios_check_file(msx, games[3], false, dir, &r) == BIOS_OK, "a real MSX2 is one for a disk");
+		rmdir(sub);
+		snprintf(sub, sizeof sub, "%s/Machines", dir);
 		rmdir(sub);
 	}
 

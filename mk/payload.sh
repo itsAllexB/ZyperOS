@@ -237,6 +237,24 @@ if [ -f "$P/cores/freej2me_plus_libretro.so" ]; then
 	   "$VENDOR_DIR/freej2me/.pin" "$P/freej2me/"
 fi
 
+# blueMSX's databases and its three C-BIOS machines, the free BIOS an MSX2
+# cartridge starts on when the player brought none, from its core's own tree
+# (system/bluemsx at the commit the core is built from, mk/fetch-vendor.sh).
+# The core reads them from Bios/Machines and Bios/Databases, which launch.sh
+# fills from here, never over a player's own.
+if [ -f "$P/cores/bluemsx_libretro.so" ]; then
+	[ -f "$VENDOR_DIR/bluemsx/.pin" ] ||
+		{ echo "payload: blueMSX's C-BIOS machines are missing; run mk/fetch-vendor.sh" >&2; exit 1; }
+	# The BIOS of a real MSX is its maker's: C-BIOS's machines alone
+	for m in "$VENDOR_DIR/bluemsx/Machines/"*; do
+		case $m in
+		*" - C-BIOS") ;;
+		*) echo "payload: $m is not a C-BIOS machine, and must not ship" >&2; exit 1 ;;
+		esac
+	done
+	cp -R "$VENDOR_DIR/bluemsx" "$P/bluemsx"
+fi
+
 # Every system on the shelf must have its core on the card.
 #
 # The copy above is a glob: it ships whatever vendor/cores happens to hold and
