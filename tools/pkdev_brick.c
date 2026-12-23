@@ -8,8 +8,13 @@
  * this board's code (its backend is the Brick's). */
 #include "pkdev.h"
 #include "pklayer.h"
+#include "pkmotor.h"
 
+#include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
@@ -37,6 +42,83 @@ const char *const pkdev_menu_fb = "/dev/fb0";
  * (tools/pklayer_sunxi.c). The panel and its turn are read as portkeys
  * starts, so the Brick, the Brick Pro and the Smart Pro are one code. */
 const struct pklayer_ops *const pkdev_layer = &pklayer_sunxi;
+
+/* The motor: PH3 (GPIO 227) on the AXP2202's BLDO3 rail, as Diatom's Brick
+ * port and the launcher run it (diatom/port/brick.c's motor_open,
+ * src/device/brick.c's motor_ready): only with the rail on, which is read and
+ * never written, and the pin made an output that starts low in one step. The
+ * launcher sets it low again when it takes the display back (motor_safe). */
+#define MOTOR_PIN  "/sys/class/gpio/gpio227"
+#define MOTOR_RAIL "axp2202-bldo3"
+
+static bool put(const char *path, const char *text)
+{
+	const int fd = open(path, O_WRONLY | O_CLOEXEC);
+	const bool ok = fd >= 0 && write(fd, text, strlen(text)) == (ssize_t)strlen(text);
+
+	if (fd >= 0) close(fd);
+	return ok;
+}
+
+static void line_of(const char *dir, const char *name, char *out, size_t n)
+{
+	char path[320];
+	ssize_t r;
+	int fd;
+
+	snprintf(path, sizeof path, "/sys/class/regulator/%.200s/%s", dir, name);
+	fd = open(path, O_RDONLY | O_CLOEXEC);
+	r = fd >= 0 ? read(fd, out, n - 1) : -1;
+	if (fd >= 0) close(fd);
+	out[r > 0 ? r : 0] = '\0';
+	out[strcspn(out, "\n")] = '\0';
+}
+
+/* BLDO3's microvolts when it is on, 0 when off, -1 when there is none */
+static long motor_rail(void)
+{
+	DIR *d = opendir("/sys/class/regulator");
+	struct dirent *e;
+	long uv = -1;
+
+	while (d && uv < 0 && (e = readdir(d))) {
+		char v[48];
+
+		if (e->d_name[0] == '.') continue;
+		line_of(e->d_name, "name", v, sizeof v);
+		if (strcmp(v, MOTOR_RAIL)) continue;
+		line_of(e->d_name, "state", v, sizeof v);
+		uv = 0;
+		if (!strcmp(v, "enabled")) {
+			line_of(e->d_name, "microvolts", v, sizeof v);
+			uv = atol(v);
+		}
+	}
+	if (d) closedir(d);
+	return uv;
+}
+
+static int motor_open(void)
+{
+	const long uv = motor_rail();
+	int fd;
+
+	if (uv <= 0) {
+		fprintf(stderr, "portkeys: no rumble for the port: %s %s\n", MOTOR_RAIL, uv < 0 ? "not found" : "off");
+		return -1;
+	}
+	if (access(MOTOR_PIN "/value", F_OK) != 0) put("/sys/class/gpio/export", "227");
+	if (!put(MOTOR_PIN "/direction", "low") ||
+	    (fd = open(MOTOR_PIN "/value", O_WRONLY | O_CLOEXEC)) < 0) {
+		fprintf(stderr, "portkeys: no rumble for the port: gpio227 would not be an output (%s)\n", strerror(errno));
+		return -1;
+	}
+	fprintf(stderr, "portkeys: the port's rumble on PH3 (gpio227), %s at %ld uV\n", MOTOR_RAIL, uv);
+	return fd;
+}
+
+static const pkmotor_line motor_line = { motor_open };
+const struct pkmotor_line *const pkdev_motor = &motor_line;
 
 /* The FN switch, DOWN (1) on, as the launcher reads it (brick.c's
  * plat_fn_switch): read at every step, so a level set under it stays cut.

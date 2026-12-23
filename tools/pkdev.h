@@ -47,6 +47,14 @@ extern const char *const pkdev_menu_fb;
 struct pklayer_ops;
 extern const struct pklayer_ops *const pkdev_layer;
 
+/* The rumble motor where it is a plain line, on or off, that no input device
+ * drives (tools/pkmotor.h): the A133 boards' PH3. NULL where the kernel gives
+ * the motor force feedback, on the joypad (the Pixel 2's) or a device of its
+ * own (the Smart Pro S's), which portkeys finds by itself, and where there is
+ * no motor */
+struct pkmotor_line;
+extern const struct pkmotor_line *const pkdev_motor;
+
 /* Position `vol` (0 to PK_VOL_MAX) on the codec, by its controls on the
  * mixer `mixer` (/dev/snd/controlC0, -1 for none), for the output in use:
  * `jack` a plug in the headphone jack */

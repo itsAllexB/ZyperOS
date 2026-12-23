@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "../src/portpad.h"
@@ -112,10 +113,21 @@ static bool bits(int real, int fd, int ev, int max, unsigned long set)
 }
 #endif
 
-bool pkcopy_open(pkcopy *c, int real, const char *path, const char *uinput)
+uint16_t pkcopy_share(uint16_t strength, int pct, uint16_t gain)
+{
+	if (pct <= 0) return 0;
+	if (pct > 100) pct = 100;
+	return (uint16_t)(((uint64_t)strength * (unsigned)pct * gain + 50u * 0xFFFFu) / (100u * 0xFFFFu));
+}
+
+bool pkcopy_open(pkcopy *c, int real, const char *name, const char *uinput, const char *ff_node,
+                 const pkmotor_line *line, int pct)
 {
 	memset(c, 0, sizeof *c);
 	c->fd = c->ff = -1;
+	c->pct = pct;
+	c->gain = 0xFFFF;
+	pkmotor_init(&c->line, NULL);
 	for (int k = 0; k < PKCOPY_EFFECTS; k++) c->real_id[k] = -1;
 #ifdef __linux__
 	unsigned long ev[NLONGS(EV_MAX + 1)], props[NLONGS(INPUT_PROP_MAX + 1)];
@@ -150,14 +162,26 @@ bool pkcopy_open(pkcopy *c, int real, const char *path, const char *uinput)
 	if (HAS(ev, EV_SW) && (ioctl(c->fd, UI_SET_EVBIT, EV_SW) < 0 ||
 	                       !bits(real, c->fd, EV_SW, SW_MAX, UI_SET_SWBIT)))
 		goto fail;
-	if (HAS(ev, EV_FF)) {
-		step = "its force feedback";
-		if (ioctl(real, EVIOCGEFFECTS, &effects) < 0 || ioctl(c->fd, UI_SET_EVBIT, EV_FF) < 0 ||
-		    !bits(real, c->fd, EV_FF, FF_MAX, UI_SET_FFBIT))
+	/* The motor: on a file of its own, which may write, and whose effects
+	 * the kernel stops and erases when it is closed, however portkeys ends */
+	step = "its force feedback";
+	if (ff_node && ff_node[0] &&
+	    ((c->ff = open(ff_node, O_RDWR | O_NONBLOCK | O_CLOEXEC)) < 0 ||
+	     ioctl(c->ff, EVIOCGEFFECTS, &effects) < 0 || effects <= 0)) {
+		/* A copy with no rumble, rather than no copy */
+		fprintf(stderr, "portkeys: no rumble for the port (%s: %s)\n", ff_node, strerror(errno));
+		if (c->ff >= 0) close(c->ff);
+		c->ff = -1;
+	} else if (c->ff >= 0) {
+		if (ioctl(c->fd, UI_SET_EVBIT, EV_FF) < 0 || !bits(c->ff, c->fd, EV_FF, FF_MAX, UI_SET_FFBIT))
 			goto fail;
 		us.ff_effects_max = (uint32_t)(effects > PKCOPY_EFFECTS ? PKCOPY_EFFECTS : effects);
-		/* Its effects go to the joypad, on a file that may write */
-		c->ff = open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
+	} else if (line) {
+		if (ioctl(c->fd, UI_SET_EVBIT, EV_FF) < 0 || ioctl(c->fd, UI_SET_FFBIT, FF_RUMBLE) < 0 ||
+		    ioctl(c->fd, UI_SET_FFBIT, FF_GAIN) < 0)
+			goto fail;
+		us.ff_effects_max = PKCOPY_EFFECTS;
+		pkmotor_init(&c->line, line);
 	}
 	step = "its properties";
 	if (ioctl(real, EVIOCGPROP(sizeof props), props) >= 0)
@@ -197,9 +221,9 @@ bool pkcopy_open(pkcopy *c, int real, const char *path, const char *uinput)
 		}
 		js_in(dir, c->js, sizeof c->js);
 	}
-	fprintf(stderr, "portkeys: the port's pad, a copy of %s (\"%s\") at %s%s%s%s\n", path, us.name,
+	fprintf(stderr, "portkeys: the port's pad, a copy of %s (\"%s\") at %s%s%s%s%s\n", name, us.name,
 	        c->node[0] ? c->node : "a node not found", c->js[0] ? " and " : "", c->js,
-	        us.ff_effects_max ? ", its rumble on the joypad" : "");
+	        us.ff_effects_max ? ", its rumble on " : "", !us.ff_effects_max ? "" : c->ff >= 0 ? ff_node : "the motor's line");
 	return true;
 fail:
 	fprintf(stderr, "portkeys: no copy of the joypad for the port (%s: %s)\n", step, strerror(errno));
@@ -207,10 +231,125 @@ fail:
 	return false;
 #else
 	(void)real;
-	(void)path;
+	(void)name;
 	(void)uinput;
+	(void)ff_node;
+	(void)line;
 	fprintf(stderr, "portkeys: no copy of the joypad for the port (no uinput on this system)\n");
 	return false;
+#endif
+}
+
+#ifdef __linux__
+/* Effect `k` at the share and the gain that are on, to the motor: 0, or an
+ * errno negated */
+static int upload(pkcopy *c, int k)
+{
+	struct ff_effect fx = c->fx[k];
+
+	if (fx.type == FF_RUMBLE) {
+		fx.u.rumble.strong_magnitude = pkcopy_share(fx.u.rumble.strong_magnitude, c->pct, c->gain);
+		fx.u.rumble.weak_magnitude = pkcopy_share(fx.u.rumble.weak_magnitude, c->pct, c->gain);
+	} else if (fx.type == FF_PERIODIC) {
+		const int16_t m = fx.u.periodic.magnitude;
+		const uint16_t v = pkcopy_share((uint16_t)(m < 0 ? -(m + 1) : m), c->pct, c->gain);
+
+		fx.u.periodic.magnitude = (int16_t)(m < 0 ? -(int)v : (int)v);
+	}
+	if (c->ff >= 0) {
+		/* The motor's own id for an effect uploaded before, a new one for
+		 * the first */
+		fx.id = c->real_id[k];
+		if (ioctl(c->ff, EVIOCSFF, &fx) < 0) return -errno;
+		c->real_id[k] = fx.id;
+		return 0;
+	}
+	if (fx.type != FF_RUMBLE) return -EINVAL;
+	pkmotor_order(&c->line, &(pkm_order){ .op = PKM_UPLOAD, .slot = (uint8_t)k,
+	                                      .strong = fx.u.rumble.strong_magnitude,
+	                                      .weak = fx.u.rumble.weak_magnitude,
+	                                      .length = fx.replay.length, .delay = fx.replay.delay });
+	return 0;
+}
+
+static int64_t now_ms(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+/* Whether effect `k` still plays: neither stopped nor at its own end */
+static bool playing(const pkcopy *c, int k)
+{
+	return c->count[k] > 0 && (c->until[k] < 0 || now_ms() < c->until[k]);
+}
+
+/* Effect `k` played `count` times, or stopped: no play at Rumble Off */
+static void play(pkcopy *c, int k, int32_t count)
+{
+	if (count < 0 || c->pct <= 0) count = 0;
+	c->count[k] = count;
+	c->until[k] = c->fx[k].replay.length
+	              ? now_ms() + (int64_t)count * (c->fx[k].replay.length + c->fx[k].replay.delay) : -1;
+	if (c->ff >= 0) {
+		struct input_event e;
+
+		if (c->real_id[k] < 0) return;
+		memset(&e, 0, sizeof e);
+		e.type = EV_FF;
+		e.code = (uint16_t)c->real_id[k];
+		e.value = count;
+		if (write(c->ff, &e, sizeof e) != (ssize_t)sizeof e)
+			fprintf(stderr, "portkeys: the port's rumble not played: %s\n", strerror(errno));
+		return;
+	}
+	/* The first rumble starts the line's helper, which knows no effect yet */
+	if (count > 0 && pkmotor_starts(&c->line))
+		for (int i = 0; i < PKCOPY_EFFECTS; i++)
+			if (c->have[i]) upload(c, i);
+	pkmotor_order(&c->line, &(pkm_order){ .op = PKM_PLAY, .slot = (uint8_t)k, .count = count });
+}
+
+/* Effect `k` uploaded, over itself playing perhaps. ff-memless takes an
+ * upload over a playing effect off its list of playing ones until its next
+ * timer, and a stop in that gap never reaches the motor; played again at
+ * once, as SDL and diatom/port/rumble_evdev.c do, it is on the list. */
+static int renew(pkcopy *c, int k)
+{
+	const bool on = playing(c, k);
+	const int r = upload(c, k);
+
+	if (r == 0 && on && c->ff >= 0) play(c, k, c->count[k]);
+	return r;
+}
+
+/* Every effect again, at a share or a gain that changed */
+static void again(pkcopy *c)
+{
+	for (int k = 0; k < PKCOPY_EFFECTS; k++)
+		if (c->have[k]) renew(c, k);
+}
+#endif
+
+void pkcopy_hush(pkcopy *c)
+{
+#ifdef __linux__
+	for (int k = 0; k < PKCOPY_EFFECTS; k++)
+		if (c->have[k] && playing(c, k)) play(c, k, 0);
+#else
+	(void)c;
+#endif
+}
+
+void pkcopy_rumble(pkcopy *c, int pct)
+{
+	if (pct == c->pct) return;
+	if (pct <= 0) pkcopy_hush(c);
+	c->pct = pct;
+#ifdef __linux__
+	again(c);
 #endif
 }
 
@@ -223,24 +362,18 @@ void pkcopy_ff(pkcopy *c)
 	while (read(c->fd, &e, sizeof e) == (ssize_t)sizeof e) {
 		if (e.type == EV_UINPUT && e.code == UI_FF_UPLOAD) {
 			struct uinput_ff_upload up;
-			struct ff_effect fx;
 
 			memset(&up, 0, sizeof up);
 			up.request_id = (uint32_t)e.value;
 			if (ioctl(c->fd, UI_BEGIN_FF_UPLOAD, &up) < 0) continue;
-			fx = up.effect;
-			if (c->ff < 0 || up.effect.id < 0 || up.effect.id >= PKCOPY_EFFECTS) {
-				up.retval = -ENOSYS;
+			if (up.effect.id < 0 || up.effect.id >= PKCOPY_EFFECTS) {
+				up.retval = -EINVAL;
 			} else {
-				/* The joypad's own id for an effect uploaded before, a new
-				 * one for the first */
-				fx.id = c->real_id[up.effect.id];
-				if (ioctl(c->ff, EVIOCSFF, &fx) < 0) {
-					up.retval = -errno;
-				} else {
-					c->real_id[up.effect.id] = fx.id;
-					up.retval = 0;
-				}
+				const int k = up.effect.id;
+
+				c->fx[k] = up.effect;
+				up.retval = renew(c, k);
+				c->have[k] = up.retval == 0;
 			}
 			ioctl(c->fd, UI_END_FF_UPLOAD, &up);
 		} else if (e.type == EV_UINPUT && e.code == UI_FF_ERASE) {
@@ -250,24 +383,24 @@ void pkcopy_ff(pkcopy *c)
 			er.request_id = (uint32_t)e.value;
 			if (ioctl(c->fd, UI_BEGIN_FF_ERASE, &er) < 0) continue;
 			er.retval = 0;
-			if (er.effect_id < PKCOPY_EFFECTS && c->real_id[er.effect_id] >= 0) {
-				if (c->ff >= 0 && ioctl(c->ff, EVIOCRMFF, c->real_id[er.effect_id]) < 0) er.retval = -errno;
-				c->real_id[er.effect_id] = -1;
+			if (er.effect_id < PKCOPY_EFFECTS && c->have[er.effect_id]) {
+				const int k = (int)er.effect_id;
+
+				if (c->ff < 0) pkmotor_order(&c->line, &(pkm_order){ .op = PKM_ERASE, .slot = (uint8_t)k });
+				else if (c->real_id[k] >= 0 && ioctl(c->ff, EVIOCRMFF, c->real_id[k]) < 0) er.retval = -errno;
+				c->real_id[k] = -1;
+				c->have[k] = false;
+				c->count[k] = 0;
 			}
 			ioctl(c->fd, UI_END_FF_ERASE, &er);
-		} else if (e.type == EV_FF && c->ff >= 0) {
-			/* A play or a stop of the copy's effect, or the gain or
-			 * autocentre, which are no effect's */
-			struct input_event out = e;
+		} else if (e.type == EV_FF && e.code < PKCOPY_EFFECTS) {
+			if (c->have[e.code]) play(c, e.code, e.value);
+		} else if (e.type == EV_FF && e.code == FF_GAIN) {
+			const uint16_t g = (uint16_t)(e.value < 0 ? 0 : e.value > 0xFFFF ? 0xFFFF : e.value);
 
-			if (e.code < PKCOPY_EFFECTS) {
-				if (c->real_id[e.code] < 0) continue;
-				out.code = (uint16_t)c->real_id[e.code];
-			} else if (e.code != FF_GAIN && e.code != FF_AUTOCENTER) {
-				continue;
-			}
-			if (write(c->ff, &out, sizeof out) != (ssize_t)sizeof out)
-				fprintf(stderr, "portkeys: the port's rumble not played on the joypad: %s\n", strerror(errno));
+			if (g == c->gain) continue;
+			c->gain = g;
+			again(c);
 		}
 	}
 #else
@@ -283,6 +416,7 @@ void pkcopy_close(pkcopy *c)
 #endif
 	if (c->fd >= 0) close(c->fd);
 	if (c->ff >= 0) close(c->ff);
+	pkmotor_end(&c->line);
 	c->fd = c->ff = -1;
 	c->node[0] = c->js[0] = '\0';
 }

@@ -3740,7 +3740,7 @@ static void pc_start(const char *out, int pad, const char *path)
 		fprintf(stderr, "portkeys: no joypad, so no copy of it for the port\n");
 	} else if (menu_tag && port_hotkeys(menu_tag)) {
 		/* Your PICO-8: its own pad while it has hotkeys (vpad_*) */
-	} else if (pkcopy_open(&PC, pad, path, "/dev/uinput")) {
+	} else if (pkcopy_open(&PC, pad, path, "/dev/uinput", buzz_node, pkdev_motor, pk_rumble_pct(db))) {
 		if (ioctl(pad, EVIOCGRAB, 1) != 0) {
 			fprintf(stderr, "portkeys: the joypad cannot be held (%s); the port reads it, no copy\n",
 			        strerror(errno));
@@ -3814,6 +3814,9 @@ static void pc_resync(int pad, const unsigned long *down)
  * the copy's keys let go of first, so the port holds none when it goes on */
 static void pc_let_go(void)
 {
+	/* Nor its motor on: the port is stopped under the launcher, and cannot
+	 * stop it itself */
+	if (PC.fd >= 0) pkcopy_hush(&PC);
 	if (!pc_held) return;
 	pc_release();
 	if (pc_pad >= 0) ioctl(pc_pad, EVIOCGRAB, 0);
@@ -3840,6 +3843,9 @@ static int pc_poll(long now, int pad)
 		if (ioctl(pad, EVIOCGRAB, 1) == 0) {
 			pc_held = true;
 			zychord_init(&ZC);
+			/* The launcher was up over the port: MENU > Sound > Rumble
+			 * may have changed */
+			pkcopy_rumble(&PC, pk_rumble_pct(db));
 			fprintf(stderr, "portkeys: the joypad held again; the port reads its copy\n");
 		}
 	}

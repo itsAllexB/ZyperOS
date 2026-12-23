@@ -1536,6 +1536,8 @@ Full clocks on a Pixel 2 with a PX30S go up to 1512 MHz at 1.15 V, as GKD's own 
 
 Dreamcast games, PlayStation games (as a DualShock) and Game Boy Color rumble cartridges shake the handheld, and Nintendo 64 games get a Rumble Pak. (The Controller Pak is under [In a game](#in-a-game).) The motor stops while the in-game menu is open.
 
+Ports rumble too, where the port has rumble and it is turned on in its own settings, on every handheld with a motor. **MENU > Sound > Rumble** counts for them as for games, `Off` included.
+
 **How strong.** **MENU > Sound > Rumble** is `Off`, `Low`, `Medium` or `Full` for every game: none, 35%, 65% or all of what a game asks the motor for. `Full` on a new card, as ZyperOS always ran it. Each step buzzes the motor once at its level, so you feel it before you leave the row; in its list, the level under the cursor buzzes as you reach it. In a game whose core uses the motor, the in-game menu's Controls tab has a **Rumble** row too, for **This Game** or the whole system, as **Applies To** says: a game without its own level follows its system's, and a system without its own follows MENU's, which its list marks `Default`. A change reaches the paused game at once. A system that shakes harder than the handheld wants keeps its own share under every level: Doom's rumble is 35%, so `Low` there is 12%. On the TrimUI Brick and the Smart Pro the motor is either on or off, so a level is how much of the time it runs: `Full` all the time, `Medium` 65% and `Low` 35% of it, in steps too quick to feel apart, so the shake is softer. A soft shake is never under a quarter of the time, or the motor would not start.
 
 ## Cheats

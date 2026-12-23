@@ -24,9 +24,15 @@
  * joypad's are and the copy's own are none, so the port finds one pad, at
  * the joypad's place.
  *
- * A port's rumble on the copy is played on the joypad: uploads and erases
- * through uinput's requests, each effect's id on the joypad kept against
- * the copy's, and the plays passed on (pkcopy_ff).
+ * A port's rumble on the copy is played on the handheld's motor, whatever
+ * drives it, so a port rumbles where a Diatom game does: on the joypad's own
+ * force feedback (the Pixel 2, the G350, an R36S with a motor), on the
+ * motor's own device (the Smart Pro S's pwm-vibrator), or on a plain line
+ * (the Brick, the Brick Pro, the Smart Pro: tools/pkmotor.h). The copy
+ * offers force feedback where there is one of them. Each effect the port
+ * uploads is kept here and goes on at MENU > Sound > Rumble's share (Off is
+ * no motor at all) times the gain the port asked for; the gain of the
+ * joypad itself is never written, as it would stay after the port.
  *
  * The parts that are plain logic (which events go on, the line for
  * tools/portroot.c) build anywhere; the device's parts are Linux's. */
@@ -35,20 +41,48 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef __linux__
+#include <linux/input.h>
+#endif
+
+#include "pkmotor.h"
+
 /* A port's pad: the copy's file, the joypad's to write effects to, and the
  * effects' ids on each */
-#define PKCOPY_EFFECTS 16
+#define PKCOPY_EFFECTS PKM_EFFECTS
 typedef struct {
-	int     fd;                      /* the copy (uinput), -1 for none */
-	int     ff;                      /* the joypad, opened to write, -1 */
-	int16_t real_id[PKCOPY_EFFECTS]; /* the copy's effect k is the joypad's real_id[k], -1 */
-	char    node[64], js[64];        /* the copy's /dev/input nodes, "" when not found */
+	int      fd;                      /* the copy (uinput), -1 for none */
+	int      ff;                      /* the motor's force feedback, opened to write, -1 */
+	pkmotor  line;                    /* or its plain line */
+	int      pct;                     /* MENU > Sound > Rumble's share */
+	uint16_t gain;                    /* the port's, 0xFFFF for all of it */
+	int16_t  real_id[PKCOPY_EFFECTS]; /* the copy's effect k is ff's real_id[k], -1 */
+	bool     have[PKCOPY_EFFECTS];
+	int32_t  count[PKCOPY_EFFECTS];   /* the plays last asked of it, 0 stopped */
+	int64_t  until[PKCOPY_EFFECTS];   /* when they end by themselves, ms; -1 never */
+#ifdef __linux__
+	struct ff_effect fx[PKCOPY_EFFECTS]; /* as the port uploaded it */
+#endif
+	char     node[64], js[64];        /* the copy's /dev/input nodes, "" when not found */
 } pkcopy;
 
-/* A copy of the joypad at `path`, open as `real` (read for its
- * capabilities), made through `uinput`. False, with a line on stderr, where
- * it cannot be made; `c->fd` is -1 then. */
-bool pkcopy_open(pkcopy *c, int real, const char *path, const char *uinput);
+/* A copy of the joypad open as `real` (read for its capabilities), made
+ * through `uinput`; `name` its node, for the log. Its motor: the device with
+ * force feedback at `ff_node`, or with none ("") the plain line `line`, or
+ * none (NULL); at `pct` percent. False, with a line on stderr, where it
+ * cannot be made; `c->fd` is -1 then. */
+bool pkcopy_open(pkcopy *c, int real, const char *name, const char *uinput, const char *ff_node,
+                 const pkmotor_line *line, int pct);
+
+/* A strength the port asked for, 0 to 0xFFFF, at `pct` percent and `gain` */
+uint16_t pkcopy_share(uint16_t strength, int pct, uint16_t gain);
+
+/* Rumble's share changed (the in-game menu): the effects follow it, those
+ * playing too; at 0 the motor stops */
+void pkcopy_rumble(pkcopy *c, int pct);
+
+/* Every effect the port plays stopped: the launcher is up over it */
+void pkcopy_hush(pkcopy *c);
 
 /* One event of the joypad, `type` `code` `value`, to the copy as it came.
  * False when the write failed */
@@ -64,7 +98,7 @@ bool pkcopy_put(const pkcopy *c, uint16_t type, uint16_t code, int32_t value);
 bool pkcopy_passes(uint16_t type, uint16_t code);
 
 /* What the port asked of the copy's force feedback, read and done on the
- * joypad: an effect uploaded or erased, played or stopped, the gain. */
+ * motor: an effect uploaded or erased, played or stopped, the gain. */
 void pkcopy_ff(pkcopy *c);
 
 void pkcopy_close(pkcopy *c);

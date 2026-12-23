@@ -58,6 +58,8 @@ const char *const pkdev_menu_fb = NULL;
 /* And the overlay goes on its cursor window, with a copy of the port's
  * file (tools/portkeys.c): no layer of its own */
 const struct pklayer_ops *const pkdev_layer = NULL;
+/* The motor is force feedback: the joypad's, or a device's of its own */
+const struct pkmotor_line *const pkdev_motor = NULL;
 
 #if PKDEV_FN_SW >= 0
 #include "device/profile.h"
