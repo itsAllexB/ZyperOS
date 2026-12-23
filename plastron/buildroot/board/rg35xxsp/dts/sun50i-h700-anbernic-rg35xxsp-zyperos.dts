@@ -288,3 +288,12 @@
 &codec {
 	/delete-property/ hp-det-gpios;
 };
+
+/*
+ * This test card only: LPDDR3 memory, whose supply is 1.2 V. Upstream's tree
+ * holds it at LPDDR4's 1.1 V, always on, so Linux would lower it at its start.
+ */
+&reg_dcdc3 {
+	regulator-min-microvolt = <1200000>;
+	regulator-max-microvolt = <1200000>;
+};

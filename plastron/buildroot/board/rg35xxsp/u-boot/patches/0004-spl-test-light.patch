@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Date: Wed, 23 Dec 2026 12:00:00 +0000
+Subject: [PATCH] H700: SPL shows on the light how the memory's start went
+
+For a test card on a unit nobody here has. The light on PI11 goes on before
+the memory's start, and blinks when no memory answers.
+---
+diff --git a/board/sunxi/board.c b/board/sunxi/board.c
+--- a/board/sunxi/board.c
++++ b/board/sunxi/board.c
+@@ -561,6 +561,24 @@
+ 	spl->dram_size = dram_size >> 20;
+ }
+ 
++/* The light on PI11, on or off. SPL has nothing else to show itself with. */
++static void test_light(int on)
++{
++	sunxi_gpio_set_cfgpin(SUNXI_GPI(11), SUNXI_GPIO_OUTPUT);
++	gpio_direction_output(SUNXI_GPI(11), on);
++}
++
++/* No memory: the light blinks until the power goes off */
++void test_light_blink(void)
++{
++	while (1) {
++		test_light(1);
++		mdelay(300);
++		test_light(0);
++		mdelay(300);
++	}
++}
++
+ void sunxi_board_init(void)
+ {
+ 	int power_failed = 0;
+@@ -644,11 +662,12 @@
+ 	power_failed |= axp_set_sw(IS_ENABLED(CONFIG_AXP_SW_ON));
+ #endif
+ #endif	/* CONFIG_AXPxxx_POWER */
++	test_light(1);
+ 	printf("DRAM:");
+ 	gd->ram_size = sunxi_dram_init();
+ 	printf(" %d MiB\n", (int)(gd->ram_size >> 20));
+ 	if (!gd->ram_size)
+-		hang();
++		test_light_blink();
+ 
+ 	sunxi_spl_store_dram_size(gd->ram_size);
+ 
+diff --git a/lib/panic.c b/lib/panic.c
+--- a/lib/panic.c
++++ b/lib/panic.c
+@@ -18,9 +18,17 @@
+ 
+ static void panic_finish(void) __attribute__ ((noreturn));
+ 
++#ifdef CONFIG_XPL_BUILD
++void test_light_blink(void);
++#endif
++
+ static void panic_finish(void)
+ {
+ 	putc('\n');
++#ifdef CONFIG_XPL_BUILD
++	/* SPL panics when no memory answers; a reset would only start it again */
++	test_light_blink();
++#endif
+ #if defined(CONFIG_PANIC_HANG)
+ 	hang();
+ #else
+--
