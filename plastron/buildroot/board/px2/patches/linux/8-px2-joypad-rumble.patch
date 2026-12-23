@@ -1,7 +1,7 @@
 From: plastron
 Subject: [PATCH] input: rocknix-singleadc-joypad: rumble that holds up on the GKD Pixel 2
 
-Two fixes to the driver's rumble path (its has_rumble side, which the
+Three fixes to the driver's rumble path (its has_rumble side, which the
 GKD Pixel 2's device tree turns on by giving the joypad PWM0).
 
 No mutex in rumble_play_effect(). ff-memless calls it with the input
@@ -20,18 +20,54 @@ pin through the GPIO block, it went low only once the channel had run, at
 any duty. So the motor ran from the moment the pin became PWM0 until a
 game first stopped a rumble. ROCKNIX's 030-pwm-vibra-kick-stuck-boot-state
 did the same for pwm-vibrator with a ramp from 90% duty over 250 ms, felt
-at every boot. This runs the channel once at 0% duty, low on the pin, for
-three periods (3 ms at the device tree's 1 ms), then turns it off: the pin
-reads low from then on, and there is nothing to feel.
+at every boot. So the channel runs from the probe on, at
+0% duty, low on the pin, and there is nothing to feel.
+
+The motor stopped by 0% duty, the channel left on. The driver stopped it
+with pwm_disable(), at whatever duty it had. The kernel's PWM rules
+(Documentation/driver-api/pwm.rst) say a consumer must not rely on the
+output of a disabled PWM, and to use .duty_cycle = 0, .enabled = true
+where the inactive level is needed; and this pin, above, has been seen
+high with its channel off. A pin left high runs the motor until the
+handheld is turned off. The new duty is taken at the end of the running
+period, so a motor's period has to be short: 1 ms in every device tree
+that gives this driver a PWM. Off this way costs the channel's clock,
+which on the RK3326 the backlight's PWM keeps on as well.
 
 ---
- drivers/input/joystick/rocknix-singleadc-joypad.c | 41 ++++++++++++++++++++++++++++------
- 1 file changed, 34 insertions(+), 7 deletions(-)
+ drivers/input/joystick/rocknix-singleadc-joypad.c | 51 +++++++++++++++++++++++++++++++++++++++++++--------
+ 1 file changed, 43 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/joystick/rocknix-singleadc-joypad.c
 --- a/drivers/input/joystick/rocknix-singleadc-joypad.c
 +++ b/drivers/input/joystick/rocknix-singleadc-joypad.c
-@@ -777,21 +777,25 @@
+@@ -260,9 +260,24 @@
+ 	return 0;
+ }
+ 
++/*
++ * Off is 0% duty with the channel on, not pwm_disable(): the output of a
++ * disabled PWM is not to be relied on (Documentation/driver-api/pwm.rst, which
++ * asks for .duty_cycle = 0, .enabled = true where the inactive level is
++ * needed), and a motor whose pin is left high runs until the handheld is
++ * turned off.
++ */
+ static void pwm_vibrator_stop(struct joypad *joypad)
+ {
+-	pwm_disable(joypad->pwm);
++	struct pwm_state state;
++	int err;
++
++	pwm_get_state(joypad->pwm, &state);
++	state.duty_cycle = 0;
++	state.enabled = true;
++	err = pwm_apply_might_sleep(joypad->pwm, &state);
++	if (err)
++		dev_err(joypad->dev, "failed to stop the rumble: %d", err);
+ }
+ 
+ static void pwm_vibrator_play_work(struct work_struct *work)
+@@ -786,21 +801,25 @@
  	if (effect->type != FF_RUMBLE)
  		 return 0;
  
@@ -64,7 +100,7 @@ diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/j
  	schedule_work(&joypad->play_work);
  	return 0;
  }
-@@ -825,6 +829,29 @@
+@@ -834,6 +853,22 @@
  		 return error;
  	}
  
@@ -72,20 +108,13 @@ diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/j
 +	 * On the GKD Pixel 2 (PX30S) the channel comes up latched driving its
 +	 * pin high, which runs the motor, and the off state applied above
 +	 * changes the registers but not the pin: read back from the pin, it
-+	 * stays high until the channel has run once. So run it once, at 0%
-+	 * duty (low on the pin, nothing to feel), for three of its periods,
-+	 * and turn it off again.
++	 * stays high until the channel has run once. So it runs from here on,
++	 * at 0% duty (low on the pin, nothing to feel) while nothing rumbles,
++	 * as pwm_vibrator_stop() leaves it.
 +	 */
 +	state.duty_cycle = 0;
 +	state.enabled = true;
 +	error = pwm_apply_might_sleep(joypad->pwm, &state);
-+	if (!error) {
-+		unsigned long us = (unsigned long)div_u64(state.period, 1000) * 3;
-+
-+		usleep_range(us, us + 1000);
-+		state.enabled = false;
-+		error = pwm_apply_might_sleep(joypad->pwm, &state);
-+	}
 +	if (error) {
 +		dev_err(dev, "failed to settle the PWM's pin: %d", error);
 +		return error;

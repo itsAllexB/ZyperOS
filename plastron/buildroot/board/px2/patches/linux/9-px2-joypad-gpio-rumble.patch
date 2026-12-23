@@ -18,8 +18,8 @@ any level above zero and stops at zero, as mainline's gpio-vibrator
 the motor off. Boards with pwm-names, or with neither, are as before.
 
 ---
- drivers/input/joystick/rocknix-singleadc-joypad.c | 31 ++++++++++++++++++++++++++++++-
- 1 file changed, 30 insertions(+), 1 deletion(-)
+ drivers/input/joystick/rocknix-singleadc-joypad.c | 32 +++++++++++++++++++++++++++++++-
+ 1 file changed, 31 insertions(+), 1 deletions(-)
 
 diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/joystick/rocknix-singleadc-joypad.c
 --- a/drivers/input/joystick/rocknix-singleadc-joypad.c
@@ -33,34 +33,36 @@ diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/j
  	struct work_struct play_work;
  	u16 level;
  	u16 boost_weak;
-@@ -243,6 +245,12 @@
+@@ -242,6 +244,12 @@
+ {
  	struct pwm_state state;
  	int err;
- 
++
 +	/* A motor on a plain line runs at its one speed for any level */
 +	if (joypad->rumble_gpio) {
 +		gpiod_set_value_cansleep(joypad->rumble_gpio, 1);
 +		return 0;
 +	}
-+
+ 
  	pwm_get_state(joypad->pwm, &state);
  	pwm_set_relative_duty_cycle(&state, joypad->level, 0xffff);
- 	state.enabled = true;
-@@ -262,6 +270,10 @@
- 
- static void pwm_vibrator_stop(struct joypad *joypad)
+@@ -271,6 +279,11 @@
  {
+ 	struct pwm_state state;
+ 	int err;
++
 +	if (joypad->rumble_gpio) {
 +		gpiod_set_value_cansleep(joypad->rumble_gpio, 0);
 +		return;
 +	}
- 	pwm_disable(joypad->pwm);
- }
  
-@@ -917,6 +929,22 @@
+ 	pwm_get_state(joypad->pwm, &state);
+ 	state.duty_cycle = 0;
+@@ -931,6 +944,22 @@
+ {
  	int error;
  	struct pwm_state state;
- 
++
 +	/*
 +	 * A motor on a plain GPIO line instead of a PWM channel (the R46H's,
 +	 * rumble-gpios): on while a game asks for any rumble, off when it
@@ -76,11 +78,10 @@ diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/j
 +		dev_info(dev, "rumble setup success (a GPIO line)!\n");
 +		return 0;
 +	}
-+
+ 
  	joypad->pwm = devm_pwm_get(dev, "enable");
  	if (IS_ERR(joypad->pwm)) {
- 		dev_err(dev, "rumble get error\n");
-@@ -1433,7 +1461,8 @@
+@@ -1441,7 +1470,8 @@
  			joypad->amux_count, joypad->bt_gpio_count);
  
  	joypad->has_rumble =

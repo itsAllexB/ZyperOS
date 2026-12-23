@@ -24,7 +24,10 @@
  * OTG controller's vbus-supply, vcc_host on the genuine tree, a fixed 5 V
  * with no switch, as the board has it; PWM0 on and the joypad's rumble as
  * ROCKNIX's tree has it (rocknix-singleadc-joypad's has_rumble needs
- * pwm-names); and the model, as ROCKNIX's tree names it.
+ * pwm-names), but at the Pixel 2's and the G350's 1 ms period, not 200 ms:
+ * a new strength, 0% too, which stops the motor, is taken at the end of the
+ * running period (kernel patch 8-px2-joypad-rumble); and the model, as
+ * ROCKNIX's tree names it.
  */
 &{/} {
 	model = "Powkiddy RGB20S";
@@ -50,7 +53,7 @@
 };
 
 &joypad {
-	pwms = <&pwm0 0 200000000 0>;
+	pwms = <&pwm0 0 1000000 0>;
 	pwm-names = "enable";
 	rumble-boost-weak = <0>;
 	rumble-boost-strong = <0>;

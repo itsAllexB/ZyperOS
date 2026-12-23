@@ -7,7 +7,9 @@ CHECKS += check-r36s-boards
 #| off, the OTG controller on a fixed 5 V with no switch, PWM0 on and the joypad's rumble on it, and
 #| its model; `board-motor`: the same parts for a genuine R36S whose owner added a motor on that
 #| line, with no model, so the R36S's stays; `board-r46h` and `board-r46hv22`: the R46H's motor line
-#| as the joypad's `rumble-gpios`, and the V22's battery capacity and curve); the light's colour
+#| as the joypad's `rumble-gpios`, and the V22's battery capacity and curve); the joypad driver
+#| stopping a PWM's motor by 0% duty with the channel on, and that PWM's period 1 ms at most in every
+#| handheld's tree that has one; the light's colour
 #| with its line low by board (`light-green`, `light-blue`: `led-low-color` on the genuine light
 #| alone, over the tree's "green" or "blue"); the card carries every overlay, boot-slots.cmd lays
 #| `zy_board=`'s after the panel's and `zy_light=`'s after the board's (cards run through the boot

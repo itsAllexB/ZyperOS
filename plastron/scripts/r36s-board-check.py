@@ -115,9 +115,9 @@ BOARDS = {
 # The battery's properties a board's overlay gives it
 BATTERY_PROPS = ['charge-full-design-microamp-hours', 'ocv-capacity-table-0']
 
-# The motor boards' joypad: PWM0, period 200000000 ns, normal polarity, and
+# The motor boards' joypad: PWM0, period 1000000 ns, normal polarity, and
 # its rumble strength left as the board's tree has it (0, 0)
-JOYPAD_PWM = [0, 200000000, 0]
+JOYPAD_PWM = [0, 1000000, 0]
 JOYPAD_PROPS = ['pwm-names', 'pwms', 'rumble-boost-strong', 'rumble-boost-weak']
 # The motor boards' overlay names these nodes of the genuine tree by label
 MOTOR_LABELS = ['joypad', 'pwm0', 'usb20_otg', 'vcc_host']
@@ -283,7 +283,7 @@ def check_motor_overlay(o, b):
     check(joy is not None and sorted(joy.props) == JOYPAD_PROPS and pw is not None and pw[1:] == JOYPAD_PWM
           and refs == {0: 'pwm0'} and joy.text('pwm-names') == 'enable'
           and joy.u32s('rumble-boost-weak') == [0] and joy.u32s('rumble-boost-strong') == [0],
-          'the joypad: pwms <&pwm0 0 200000000 0>, pwm-names "enable", rumble-boost-weak and -strong 0')
+          'the joypad: pwms <&pwm0 0 1000000 0>, pwm-names "enable", rumble-boost-weak and -strong 0')
 
 
 def check_source():
@@ -315,6 +315,31 @@ def check_source():
     check('+\t\tdevice_property_present(dev, "rumble-gpios");' in text and
           'devm_gpiod_get(dev, "rumble", GPIOD_OUT_LOW)' in text,
           'the kernel\'s joypad takes rumble-gpios as its motor (9-px2-joypad-gpio-rumble.patch)')
+    motor_stop()
+
+
+# Every tree that gives the joypad driver a PWM for its motor
+PWM_MOTORS = ['px2/dts/rk3326s-gkd-pixel2.dts', 'g350/dts/rk3326-batlexp-g350-zyperos.dts',
+              'r36s/overlays/board-rgb20s.dts', 'r36s/overlays/board-motor.dts',
+              'rg35xxsp/dts/sun50i-h700-anbernic-rg35xxsp-zyperos.dts']
+
+
+def motor_stop():
+    """The joypad driver stops a PWM's motor by 0% duty with the channel on: a disabled PWM's output is
+    not to be relied on (the kernel's Documentation/driver-api/pwm.rst), and a pin left high runs the
+    motor until the handheld is off. The 0% is taken at the running period's end, so that is short"""
+    boards = os.path.join(PLASTRON, 'buildroot', 'board')
+    with open(os.path.join(boards, 'px2', 'patches', 'linux', '8-px2-joypad-rumble.patch')) as f:
+        lines = [l[1:] for l in f.read().split('\n+++ ')[1].split('\n') if l[:1] in ('+', ' ')]
+    m = re.search(r'^static void pwm_vibrator_stop\(.*?^\}', '\n'.join(lines), re.M | re.S)
+    stop = m.group(0) if m else ''
+    check('state.duty_cycle = 0;' in stop and 'state.enabled = true;' in stop and 'pwm_disable(' not in stop,
+          'the joypad\'s motor stops by 0% duty, its PWM left on (8-px2-joypad-rumble.patch)')
+    for rel in PWM_MOTORS:
+        with open(os.path.join(boards, rel)) as f:
+            got = re.findall(r'pwms = <&pwm0? \d (\d+) 0>;\s*pwm-names = "enable"', f.read())
+        check(len(got) == 1 and int(got[0]) <= 1000000, '%s: the motor\'s PWM period is 1 ms at most (%s ns)' % (
+            os.path.basename(rel), ', '.join(got) or 'none found'))
 
 
 def read(rel):

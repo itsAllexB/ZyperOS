@@ -915,8 +915,8 @@
 /*
  * The rumble motor is on GPIO0_B7, PWM0's pin, driven by the joypad (its
  * `pwms` above). The PWM channel comes up latched driving the pin high,
- * which runs the motor, until the joypad driver's probe has run it once at
- * 0% duty (kernel patch 8-px2-joypad-rumble), at 0.42 s. Muxed as PWM0
+ * which runs the motor, until the joypad driver's probe runs it at 0% duty
+ * (kernel patch 8-px2-joypad-rumble), at 0.42 s, as it stays between rumbles. Muxed as PWM0
  * when the PWM controller probes (0.1 s), the pin would run the motor for
  * the 0.3 s between. So the pin is a plain GPIO held low from the moment
  * the GPIO controller probes (0.08 s), as when nothing used the motor, and
