@@ -122,6 +122,12 @@ for v in "$ROOT"/res/sounds/*/; do
 	mkdir -p "$P/res/sounds/$v"
 	cp "$ROOT/res/sounds/$v/"*.wav "$P/res/sounds/$v/"
 done
+# The speakers' tunings (src/spktune.h, docs/speaker-tuning.md): every
+# handheld's, a few hundred bytes each, and the launcher reads the one named
+# for the handheld it runs on. On every card, so a handheld carried by
+# another's image has its own.
+mkdir -p "$P/res/speaker"
+cp "$ROOT"/res/speaker/*.tune "$P/res/speaker/"
 # Zyper's loading loop over a paused game while a resume loads (src/loadstate.h,
 # DESIGN.md 11.73): Salt & Pepper's frames, which everything over a paused
 # game is drawn in, whatever the theme. plastron's splash has its own.

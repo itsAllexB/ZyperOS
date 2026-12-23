@@ -75,6 +75,7 @@
 #include "cover.h"
 #include "dec.h"
 #include "../eqdsp.h"
+#include "../eqtune_follow.h"
 #include "pcm.h"
 #include "tags.h"
 #include "vid.h"
@@ -453,9 +454,13 @@ static void *player(void *arg)
 {
 	static int16_t buf[CHUNK * DEC_CHANNELS];
 	static eq_state eq;
+	/* The speaker's tuning after the equalizer (src/spktune.h): the launcher
+	 * made its file before it started this program */
+	static tune_follow tune;
 
 	(void)arg;
 	eq_init(&eq, DEC_RATE);
+	tune_follow_open(&tune, DEC_RATE, TUNE_HOLD_MP4);
 	if (!pcm_open(g_dev)) say("%s", pcm_error());
 	pthread_mutex_lock(&S.mu);
 	while (!g_quit) {
@@ -483,6 +488,7 @@ static void *player(void *arg)
 		n = dec_read(g_dec, buf, CHUNK);
 		/* The equalizer on the stereo the file is, then the ears' mix */
 		if (n > 0) eq_follow(&eq, buf, n);
+		if (n > 0 && tune_follow_ready(&tune)) tune_follow_s16(&tune, buf, n);
 		if (n > 0) mix_channels(buf, n);
 		if (n > 0 && !pcm_write(buf, n)) { n = -1; lost = true; }
 		/* The bars' copy, with what is still ahead of the listener: a

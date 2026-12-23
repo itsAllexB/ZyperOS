@@ -88,7 +88,7 @@ static int settings(ztn *z, unsigned long frames, tune_params *p)
 		z->seen = 1;
 		z->held = 2;
 	}
-	return tune_share_take(z->share, &z->seen, &z->held, p);
+	return tune_share_take(z->share, &z->seen, &z->held, TUNE_HOLD_ALL, p);
 }
 
 static LADSPA_Handle instantiate(const LADSPA_Descriptor *d, unsigned long rate)

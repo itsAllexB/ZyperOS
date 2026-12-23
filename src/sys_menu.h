@@ -109,6 +109,11 @@
  * sound reaches you, its shape. Its value is the preset of the output in use
  * (the speaker's or the headphones'), Off on a new card; A opens its page
  * (src/eq.h, DESIGN.md 11.60). My picks in the Sound lab, 2026-11-19. */
+/* PM_SPEAKER is Improved Speaker, under Equalizer: On or Off, On for a new
+ * card. The handheld's speaker tuned by a profile made for it
+ * (src/spktune.h, docs/speaker-tuning.md), after the Equalizer and for the
+ * speaker only; where no profile was made for the handheld
+ * (no_speaker_tune), no row. */
 /* PM_STICKS is Sticks, under Hotkeys: Calibrated or Default, A opens
  * Calibrate Sticks (src/stickcal_screen.h, DESIGN.md 11.74), the same as a
  * game's Controls tab's row; only where the sticks can be calibrated
@@ -171,7 +176,7 @@ typedef enum {
 	PM_SCREEN,
 	PM_NIGHT,
 	/* Sound */
-	PM_AUDIO, PM_CHANNELS, PM_EQ, PM_SOUNDS, PM_MUSIC, PM_RUMBLE,
+	PM_AUDIO, PM_CHANNELS, PM_EQ, PM_SPEAKER, PM_SOUNDS, PM_MUSIC, PM_RUMBLE,
 	/* Connections: USB Device first, while a plug waits for its answer */
 	PM_USB_WAIT, PM_WIFI, PM_BT, PM_XFER, PM_SYNC, PM_USB, PM_DEVELOPER, PM_SS, PM_RA,
 	/* System */
@@ -563,6 +568,10 @@ typedef struct {
 	 * no motor ZyperOS runs here (plat_has_rumble): no row. */
 	const char *rumble;
 	bool        no_rumble;
+	/* Improved Speaker: on or off (spktune_on), and no tuning made for this
+	 * handheld's speaker (spktune_here): no row */
+	bool        speaker_tune;
+	bool        no_speaker_tune;
 	/* Sticks: Calibrated or Default (stickcal_row_value), and no sticks the
 	 * driver can scale here (plat_stick_tuning_here): no row */
 	const char *sticks;

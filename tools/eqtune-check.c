@@ -347,15 +347,21 @@ int main(void)
 		p.pre_db = -6.0f;
 		tune_share_put(&sh, &p);
 		sh.magic = TUNE_SHARE_MAGIC;
-		report(tune_share_take(&sh, &seen, &held, &q) == 1 && q.on == 1 && held == 0,
+		report(tune_share_take(&sh, &seen, &held, TUNE_HOLD_GAMES, &q) == 1 && q.on == 1 && held == 0,
 		       "the settings are taken as they are with no hold", q.on);
-		report(tune_share_take(&sh, &seen, &held, &q) == 0, "and not taken twice", 0);
-		sh.hold = 1;
-		report(tune_share_take(&sh, &seen, &held, &q) == 1 && q.on == 0 && q.pre_db == -6.0f && held == 1,
+		report(tune_share_take(&sh, &seen, &held, TUNE_HOLD_GAMES, &q) == 0, "and not taken twice", 0);
+		sh.hold = TUNE_HOLD_GAMES;
+		report(tune_share_take(&sh, &seen, &held, TUNE_HOLD_GAMES, &q) == 1 && q.on == 0 && q.pre_db == -6.0f && held == 1,
 		       "a hold turns the chain off and leaves the settings", q.on);
 		sh.hold = 0;
-		report(tune_share_take(&sh, &seen, &held, &q) == 1 && q.on == 1,
+		report(tune_share_take(&sh, &seen, &held, TUNE_HOLD_GAMES, &q) == 1 && q.on == 1,
 		       "letting go brings the tuning back", q.on);
+		sh.hold = TUNE_HOLD_MP4;
+		report(tune_share_take(&sh, &seen, &held, TUNE_HOLD_GAMES, &q) == 0,
+		       "another program's hold is not this one's", 0);
+		sh.hold = TUNE_HOLD_ALL;
+		report(tune_share_take(&sh, &seen, &held, TUNE_HOLD_GAMES, &q) == 1 && q.on == 0,
+		       "everyone's hold is", q.on);
 	}
 
 	/* What it costs: eight bands, the compressor and the limiter */

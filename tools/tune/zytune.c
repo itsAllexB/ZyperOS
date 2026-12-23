@@ -360,7 +360,7 @@ static int watch(void)
 		fprintf(stderr, "zytune: the jack's state: %s\n", strerror(errno));
 		return 1;
 	}
-	TUNE_STORE(&s->hold, (uint32_t)(sw[SW_HEADPHONE_INSERT / (8 * sizeof(long))] >> (SW_HEADPHONE_INSERT % (8 * sizeof(long))) & 1));
+	TUNE_STORE(&s->hold, (sw[SW_HEADPHONE_INSERT / (8 * sizeof(long))] >> (SW_HEADPHONE_INSERT % (8 * sizeof(long))) & 1) ? TUNE_HOLD_ALL : 0u);
 	for (;;) {
 		const ssize_t got = read(fd, &ev, sizeof ev);
 
@@ -371,7 +371,7 @@ static int watch(void)
 			fprintf(stderr, "zytune: the jack's input device ended\n");
 			return 1;
 		}
-		if (ev.type == EV_SW && ev.code == SW_HEADPHONE_INSERT) TUNE_STORE(&s->hold, ev.value ? 1u : 0u);
+		if (ev.type == EV_SW && ev.code == SW_HEADPHONE_INSERT) TUNE_STORE(&s->hold, ev.value ? TUNE_HOLD_ALL : 0u);
 	}
 }
 

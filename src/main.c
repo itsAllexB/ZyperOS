@@ -141,6 +141,7 @@
 #include "search.h"
 #include "status.h"
 #include "sys_menu.h"
+#include "spktune.h"      /* Improved Speaker: the profile read and the shared file made */
 #include "sysupdate.h"
 #include "storage.h"
 #include "storage_page.h"
@@ -9033,6 +9034,12 @@ int main(int argc, char *argv[])
 	if (!shot_path) texload_start();
 	/* This boot's zyperos.log held to about 2 MB (src/logcap.h) */
 	if (!shot_path) logcap_start();
+
+	/* The speaker's tuning, where the handheld has one (src/spktune.h):
+	 * before the menu music's thread and MP4's player, which look for its
+	 * file when they start. Not for --shot or a headless run, which play
+	 * nothing: the row is still there, from the profile. */
+	spktune_init(P_ROOT, plat_profile()->id);
 
 	/* The interface sounds, which read their files on a thread of their own,
 	 * so the first frame waits for none of them. Not for --shot, which

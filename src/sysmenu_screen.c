@@ -80,6 +80,7 @@
 #include "usbpower.h"
 #include "shaderdemo.h"
 #include "rumble.h"
+#include "spktune.h"
 #include "fnswitch.h"
 
 #include <math.h>
@@ -1346,6 +1347,7 @@ int menu_build(app *a, screen_id screen, int sys,
 		u.menu_music = bgm_menu_value(bgm_on(), bgm_count());
 		u.rumble     = rumble_level_name(rumble_menu());
 		u.eq         = eq_preset_name(eq_preset_get(eq_out_now()));
+		u.speaker_tune = spktune_on();
 		u.auto_off  = a->auto_off;
 		u.power_hold = powerhold_mode();
 		u.saver     = g_saver_s;
@@ -2502,6 +2504,7 @@ static sys_ui menu_dev(void)
 	                 .no_shader = !plat_gpu_shaders(),
 	                 .no_night = !plat_night_here(),
 	                 .no_rumble = !plat_has_rumble(),
+	                 .no_speaker_tune = !spktune_here(),
 	                 .no_sticks = !plat_stick_tuning_here(),
 	                 .no_fnswitch = !plat_has_fn_switch() };
 }
@@ -3188,6 +3191,13 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	}
 	if (sel == PM_EQ && key == IN_ACCEPT) {
 		eq_screen(a);
+		return MENU_CHANGED;
+	}
+
+	/* On and Off, either way and with A, heard at once: the programs that
+	 * play follow the setting, and cross to it in 20 ms (src/spktune.h) */
+	if (sel == PM_SPEAKER && (d || key == IN_ACCEPT)) {
+		spktune_set(!spktune_on());
 		return MENU_CHANGED;
 	}
 

@@ -10,6 +10,7 @@
 #include "panel.h"
 #include "pcm_share.h"
 #include "platform.h"
+#include "spktune.h"
 #include "uisound.h"
 
 #include <stdbool.h>
@@ -141,6 +142,10 @@ static void eq_tell(const aout_state *s, const char *diatom_dev, const char *mp4
 	eq_bands_for(aout_resolve(s), db);
 	bgm_eq(db);
 	eq_share_write(db);
+	/* And the speaker's tuning (src/spktune.h), held for each whose sound is
+	 * not on the speaker, by the same devices */
+	spktune_route(aout_dest_of(s, diatom_dev) == AOUT_SPK, aout_dest_of(s, mp4_dev) == AOUT_SPK,
+	              aout_resolve(s) == AOUT_SPK);
 }
 
 /* The connected sink, published by bt_reconnect in launch.sh.

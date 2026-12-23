@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-only OR MPL-2.0 */
 #ifndef ZYPEROS_EQTUNE_H
 #define ZYPEROS_EQTUNE_H
 
@@ -688,10 +688,16 @@ static inline void tune_run_f(tune_state *t, float *f, int frames)
  *
  * `hold` is not a setting: it is a fact about where the sound is going. A
  * speaker's tuning is for the speaker, and the codec's one device is the
- * speaker and the headphone jack both, so whoever watches the jack (zytune
- * watch) says here that headphones are in, and the chain passes the sound as
- * it came for as long as they are, whatever `p.on` says. One word, stored
- * whole. */
+ * speaker and the headphone jack both, so whoever knows where each program's
+ * sound goes says here whose is not on the speaker, a bit a program
+ * (TUNE_HOLD_*), and a chain whose bit is set passes the sound as it came,
+ * whatever `p.on` says. The launcher keeps the bits (src/spktune.c); the
+ * rig's zytune watch, which only knows the jack, sets them all. One word,
+ * stored whole. */
+#define TUNE_HOLD_GAMES 1u           /* Diatom's sound */
+#define TUNE_HOLD_MP4   2u           /* MP4's */
+#define TUNE_HOLD_MUSIC 4u           /* the launcher's menu music */
+#define TUNE_HOLD_ALL   0xffffffffu  /* everyone's: headphones are in the jack */
 #define TUNE_SHARE_PATH  "/run/zyperos/eqtune"
 #define TUNE_SHARE_MAGIC 0x324e545aU    /* "ZTN2" */
 
@@ -703,7 +709,7 @@ typedef struct {
 	uint32_t    rate;
 	float       in_db, out_db;       /* peaks, dB of full scale */
 	float       gr_db, lim_db;       /* the compressor's and the limiter's reduction, dB */
-	uint32_t    hold;                /* not 0: the sound as it came (headphones are in) */
+	uint32_t    hold;                /* TUNE_HOLD_ bits: whose sound is not the speaker's */
 } tune_share;
 
 #if defined(__GNUC__) || defined(__clang__)
@@ -751,16 +757,17 @@ static inline int tune_share_read(const volatile tune_share *s, uint32_t *seen, 
 }
 
 /* tune_share_read with the hold applied: the settings when they or the hold
- * are new, `on` cleared while held. A reader starts with `*seen` odd and
- * `*held` neither 0 nor 1 (2). A hold that changes has the settings read
- * again, so letting go brings the tuning back without anything being
- * written. */
-static inline int tune_share_take(const volatile tune_share *s, uint32_t *seen, uint32_t *held, tune_params *p)
+ * are new, `on` cleared while a bit of `mask` (the reader's TUNE_HOLD_) is
+ * held. A reader starts with `*seen` odd and `*held` neither 0 nor 1 (2). A
+ * hold that changes has the settings read again, so letting go brings the
+ * tuning back without anything being written. */
+static inline int tune_share_take(const volatile tune_share *s, uint32_t *seen, uint32_t *held,
+                                  uint32_t mask, tune_params *p)
 {
 	uint32_t h;
 
 	if (!s || s->magic != TUNE_SHARE_MAGIC) return 0;
-	h = TUNE_LOAD(&s->hold) != 0;
+	h = (TUNE_LOAD(&s->hold) & mask) != 0;
 	if (h != *held) *seen = 1;
 	if (!tune_share_read(s, seen, p)) return 0;
 	*held = h;

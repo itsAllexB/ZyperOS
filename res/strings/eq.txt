@@ -16,6 +16,19 @@ it = Equalizzatore
 vi = Bộ chỉnh âm
 ko = 이퀄라이저
 
+[sysmenu.improved_speaker]
+note = A MENU row on the Sound tab, under Equalizer: a switch, On or Off (menu.on_title, menu.off_title), that makes the handheld's built-in speaker sound fuller with a tuning made for that speaker. Only the speaker, never headphones. A plain name for a feature, as a phone's "Enhanced audio".
+en = Improved Speaker
+zh-Hans = 扬声器增强
+es = Altavoz mejorado
+pt-BR = Alto-falante melhorado
+fr = Haut-parleur amélioré
+de = Besserer Lautsprecher
+ja = スピーカー補正
+it = Altoparlante migliorato
+vi = Loa cải tiến
+ko = 스피커 향상
+
 [eq.headphones]
 note = The Equalizer page's first row while the sound goes to headphones (on the jack, a USB-C adapter or a Bluetooth headset): their preset. The speaker's row says audio.speaker.
 en = Headphones

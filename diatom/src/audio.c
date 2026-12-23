@@ -28,6 +28,7 @@
 
 #include "diatom.h"
 #include "eqdsp.h"
+#include "eqtune_follow.h"
 #include "pace.h"
 #include "../port/boost.h"   /* boost_pop_scale: the pop's gain, the launcher's rule */
 
@@ -281,6 +282,22 @@ static const int16_t *equalize(const int16_t *in, size_t n)
 	return g_eq_buf;
 }
 
+/* The speaker's tuning (eqtune.h), after the player's equalizer and before
+ * the ears' mix: the launcher keeps its settings, and whether this sound is
+ * on the speaker at all, in a file this follows (eqtune_follow.h). `n` frames
+ * of `in` through it into g_tune_buf, or `in` itself where the handheld has
+ * no tuning, the player has it off, or the sound is not the speaker's. */
+static tune_follow g_tune;
+static int16_t     g_tune_buf[OUT_CHUNK * 2];
+
+static const int16_t *tuned(const int16_t *in, size_t n)
+{
+	if (n > OUT_CHUNK || !tune_follow_ready(&g_tune)) return in;
+	memcpy(g_tune_buf, in, n * 2 * sizeof(int16_t));
+	tune_follow_s16(&g_tune, g_tune_buf, (int)n);
+	return g_tune_buf;
+}
+
 static int16_t clamp16(float v)
 {
 	return v > 32767.0f ? 32767 : v < -32768.0f ? -32768 : (int16_t)v;
@@ -404,6 +421,7 @@ static void push(const int16_t *f, size_t n)
 	 * channels before quiet, so quiet fades whatever the ears are hearing. */
 	/* The equalizer first, on the stereo the game made, then the ears' mix */
 	f = equalize(f, n);
+	f = tuned(f, n);
 	if ((g_channels != DIATOM_CHANNELS_STEREO || !mixed_as_asked()) && n <= OUT_CHUNK)
 		f = mix_channels(f, n);
 	if ((g_quiet || g_gain < 1.0f) && n <= OUT_CHUNK) f = quieten(f, n);
@@ -514,6 +532,9 @@ static void configure(double src_rate, int dst_rate, int capacity_frames)
 		g_boost_took = __atomic_load_n(&g_boost_db, __ATOMIC_RELAXED);
 		eq_gain_jump(&g_eq, g_boost_took);
 	}
+	/* And the speaker's tuning, looked for now and at its settings from the
+	 * first sample */
+	tune_follow_open(&g_tune, dst_rate > 0 ? dst_rate : 48000, TUNE_HOLD_GAMES);
 
 	if (src_rate <= 0.0 || dst_rate <= 0) {
 		g_base_ratio = g_ratio = 1.0;

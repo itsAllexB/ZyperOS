@@ -158,7 +158,7 @@ FORCE:
 # underruns in one line a burst, is Diatom's.
 MP4D_SRC := $(wildcard src/mp4d/*.c)
 $(BUILD)/mp4d: $(MP4D_SRC) $(wildcard src/mp4d/*.h) src/mp4frame.h src/monoclock.h src/eqdsp.h \
-               src/xrunburst.h
+               src/eqtune.h src/eqtune_follow.h src/xrunburst.h
 	mkdir -p $(BUILD)
 	$(CC) -O2 $(MCPU) -Wall -Wextra -Wno-unused-parameter -std=gnu11 \
 	      -D_GNU_SOURCE -I$(SYSROOT)/usr/include $(LDFLAGS) -o $@ $(MP4D_SRC) \

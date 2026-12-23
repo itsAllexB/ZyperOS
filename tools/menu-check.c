@@ -2110,9 +2110,9 @@ static void menu_tabs(void)
 	ck(m > 0 && tab[0] == PM_WIFI, "and on Wi-Fi when none does");
 	u.tab = PT_SOUND;
 	n = (sys_menu_build)(&u, rows, &b, &heading);
-	ck(n == 6 && !strcmp(heading, "Sound") && !strcmp(rows[0].label, "Audio Output") &&
-	   !strcmp(rows[2].label, "Equalizer") && !strcmp(rows[4].label, "Menu Music") &&
-	   !strcmp(rows[5].label, "Rumble"),
+	ck(n == 7 && !strcmp(heading, "Sound") && !strcmp(rows[0].label, "Audio Output") &&
+	   !strcmp(rows[2].label, "Equalizer") && !strcmp(rows[3].label, "Improved Speaker") &&
+	   !strcmp(rows[5].label, "Menu Music") && !strcmp(rows[6].label, "Rumble"),
 	   "a tab's build: its rows, headed by its name");
 	u.tab = PT_DISPLAY;
 	u.theme = "Lime";
@@ -3690,14 +3690,16 @@ static void sounds_row(void)
 	n = sys_menu_build(&u, rows, &b, &heading);
 
 	printf("the UI Sounds row:\n");
-	ck(PM_SOUNDS == PM_EQ + 1 && PM_EQ == PM_CHANNELS + 1, "sits under the Equalizer, under Audio Channels");
+	ck(PM_SOUNDS == PM_SPEAKER + 1 && PM_SPEAKER == PM_EQ + 1 && PM_EQ == PM_CHANNELS + 1,
+	   "sits under Improved Speaker, under the Equalizer, under Audio Channels");
 	for (i = 0; i < n; i++)
 		if (rows[i].label && !strcmp(rows[i].label, "UI Sounds")) {
 			found++;
 			ck(rows[i].live, "is live on a device with no radio");
 			ck(!strcmp(val(&rows[i]), "Wood"), "and with no setting reads Wood, the default");
-			ck(i > 0 && !strcmp(rows[i - 1].label, "Equalizer"),
-			   "directly under the Equalizer there too");
+			ck(i > 1 && !strcmp(rows[i - 1].label, "Improved Speaker") &&
+			   !strcmp(rows[i - 2].label, "Equalizer"),
+			   "directly under Improved Speaker and the Equalizer there too");
 		}
 	ck(found == 1, "is there once");
 	for (i = 0; i < 4; i++) {
@@ -3774,6 +3776,41 @@ static void rumble_row(void)
 	n = sys_menu_zyperos_rows(&u, ids);
 	for (i = 0, found = 0; i < n; i++) found += ids[i] == PM_RUMBLE;
 	ck(!found, "no motor: no row");
+}
+
+/* MENU > Sound > Improved Speaker (src/spktune.h): under the Equalizer, On
+ * or Off, and only where a tuning was made for the handheld's speaker. */
+static void speaker_row(void)
+{
+	sys_ui u;
+	menu_bufs b;
+	menu_row rows[MENU_MAX_ROWS];
+	pm_row ids[MENU_MAX_ROWS];
+	const char *heading;
+	int n, i, found = 0;
+
+	memset(&u, 0, sizeof u);
+	u.no_wifi = true;
+	u.no_bt = true;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	printf("the Improved Speaker row:\n");
+	ck(PM_SPEAKER == PM_EQ + 1 && sys_menu_tab_of(PM_SPEAKER) == PT_SOUND, "sits under the Equalizer, on Sound");
+	for (i = 0; i < n; i++)
+		if (rows[i].label && !strcmp(rows[i].label, "Improved Speaker")) {
+			found++;
+			ck(rows[i].live && !strcmp(val(&rows[i]), "Off"), "is live, and reads Off while it is off");
+			ck(i > 0 && !strcmp(rows[i - 1].label, "Equalizer"), "directly under the Equalizer there too");
+			ck(b.sound[i] == MENU_SND_RING, "steps round, On and Off");
+		}
+	ck(found == 1, "is there once");
+	u.speaker_tune = true;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(val_of(rows, n, "Improved Speaker"), "On"), "reads On while it is on");
+	u.no_speaker_tune = true;
+	u.tab = PT_TABS;
+	n = sys_menu_zyperos_rows(&u, ids);
+	for (i = 0, found = 0; i < n; i++) found += ids[i] == PM_SPEAKER;
+	ck(!found, "no tuning for the handheld's speaker: no row");
 }
 
 /* MENU > LED Lights (src/sidelights.h): on a device with lights of its own,
@@ -4518,6 +4555,7 @@ int main(void)
 	channels_row();
 	sounds_row();
 	rumble_row();
+	speaker_row();
 	charge_row();
 	power_row();
 	fnswitch_row();

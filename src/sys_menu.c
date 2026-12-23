@@ -76,6 +76,8 @@ int sys_menu_zyperos_rows(const sys_ui *u, pm_row *out)
 		if (u->no_night && r == PM_NIGHT) continue;
 		/* Rumble where there is a motor ZyperOS runs */
 		if (u->no_rumble && r == PM_RUMBLE) continue;
+		/* Improved Speaker where a tuning was made for the handheld's speaker */
+		if (u->no_speaker_tune && r == PM_SPEAKER) continue;
 		/* Sticks where the driver can scale them */
 		if (u->no_sticks && r == PM_STICKS) continue;
 		/* FN Switch where the handheld has one */
@@ -95,7 +97,7 @@ pm_tab sys_menu_tab_of(pm_row r)
 	case PM_ORDER: case PM_HOMESYS: case PM_NAMES: case PM_BATTERY: case PM_SAVER: case PM_SHADER:
 	case PM_STRENGTH: case PM_SCREEN: case PM_NIGHT:
 		return PT_DISPLAY;
-	case PM_AUDIO: case PM_CHANNELS: case PM_EQ: case PM_SOUNDS: case PM_MUSIC: case PM_RUMBLE:
+	case PM_AUDIO: case PM_CHANNELS: case PM_EQ: case PM_SPEAKER: case PM_SOUNDS: case PM_MUSIC: case PM_RUMBLE:
 		return PT_SOUND;
 	case PM_USB_WAIT: case PM_WIFI: case PM_BT: case PM_XFER: case PM_SYNC: case PM_USB:
 	case PM_DEVELOPER: case PM_SS: case PM_RA:
@@ -382,6 +384,8 @@ static const unsigned char PM_SOUND[PM_ROWS] = {
 	[PM_CHANNELS]   = MENU_SND_RING,
 	/* Its presets round, as Audio Channels' choices are; A opens the page */
 	[PM_EQ]         = MENU_SND_RING,
+	/* On and Off, round either way and with A */
+	[PM_SPEAKER]    = MENU_SND_RING,
 	[PM_SOUNDS]     = MENU_SND_OWN,
 	/* Off, Low, Medium, Full, stopping at Off and Full: heard after, by
 	 * whether it moved, as Auto Off; A opens its list */
@@ -730,6 +734,10 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* The shape of the sound, for the output in use: its preset, Off on a
 	 * new card; A opens the page (src/eq.h) */
 	full[PM_EQ]           = (menu_row){ T(S_SYSMENU_EQUALIZER), u->eq ? u->eq : T(S_MENU_OFF_TITLE), true };
+	/* The speaker's tuning, on or off (src/spktune.h): the speaker's alone,
+	 * and the row says what was chosen with headphones in too */
+	full[PM_SPEAKER]      = (menu_row){ T(S_SYSMENU_IMPROVED_SPEAKER),
+	                                   u->speaker_tune ? T(S_MENU_ON_TITLE) : T(S_MENU_OFF_TITLE), true };
 	/* The launcher's own sounds: which of the three voices, or Off. Live on
 	 * every device and with every output; on a Bluetooth headset the sounds
 	 * are not played at all (src/uisound.h), and the row still says which

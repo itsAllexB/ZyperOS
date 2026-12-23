@@ -18,6 +18,7 @@
  * instead. */
 #include "bgm.h"
 #include "eqdsp.h"
+#include "eqtune_follow.h"
 #include "bgm_dec.h"
 #include "pcm_share.h"
 
@@ -104,6 +105,7 @@ typedef struct {
 	bool     pressed;       /* ...any at all: R2 then L2 is this track again */
 	bgm_hist hist;          /* what was heard, for L2 */
 	eq_state eq;            /* the equalizer (src/eqdsp.h) */
+	tune_follow tune;       /* the speaker's tuning after it (src/spktune.h) */
 	unsigned eq_gen;        /* g.eq_gen it was set to */
 	char     last[512];     /* the track opened last, kept past its close */
 	Uint32   retry_at;
@@ -300,6 +302,7 @@ static void eq_follow(player *p, int n)
 		p->eq_gen = g.eq_gen;
 	}
 	eq_run(&p->eq, g_out, n);
+	if (tune_follow_ready(&p->tune)) tune_follow_s16(&p->tune, g_out, n);
 }
 
 static void fade_out(player *p)
@@ -334,6 +337,7 @@ static int run(void *unused)
 	(void)unused;
 	memset(&p, 0, sizeof p);
 	eq_init(&p.eq, BGM_OUT_RATE);
+	tune_follow_open(&p.tune, BGM_OUT_RATE, TUNE_HOLD_MUSIC);
 	p.eq_gen = (unsigned)-1;    /* takes g.eq at its first slice */
 	SDL_LockMutex(g.lock);
 	scan();

@@ -345,7 +345,7 @@ check-levelfeel: $(LEVELFEEL_TEST)
 	@./$(LEVELFEEL_TEST)
 
 $(LEVELFEEL_TEST): test/levelfeel_test.c src/levels.c src/levels.h src/audio.c src/pace.c src/pace.h \
-                   src/eqdsp.h src/diatom.h port/boost.h port/osdbar.h include/diatom_port.h
+                   src/eqdsp.h src/eqtune.h src/eqtune_follow.h src/diatom.h port/boost.h port/osdbar.h include/diatom_port.h
 	@mkdir -p $(BUILD)
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O2 \
 	      -Iinclude -Isrc -o $@ test/levelfeel_test.c src/levels.c src/audio.c src/pace.c -lm -lpthread
