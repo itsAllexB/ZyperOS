@@ -1,0 +1,454 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- The tuning rig's page (tools/tune/README.md), served by bridge.py on this
+     computer alone. The curves are src/eqtune.h's own arithmetic, in
+     JavaScript: tune_coef_of's biquads and tune_curve. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZyperOS tuning rig</title>
+<style>
+:root {
+	--bg: #14161a; --panel: #1c1f25; --line: #2b3038; --grid: #262a31;
+	--ink: #e6e8ec; --dim: #8b93a1; --accent: #f0a53a; --ok: #58c27d;
+	--warn: #e5604d; --gr: #d98a2b; --curve: #f0a53a; --band: #5aa9e6;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink);
+	font: 13px/1.4 system-ui, "Segoe UI", sans-serif; }
+header { display: flex; align-items: center; gap: 14px; padding: 10px 16px;
+	border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+h1 { font-size: 15px; font-weight: 600; margin: 0 6px 0 0; }
+h2 { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+	color: var(--dim); margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.pill { padding: 3px 9px; border-radius: 999px; background: var(--panel);
+	border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+.pill b { color: var(--ink); font-weight: 600; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+	background: var(--dim); margin-right: 6px; }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--warn); }
+.spacer { flex: 1; }
+button, select, input[type=number], input[type=text] { font: inherit; color: var(--ink);
+	background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; }
+button { cursor: pointer; } button:hover { border-color: var(--dim); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.power { font-weight: 600; padding: 6px 16px; min-width: 110px; }
+.power.on { background: var(--accent); border-color: var(--accent); color: #1a1205; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px; padding: 12px 16px; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+canvas { display: block; width: 100%; border-radius: 5px; background: #111317; touch-action: none; }
+#eq { height: 340px; cursor: crosshair; }
+#xfer { height: 200px; }
+.sw { margin-left: auto; display: flex; align-items: center; gap: 6px; text-transform: none;
+	letter-spacing: 0; font-weight: 400; color: var(--ink); font-size: 12px; cursor: pointer; }
+.bands { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.band { border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: grid; gap: 4px; }
+.band.live { border-color: var(--band); }
+.band.sel { box-shadow: 0 0 0 1px var(--accent); border-color: var(--accent); }
+.band .n { font-size: 11px; color: var(--dim); display: flex; justify-content: space-between; }
+.band select, .band input { width: 100%; padding: 3px 4px; font-size: 12px; }
+.band label { font-size: 10px; color: var(--dim); display: grid; gap: 1px; }
+@media (max-width: 760px) { .bands { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ctl { display: grid; grid-template-columns: 78px minmax(0, 1fr) 76px; align-items: center; gap: 8px; margin: 5px 0; }
+.ctl label { color: var(--dim); }
+.ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+.ctl input[type=number] { width: 100%; text-align: right; padding: 3px 5px; }
+.meters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.meter { display: grid; gap: 4px; justify-items: center; }
+.meter .bar { position: relative; width: 26px; height: 150px; background: #111317;
+	border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.meter .fill { position: absolute; left: 0; right: 0; background: var(--ok); }
+.meter .fill.up { bottom: 0; } .meter .fill.down { top: 0; background: var(--gr); }
+.meter .val { font-variant-numeric: tabular-nums; font-size: 12px; }
+.meter .cap { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.hint { color: var(--dim); font-size: 11px; margin-top: 8px; }
+#err { color: var(--warn); }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+	<h1>ZyperOS tuning rig</h1>
+	<span class="pill" id="link"><span class="dot"></span>connecting</span>
+	<span class="pill" id="chain"><span class="dot"></span>no sound yet</span>
+	<span id="err"></span>
+	<span class="spacer"></span>
+	<div class="row">
+		<select id="presets" aria-label="Presets"></select>
+		<button id="load">Load</button>
+		<input type="text" id="pname" placeholder="preset name" size="14" aria-label="Preset name">
+		<button id="save">Save</button>
+		<button id="copy" title="Copy the settings as JSON">Copy JSON</button>
+		<button id="export" title="Save the settings as a speaker profile (speaker.tune), named by the preset name">Export profile</button>
+		<button id="reset">Reset</button>
+	</div>
+	<button id="power" class="power" title="B toggles it">Bypassed</button>
+</header>
+<main>
+	<div class="col">
+		<section>
+			<h2>Equalizer
+				<label class="sw"><input type="checkbox" id="eq_on"> on</label></h2>
+			<canvas id="eq"></canvas>
+			<div class="bands" id="bands"></div>
+			<div class="hint">Drag a point for frequency and gain, wheel over it for Q. Double-click empty space to add a band, a point to remove it.</div>
+		</section>
+	</div>
+	<div class="col">
+		<section>
+			<h2>Meters</h2>
+			<div class="meters">
+				<div class="meter"><div class="bar"><div class="fill up" id="m_in"></div></div><div class="val" id="v_in">-</div><div class="cap">In</div></div>
+				<div class="meter"><div class="bar"><div class="fill up" id="m_out"></div></div><div class="val" id="v_out">-</div><div class="cap">Out</div></div>
+				<div class="meter"><div class="bar"><div class="fill down" id="m_gr"></div></div><div class="val" id="v_gr">-</div><div class="cap">Comp</div></div>
+				<div class="meter"><div class="bar"><div class="fill down" id="m_lim"></div></div><div class="val" id="v_lim">-</div><div class="cap">Limit</div></div>
+			</div>
+			<div class="ctl" style="margin-top:10px"><label for="pre_db">Input trim</label><input type="range" id="pre_db_r"><input type="number" id="pre_db"></div>
+		</section>
+		<section>
+			<h2>Compressor
+				<label class="sw"><input type="checkbox" id="comp_on"> on</label></h2>
+			<canvas id="xfer"></canvas>
+			<div id="comp"></div>
+			<div class="ctl"><label for="rms">Detector</label>
+				<select id="rms"><option value="0">Peak</option><option value="1">RMS (10 ms)</option></select><span></span></div>
+		</section>
+		<section>
+			<h2>Limiter
+				<label class="sw"><input type="checkbox" id="lim_on"> on</label></h2>
+			<div id="lim"></div>
+		</section>
+	</div>
+</main>
+<script>
+"use strict";
+const TYPES = ["Off", "Peak", "Low shelf", "High shelf", "High-pass", "Low-pass", "Notch"];
+const GAINY = t => t >= 1 && t <= 3;
+const FMIN = 20, FMAX = 20000, DBMAX = 18;
+const $ = id => document.getElementById(id);
+let P = null, M = { in: -120, out: -120, gr: 0, lim: 0, rate: 48000 }, sel = -1, rate = 48000;
+
+/* ---- src/eqtune.h's arithmetic ---- */
+function coef(b, fs) {
+	const w0 = 2 * Math.PI * b.freq / fs, cw = Math.cos(w0), sw = Math.sin(w0);
+	const al = sw / (2 * b.q), A = Math.pow(10, b.gain / 40);
+	let b0 = 1, b1 = 0, b2 = 0, a0 = 1, a1 = 0, a2 = 0;
+	if (b.type === 1) { b0 = 1 + al * A; b1 = -2 * cw; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cw; a2 = 1 - al / A; }
+	else if (b.type === 2) { const sa = 2 * Math.sqrt(A) * al;
+		b0 = A * ((A + 1) - (A - 1) * cw + sa); b1 = 2 * A * ((A - 1) - (A + 1) * cw); b2 = A * ((A + 1) - (A - 1) * cw - sa);
+		a0 = (A + 1) + (A - 1) * cw + sa; a1 = -2 * ((A - 1) + (A + 1) * cw); a2 = (A + 1) + (A - 1) * cw - sa; }
+	else if (b.type === 3) { const sa = 2 * Math.sqrt(A) * al;
+		b0 = A * ((A + 1) + (A - 1) * cw + sa); b1 = -2 * A * ((A - 1) + (A + 1) * cw); b2 = A * ((A + 1) + (A - 1) * cw - sa);
+		a0 = (A + 1) - (A - 1) * cw + sa; a1 = 2 * ((A - 1) - (A + 1) * cw); a2 = (A + 1) - (A - 1) * cw - sa; }
+	else if (b.type === 4) { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = (1 + cw) / 2; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
+	else if (b.type === 5) { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = (1 - cw) / 2; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
+	else if (b.type === 6) { b0 = 1; b1 = -2 * cw; b2 = 1; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
+	return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+function magDb(c, f, fs) {
+	const w = 2 * Math.PI * f / fs, c1 = Math.cos(w), c2 = Math.cos(2 * w);
+	const num = c[0] * c[0] + c[1] * c[1] + c[2] * c[2] + 2 * (c[0] * c[1] + c[1] * c[2]) * c1 + 2 * c[0] * c[2] * c2;
+	const den = 1 + c[3] * c[3] + c[4] * c[4] + 2 * (c[3] + c[3] * c[4]) * c1 + 2 * c[4] * c2;
+	return 10 * Math.log10(Math.max(num, 1e-12) / Math.max(den, 1e-12));
+}
+function reduction(x) {
+	const over = x - P.thresh_db, slope = 1 - 1 / P.ratio, knee = P.knee_db;
+	if (2 * over >= knee) return over > 0 ? slope * over : 0;
+	if (2 * over > -knee) { const k = over + knee / 2; return slope * k * k / (2 * knee); }
+	return 0;
+}
+
+/* ---- the settings, to the bridge ---- */
+let sendTimer = 0, sendAgain = false, sending = false;
+async function send() {
+	if (sending) { sendAgain = true; return; }
+	sending = true;
+	try { await fetch("/api/params", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(P) }); }
+	catch (e) { /* the meters' poll says the bridge is gone */ }
+	sending = false;
+	if (sendAgain) { sendAgain = false; send(); }
+}
+function changed() {
+	draw();
+	if (sendTimer) return;
+	sendTimer = setTimeout(() => { sendTimer = 0; send(); }, 30);
+}
+
+/* ---- canvases ---- */
+function fit(cv) {
+	const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+	if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) {
+		cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+	}
+	const g = cv.getContext("2d");
+	g.setTransform(d, 0, 0, d, 0, 0);
+	return [g, r.width, r.height];
+}
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const PAD = { l: 34, r: 10, t: 10, b: 20 };
+const fx = (f, w) => PAD.l + (w - PAD.l - PAD.r) * Math.log(f / FMIN) / Math.log(FMAX / FMIN);
+const xf = (x, w) => FMIN * Math.pow(FMAX / FMIN, (x - PAD.l) / (w - PAD.l - PAD.r));
+const gy = (db, h) => PAD.t + (h - PAD.t - PAD.b) * (DBMAX - db) / (2 * DBMAX);
+const yg = (y, h) => DBMAX - (y - PAD.t) * 2 * DBMAX / (h - PAD.t - PAD.b);
+const nodeDb = b => GAINY(b.type) ? b.gain : 0;
+
+function drawEq() {
+	const [g, w, h] = fit($("eq"));
+	g.clearRect(0, 0, w, h);
+	g.font = "10px system-ui"; g.fillStyle = css("--dim"); g.strokeStyle = css("--grid"); g.lineWidth = 1;
+	for (const f of [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) {
+		const x = Math.round(fx(f, w)) + .5;
+		g.beginPath(); g.moveTo(x, PAD.t); g.lineTo(x, h - PAD.b); g.stroke();
+		g.textAlign = "center"; g.fillText(f >= 1000 ? f / 1000 + "k" : f, x, h - 6);
+	}
+	for (let db = -DBMAX; db <= DBMAX; db += 6) {
+		const y = Math.round(gy(db, h)) + .5;
+		g.strokeStyle = db === 0 ? css("--line") : css("--grid");
+		g.beginPath(); g.moveTo(PAD.l, y); g.lineTo(w - PAD.r, y); g.stroke();
+		g.textAlign = "right"; g.fillText((db > 0 ? "+" : "") + db, PAD.l - 5, y + 3);
+	}
+	const live = P.bands.map((b, i) => b.type ? { i, c: coef(b, rate) } : null).filter(Boolean);
+	const dim = !P.on || !P.eq_on;
+	g.save(); g.beginPath(); g.rect(PAD.l, PAD.t, w - PAD.l - PAD.r, h - PAD.t - PAD.b); g.clip();
+	/* the band under the cursor alone, then all of them together */
+	if (sel >= 0 && P.bands[sel].type) {
+		const c = coef(P.bands[sel], rate);
+		g.beginPath();
+		for (let x = PAD.l; x <= w - PAD.r; x += 2) { const y = gy(magDb(c, xf(x, w), rate), h); x === PAD.l ? g.moveTo(x, y) : g.lineTo(x, y); }
+		g.lineTo(w - PAD.r, gy(0, h)); g.lineTo(PAD.l, gy(0, h)); g.closePath();
+		g.fillStyle = "rgba(90,169,230,.16)"; g.fill();
+	}
+	g.beginPath();
+	for (let x = PAD.l; x <= w - PAD.r; x += 1.5) {
+		const f = xf(x, w); let db = 0;
+		for (const k of live) db += magDb(k.c, f, rate);
+		const y = gy(db, h); x === PAD.l ? g.moveTo(x, y) : g.lineTo(x, y);
+	}
+	g.strokeStyle = dim ? css("--dim") : css("--curve"); g.lineWidth = 2; g.stroke();
+	g.restore();
+	P.bands.forEach((b, i) => {
+		if (!b.type) return;
+		const x = fx(b.freq, w), y = gy(nodeDb(b), h);
+		g.beginPath(); g.arc(x, y, 9, 0, 7);
+		g.fillStyle = i === sel ? css("--accent") : css("--band"); g.globalAlpha = dim ? .5 : 1; g.fill(); g.globalAlpha = 1;
+		g.fillStyle = "#0d1014"; g.font = "600 10px system-ui"; g.textAlign = "center"; g.fillText(i + 1, x, y + 3.5);
+	});
+}
+
+function drawXfer() {
+	const [g, w, h] = fit($("xfer")), lo = -60, pl = 30, pb = 18, pt = 8, pr = 8;
+	const X = d => pl + (w - pl - pr) * (d - lo) / -lo, Y = d => pt + (h - pt - pb) * (0 - d) / -lo;
+	g.clearRect(0, 0, w, h);
+	g.font = "10px system-ui"; g.fillStyle = css("--dim"); g.strokeStyle = css("--grid"); g.lineWidth = 1;
+	for (let d = lo; d <= 0; d += 12) {
+		g.beginPath(); g.moveTo(Math.round(X(d)) + .5, pt); g.lineTo(Math.round(X(d)) + .5, h - pb); g.stroke();
+		g.beginPath(); g.moveTo(pl, Math.round(Y(d)) + .5); g.lineTo(w - pr, Math.round(Y(d)) + .5); g.stroke();
+		g.textAlign = "center"; g.fillText(d, X(d), h - 5);
+		g.textAlign = "right"; g.fillText(d, pl - 4, Y(d) + 3);
+	}
+	g.strokeStyle = css("--line"); g.beginPath(); g.moveTo(X(lo), Y(lo)); g.lineTo(X(0), Y(0)); g.stroke();
+	const act = P.on && P.comp_on;
+	g.save(); g.beginPath(); g.rect(pl, pt, w - pl - pr, h - pt - pb); g.clip();
+	g.beginPath();
+	for (let d = lo; d <= 0; d += .5) {
+		let o = d + P.mix * (P.makeup_db - reduction(d));
+		if (P.lim_on) o = Math.min(o, P.ceil_db);
+		d === lo ? g.moveTo(X(d), Y(o)) : g.lineTo(X(d), Y(o));
+	}
+	g.strokeStyle = act ? css("--curve") : css("--dim"); g.lineWidth = 2; g.stroke();
+	g.setLineDash([3, 3]); g.strokeStyle = css("--dim"); g.lineWidth = 1;
+	g.beginPath(); g.moveTo(X(P.thresh_db), pt); g.lineTo(X(P.thresh_db), h - pb); g.stroke(); g.setLineDash([]);
+	/* where the sound is now: the meters' own in and out */
+	if (M.in > lo) { g.beginPath(); g.arc(X(M.in), Y(Math.max(M.out, lo)), 4, 0, 7); g.fillStyle = css("--ok"); g.fill(); }
+	g.restore();
+}
+function draw() { if (P) { drawEq(); drawXfer(); sync(); } }
+
+/* ---- controls ---- */
+const CTLS = {
+	pre_db: { min: -24, max: 24, step: .5, unit: "dB" },
+	thresh_db: { label: "Threshold", min: -60, max: 0, step: .5, unit: "dB", box: "comp" },
+	ratio: { label: "Ratio", min: 1, max: 20, step: .1, unit: ":1", box: "comp", log: true },
+	knee_db: { label: "Knee", min: 0, max: 24, step: .5, unit: "dB", box: "comp" },
+	attack_ms: { label: "Attack", min: .1, max: 200, step: .1, unit: "ms", box: "comp", log: true },
+	release_ms: { label: "Release", min: 5, max: 2000, step: 1, unit: "ms", box: "comp", log: true },
+	makeup_db: { label: "Make-up", min: -12, max: 24, step: .5, unit: "dB", box: "comp" },
+	mix: { label: "Mix", min: 0, max: 1, step: .01, unit: "", box: "comp" },
+	ceil_db: { label: "Ceiling", min: -12, max: 0, step: .1, unit: "dB", box: "lim" },
+};
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+const toR = (c, v) => c.log ? 1000 * Math.log(v / c.min) / Math.log(c.max / c.min) : v;
+const fromR = (c, r) => c.log ? c.min * Math.pow(c.max / c.min, r / 1000) : r;
+function buildCtls() {
+	for (const [k, c] of Object.entries(CTLS)) {
+		if (c.box) {
+			const d = document.createElement("div"); d.className = "ctl";
+			d.innerHTML = `<label for="${k}">${c.label}</label><input type="range" id="${k}_r"><input type="number" id="${k}">`;
+			$(c.box).appendChild(d);
+		}
+		const r = $(k + "_r"), n = $(k);
+		r.min = c.log ? 0 : c.min; r.max = c.log ? 1000 : c.max; r.step = c.log ? 1 : c.step;
+		n.min = c.min; n.max = c.max; n.step = c.step; n.title = c.unit;
+		r.oninput = () => { P[k] = +clamp(fromR(c, +r.value), c.min, c.max).toFixed(3); changed(); };
+		n.onchange = () => { P[k] = clamp(+n.value || 0, c.min, c.max); changed(); };
+	}
+	for (const k of ["eq_on", "comp_on", "lim_on"]) $(k).onchange = e => { P[k] = e.target.checked ? 1 : 0; changed(); };
+	$("rms").onchange = e => { P.rms = +e.target.value; changed(); };
+	const box = $("bands");
+	for (let i = 0; i < 8; i++) {
+		const d = document.createElement("div"); d.className = "band"; d.id = "band" + i;
+		d.innerHTML = `<div class="n"><span>Band ${i + 1}</span></div>
+			<select data-k="type" aria-label="Band ${i + 1} kind">${TYPES.map((t, j) => `<option value="${j}">${t}</option>`).join("")}</select>
+			<label>Hz<input type="number" data-k="freq" min="20" max="20000" step="1"></label>
+			<label>dB<input type="number" data-k="gain" min="-18" max="18" step="0.5"></label>
+			<label>Q<input type="number" data-k="q" min="0.1" max="20" step="0.05"></label>`;
+		d.addEventListener("focusin", () => { sel = i; draw(); });
+		for (const el of d.querySelectorAll("[data-k]")) el.onchange = () => {
+			const k = el.dataset.k, b = P.bands[i];
+			if (k === "type") b.type = +el.value;
+			else b[k] = clamp(+el.value || 0, +el.min, +el.max);
+			sel = i; changed();
+		};
+		box.appendChild(d);
+	}
+}
+const active = el => document.activeElement === el;
+function sync() {
+	for (const [k, c] of Object.entries(CTLS)) {
+		if (!active($(k + "_r"))) $(k + "_r").value = toR(c, P[k]);
+		if (!active($(k))) $(k).value = +(+P[k]).toFixed(2);
+	}
+	for (const k of ["eq_on", "comp_on", "lim_on"]) $(k).checked = !!P[k];
+	$("rms").value = P.rms;
+	$("power").textContent = P.on ? "Chain on" : "Bypassed";
+	$("power").classList.toggle("on", !!P.on);
+	P.bands.forEach((b, i) => {
+		const d = $("band" + i);
+		d.classList.toggle("live", !!b.type); d.classList.toggle("sel", i === sel);
+		for (const el of d.querySelectorAll("[data-k]")) {
+			if (active(el)) continue;
+			const k = el.dataset.k;
+			el.value = k === "type" ? b.type : k === "freq" ? Math.round(b.freq) : +b[k].toFixed(2);
+			if (k === "gain") el.disabled = !GAINY(b.type);
+		}
+	});
+}
+
+/* ---- the graph's points ---- */
+function hit(x, y, w, h) {
+	let best = -1, bd = 14 * 14;
+	P.bands.forEach((b, i) => {
+		if (!b.type) return;
+		const dx = fx(b.freq, w) - x, dy = gy(nodeDb(b), h) - y, d = dx * dx + dy * dy;
+		if (d < bd) { bd = d; best = i; }
+	});
+	return best;
+}
+function wireEq() {
+	const cv = $("eq"); let drag = -1;
+	const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; };
+	const move = (i, x, y, w, h) => {
+		const b = P.bands[i];
+		b.freq = Math.round(clamp(xf(x, w), FMIN, FMAX));
+		if (GAINY(b.type)) b.gain = Math.round(clamp(yg(y, h), -DBMAX, DBMAX) * 2) / 2;
+	};
+	cv.onpointerdown = e => { const [x, y, w, h] = pos(e); drag = hit(x, y, w, h); sel = drag; if (drag >= 0) cv.setPointerCapture(e.pointerId); draw(); };
+	cv.onpointermove = e => { if (drag < 0) return; const [x, y, w, h] = pos(e); move(drag, x, y, w, h); changed(); };
+	cv.onpointerup = cv.onpointercancel = () => { drag = -1; };
+	cv.ondblclick = e => {
+		const [x, y, w, h] = pos(e), i = hit(x, y, w, h);
+		if (i >= 0) { P.bands[i].type = 0; sel = -1; changed(); return; }
+		const free = P.bands.findIndex(b => !b.type);
+		if (free < 0) return;
+		P.bands[free].type = 1; P.bands[free].q = 1; move(free, x, y, w, h); sel = free; changed();
+	};
+	cv.addEventListener("wheel", e => {
+		const [x, y, w, h] = pos(e), i = hit(x, y, w, h);
+		if (i < 0) return;
+		e.preventDefault();
+		const b = P.bands[i];
+		b.q = +clamp(b.q * (e.deltaY < 0 ? 1.12 : 1 / 1.12), .1, 20).toFixed(2); sel = i; changed();
+	}, { passive: false });
+}
+
+/* ---- meters and the link ---- */
+function bar(id, vid, v, up) {
+	const pct = up ? clamp((v + 60) / 60, 0, 1) : clamp(v / 20, 0, 1);
+	const el = $(id); el.style.height = (pct * 100).toFixed(1) + "%";
+	if (up) el.style.background = v > -1 ? css("--warn") : v > -6 ? css("--accent") : css("--ok");
+	$(vid).textContent = up ? (v <= -119 ? "-inf" : v.toFixed(1)) : (v > .05 ? "-" + v.toFixed(1) : "0.0");
+}
+function pill(id, cls, html) { $(id).innerHTML = `<span class="dot ${cls}"></span>${html}`; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function linkState(s) {
+	const name = s.mode === "simulated" ? "<b>Simulated</b> (no handheld)" : `Handheld <b>${esc(s.target)}</b>`;
+	pill("link", s.connected ? "ok" : "bad", s.connected ? name : name + " not reached");
+	pill("chain", s.meters.hold ? "bad" : s.meters.alive ? "ok" : "", s.meters.hold ? "Headphones in: the tuning is held off"
+		: s.meters.alive ? `Chain running, ${s.meters.rate / 1000} kHz` : "No sound through the chain");
+	$("err").textContent = s.connected ? "" : s.error;
+	M = s.meters; if (M.rate) rate = M.rate;
+	bar("m_in", "v_in", M.in, true); bar("m_out", "v_out", M.out, true);
+	bar("m_gr", "v_gr", M.gr, false); bar("m_lim", "v_lim", M.lim, false);
+	if (P) drawXfer();
+}
+async function poll() {
+	try { linkState(await (await fetch("/api/meters")).json()); }
+	catch (e) { pill("link", "bad", "The bridge is not running"); }
+	setTimeout(poll, 66);
+}
+
+/* ---- presets ---- */
+async function listPresets(pick) {
+	const names = (await (await fetch("/api/presets")).json()).presets;
+	$("presets").innerHTML = names.length ? names.map(n => `<option>${esc(n)}</option>`).join("") : "<option value=''>no presets yet</option>";
+	if (pick) $("presets").value = pick;
+}
+function wirePresets() {
+	$("load").onclick = async () => {
+		const n = $("presets").value; if (!n) return;
+		const r = await fetch("/api/presets/" + encodeURIComponent(n));
+		if (r.ok) { P = await r.json(); $("pname").value = n; sel = -1; changed(); }
+	};
+	$("save").onclick = async () => {
+		const n = $("pname").value.trim(); if (!n) { $("pname").focus(); return; }
+		const r = await fetch("/api/presets/" + encodeURIComponent(n), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(P) });
+		if (r.ok) listPresets(n); else $("err").textContent = (await r.json()).error;
+	};
+	$("copy").onclick = () => navigator.clipboard.writeText(JSON.stringify(P, null, 1));
+	$("export").onclick = async () => {
+		const n = $("pname").value.trim() || $("presets").value;
+		if (!n) { $("pname").focus(); $("err").textContent = "Name the profile first (the preset name box)"; return; }
+		const r = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: n, params: P }) });
+		if (!r.ok) { $("err").textContent = (await r.json()).error; return; }
+		const a = document.createElement("a");
+		a.href = URL.createObjectURL(new Blob([await r.text()], { type: "text/plain" }));
+		a.download = "speaker.tune"; a.click(); URL.revokeObjectURL(a.href);
+	};
+	$("reset").onclick = async () => {
+		const on = P.on;
+		P.bands.forEach(b => { b.type = 0; b.gain = 0; b.q = 1; });
+		Object.assign(P, { pre_db: 0, eq_on: 1, comp_on: 0, thresh_db: -18, ratio: 3, knee_db: 6, attack_ms: 10,
+			release_ms: 150, makeup_db: 0, rms: 0, mix: 1, lim_on: 1, ceil_db: -1, on });
+		sel = -1; changed();
+	};
+	$("power").onclick = () => { P.on = P.on ? 0 : 1; changed(); };
+	document.addEventListener("keydown", e => {
+		if (e.key.toLowerCase() !== "b" || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== "range") return;
+		P.on = P.on ? 0 : 1; changed();
+	});
+}
+
+(async function start() {
+	buildCtls(); wireEq(); wirePresets();
+	const s = await (await fetch("/api/state")).json();
+	P = s.params; linkState(s); draw(); listPresets();
+	window.addEventListener("resize", draw);
+	poll();
+})();
+</script>
+</body>
+</html>
