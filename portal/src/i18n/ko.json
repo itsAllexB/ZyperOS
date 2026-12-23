@@ -156,6 +156,7 @@
  "Cloudflare checks that a person asks for this email, not a program.": "Cloudflare가 이 이메일을 요청한 것이 프로그램이 아닌 사람인지 확인해요.",
  "Code": "코드",
  "Collar Tag": "인식표",
+ "Coming in {v}": "{v}에 들어갈 내용",
  "Comment": "댓글",
  "Comment hidden.": "댓글을 숨겼어요.",
  "Comment on #{id}": "#{id}에 댓글",

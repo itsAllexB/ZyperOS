@@ -156,6 +156,7 @@
  "Cloudflare checks that a person asks for this email, not a program.": "Cloudflare が、このメールを求めているのがプログラムではなく人であることを確認します。",
  "Code": "コード",
  "Collar Tag": "迷子札",
+ "Coming in {v}": "{v} で追加・修正予定",
  "Comment": "コメント",
  "Comment hidden.": "コメントを非表示にしました。",
  "Comment on #{id}": "#{id} にコメント",

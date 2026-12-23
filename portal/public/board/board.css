@@ -892,7 +892,7 @@ form.inline { display: inline; }
 .key .k { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
 .key .k.ok { background: var(--accent); } .key .k.bad { background: var(--warning); }
 .key .k.gap { box-shadow: inset 0 0 0 1px var(--accent-ink); } .key .k.na { box-shadow: inset 0 0 0 1px var(--edge); }
-.boardlinks { margin: 8px 0 0; font-size: 15px; }
+.boardlinks { margin: 8px 0 0; font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px 20px; }
 /* The pack (src/pack.js): rank tag, bones, toy box, the season list */
 .pxm { flex: none; }
 .pack { margin: 8px 0 18px; }
