@@ -11,7 +11,8 @@
  * when that file is not a size a good copy is.
  *
  * A file is there when it is a file and can be read; a folder of the name is
- * not (the launcher's check before sizes, kept). A name with no firmware line
+ * not (the launcher's check before sizes, kept). A name that ends in a slash
+ * is a folder, there when it is one. A name with no firmware line
  * is judged by being there alone. A file is judged by its size, never by a
  * checksum: other good dumps of one chip have other sums (systems.cfg says
  * why). A checksum is used for one thing only, to fix a file (bios_fix). */

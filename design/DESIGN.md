@@ -9067,7 +9067,9 @@ reads its first 8192 bytes as they are). Without it:
   **warning**, on the line of facts (first, before Played), in Covers, Grid
   and List alike: read as the row stops, with the other facts, never in a
   frame. Only a file that is not there; a file of the wrong size is said
-  when A is pressed, in full (11.3's message under the name).
+  when A is pressed, in full (11.3's message under the name). A folder a core
+  needs is named with its slash (**Needs Machines/ in Bios**, blueMSX's, for
+  every MSX2 game).
 - A says it again (the same words, with the deny sound) instead of starting a
   game that cannot run. The disc and ColecoVision firmware say it the same
   way now ("Needs coleco.rom in Bios").

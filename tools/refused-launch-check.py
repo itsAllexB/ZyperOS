@@ -16,6 +16,8 @@ Diatom to connect to.
 - with a good one, or none, it starts;
 - a refused Atomiswave game names Bios/dc/awbios.zip when that is not there,
   and is only said not to have started when it is;
+- an MSX2 game starts no Diatom while Bios/ has no Machines folder, which
+  blueMSX refuses every game without (Board #316), and starts with one;
 - a refused DS game, whose shelf has no set to ask for, the same;
 - a game that ran says nothing."""
 import os
@@ -27,7 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build-native/refused-launch'
 BIN = Path(os.environ.get('ZYPEROS_BIN', ROOT / 'build-native/zyperos'))
 GAMES = {'NDS': ('Nintendo DS', 'Mario Kart DS (USA).nds'),
-         'AW': ('Atomiswave', 'mslug6.zip')}
+         'AW': ('Atomiswave', 'mslug6.zip'),
+         'MSX2': ('MSX2', 'Aleste (Japan).rom')}
 DIATOM = '#!/bin/sh\ncase " $* " in *" --rom "*) echo run >> "$(dirname "$0")/ran.txt"; exit %d;; esac\nexit 0\n'
 fails = []
 
@@ -95,6 +98,12 @@ check('and with none', n == 1 and 'refused the game' not in log and 'refused: ' 
 n, log = start(env, 'NDS', 4)
 check('a DS game the core refuses is said not to have started',
       n == 1 and 'dsperate refused the game\n' in log, (n, log[-600:]))
+n, log = start(env, 'MSX2', 0)
+check('an MSX2 game with no Bios/Machines starts no Diatom, the folder named',
+      n == 0 and 'refused: there is no Bios/Machines/\n' in log, (n, log[-600:]))
+(bios / 'Machines').mkdir()
+n, log = start(env, 'MSX2', 0)
+check('and with it, it starts', n == 1 and 'refused: ' not in log, (n, log[-600:]))
 n, log = start(env, 'AW', 4)
 check('a refused Atomiswave game asks for Bios/dc/awbios.zip',
       n == 1 and 'flycast2021 refused the game, and there is no Bios/dc/awbios.zip\n' in log, (n, log[-600:]))

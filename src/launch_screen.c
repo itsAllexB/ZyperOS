@@ -1324,6 +1324,8 @@ static void launch_on(app *a)
 			if (br.state == BIOS_WRONG_SIZE)
 				fprintf(stderr, "launch: %s refused: Bios/%s is %llu bytes, not %u\n", s->name,
 				        br.name, br.have, br.want);
+			else
+				fprintf(stderr, "launch: %s refused: there is no Bios/%s\n", s->name, br.name);
 			if (a->in.pressed[IN_ACCEPT]) uisound_play(DS_SOUND_DENY);
 			result_message(a, v->list.items[v->cursor].title, msg);
 			return;

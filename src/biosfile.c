@@ -14,10 +14,16 @@
 #include "md5.h"
 
 /* A name is there when it is a file that can be read: what the launcher
- * asked before it knew sizes (access R_OK), less a folder of the name */
+ * asked before it knew sizes (access R_OK), less a folder of the name. One
+ * that ends in a slash is a folder (blueMSX's Machines/), and a file of that
+ * name is not it */
 static bool bios_there(const char *path, struct stat *st)
 {
-	return stat(path, st) == 0 && S_ISREG(st->st_mode) && access(path, R_OK) == 0;
+	size_t n = strlen(path);
+	const bool folder = n && path[n - 1] == '/';
+
+	return stat(path, st) == 0 && (folder ? S_ISDIR(st->st_mode) : S_ISREG(st->st_mode)) &&
+	       access(path, R_OK) == 0;
 }
 
 static bool size_good(const unsigned *want, off_t bytes)

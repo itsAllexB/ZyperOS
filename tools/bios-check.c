@@ -110,7 +110,9 @@ static void every_name_sized(const systems_cfg *c)
 
 				snprintf(what, sizeof what, "%s: Bios/%.*s has a firmware line (a size)", s->name,
 				         (int)n, p);
-				ck(k < CFG_BIOS_NAMES && (t ? s->type_bios_bytes : s->bios_bytes)[k][0] > 0, what);
+				/* but a folder's (a slash at its end) */
+				ck(k < CFG_BIOS_NAMES && (n && p[n - 1] == '/') ==
+				   !(t ? s->type_bios_bytes : s->bios_bytes)[k][0], what);
 				named++;
 				p += n;
 				if (*p) p++;
@@ -401,7 +403,7 @@ int main(void)
 {
 	static systems_cfg c;
 	static system_cfg other;
-	const system_cfg *sat, *pce, *ncd, *col, *nes, *nds, *aw, *naomi;
+	const system_cfg *sat, *pce, *ncd, *col, *nes, *nds, *aw, *naomi, *msx;
 	char sub[600], out[64];
 
 	ck(cfg_load_systems("config/systems.cfg", &c), "config/systems.cfg loads");
@@ -414,7 +416,8 @@ int main(void)
 	nds = find(&c, "Nintendo DS");
 	aw = find(&c, "Atomiswave");
 	naomi = find(&c, "NAOMI");
-	if (!sat || !pce || !ncd || !col || !nes || !nds || !aw || !naomi) { printf("  FAIL a shelf is gone from systems.cfg\n"); return 1; }
+	msx = find(&c, "MSX2");
+	if (!sat || !pce || !ncd || !col || !nes || !nds || !aw || !naomi || !msx) { printf("  FAIL a shelf is gone from systems.cfg\n"); return 1; }
 	ck(sat->bios_bytes[0][0] == 524288 && sat->bios_bytes[1][0] == 524288 && sat->bios_bytes[2][0] == 524288,
 	   "the Saturn's three names are 512 KB");
 	ck(pce->bios_bytes[0][0] == 262144 && pce->bios_bytes[0][1] == 262656,
@@ -572,6 +575,24 @@ int main(void)
 		ck(bios_set_missing(naomi, dir, &r) && !strcmp(r.name, "dc/naomi.zip"), "NAOMI's own set");
 		ck(!bios_set_missing(sat, dir, &r) && !bios_set_missing(nds, dir, &r), "a shelf with none has none");
 		snprintf(sub, sizeof sub, "%s/dc", dir);
+		rmdir(sub);
+	}
+
+	/* a folder a core needs, for every game of its shelf */
+	{
+		const char *games[] = { "Aleste.rom", "Zanac.mx1", "Vampire Killer.mx2", "Snatcher.dsk", "Knight Lore.cas" };
+		bios_result r;
+		int i;
+
+		for (i = 0; i < 5; i++)
+			ck(bios_check_file(msx, games[i], false, dir, &r) == BIOS_MISSING, games[i]);
+		bios_message(&r, sub, sizeof sub);
+		ck(!strcmp(sub, "Needs Machines/ in Bios"), "blueMSX's Machines folder is asked for");
+		put("Machines", 100);
+		ck(bios_check_file(msx, games[0], false, dir, &r) == BIOS_MISSING, "a file of that name is not the folder");
+		put("Machines", -1);
+		snprintf(sub, sizeof sub, "%s/Machines", dir);
+		ck(mkdir(sub, 0755) == 0 && bios_check_file(msx, games[0], false, dir, &r) == BIOS_OK, "with it, the core is tried");
 		rmdir(sub);
 	}
 
