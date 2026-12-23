@@ -688,8 +688,8 @@
         "--np-look",
         "cover"
       ],
-      "sha256": "55cdec48c230d973413914a16b16c246f4148c2d517274325a700cb08ef4ae4e",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "90ad341817c6e726fa40c920e405800756fff4c7f4dbb9ab73429b946264e595",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "light/hare.png",
@@ -1537,8 +1537,8 @@
         "--np-look",
         "cover"
       ],
-      "sha256": "65ed936ff75058fdb643bda408c287e96ca7a1f502cba7012ec560a3c3500556",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "7da14c39e4c9858b8ffb210ae1ec2a84d2c219de80881de115b6eb3394ede5aa",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "dark/media.png",
@@ -2401,8 +2401,8 @@
         "--np-look",
         "cover"
       ],
-      "sha256": "55cdec48c230d973413914a16b16c246f4148c2d517274325a700cb08ef4ae4e",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf",
+      "sha256": "90ad341817c6e726fa40c920e405800756fff4c7f4dbb9ab73429b946264e595",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -3231,8 +3231,8 @@
         "--np-look",
         "cover"
       ],
-      "sha256": "9278d24552d40f0865bf114113e5e40b5e320266dcc8a163e61da6feb1fab309",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf",
+      "sha256": "3827e326cb3829eda204ef1b8e19601e29c7442f68fe2a9eb178d44d27984b51",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3950,8 +3950,8 @@
         "--np-look",
         "cover"
       ],
-      "sha256": "9278d24552d40f0865bf114113e5e40b5e320266dcc8a163e61da6feb1fab309",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf",
+      "sha256": "3827e326cb3829eda204ef1b8e19601e29c7442f68fe2a9eb178d44d27984b51",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4669,8 +4669,8 @@
         "--np-look",
         "cover"
       ],
-      "sha256": "55cdec48c230d973413914a16b16c246f4148c2d517274325a700cb08ef4ae4e",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf",
+      "sha256": "90ad341817c6e726fa40c920e405800756fff4c7f4dbb9ab73429b946264e595",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -5388,8 +5388,8 @@
         "--np-look",
         "cover"
       ],
-      "sha256": "55cdec48c230d973413914a16b16c246f4148c2d517274325a700cb08ef4ae4e",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf",
+      "sha256": "90ad341817c6e726fa40c920e405800756fff4c7f4dbb9ab73429b946264e595",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -6400,8 +6400,8 @@
         "--np-look",
         "cover"
       ],
-      "sha256": "66ea8729472ede1cc4e87445067bd574acd572888b8efd5f19d94d568a7ed652",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "643f71c41dd970a4f484e6844a3b8423d501fd0b181bd9b0945e4d9d47ba2993",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "brickpro/scraper.png",
@@ -7067,8 +7067,8 @@
         "--np-look",
         "cover"
       ],
-      "sha256": "55cdec48c230d973413914a16b16c246f4148c2d517274325a700cb08ef4ae4e",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "90ad341817c6e726fa40c920e405800756fff4c7f4dbb9ab73429b946264e595",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "rgb20s/scraper.png",
@@ -7754,8 +7754,8 @@
         "--np-look",
         "cover"
       ],
-      "sha256": "55cdec48c230d973413914a16b16c246f4148c2d517274325a700cb08ef4ae4e",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "90ad341817c6e726fa40c920e405800756fff4c7f4dbb9ab73429b946264e595",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "rg35xxsp/scraper.png",
@@ -8064,8 +8064,8 @@
         "--np-look",
         "cassette"
       ],
-      "sha256": "875be0bf27650185bf0ca1e8ab986e5167c54eab34bdd737ce13748777f2f38b",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "52719893f41762465224dcd9982be6f7e169f2322cca4992462393a1fdb474d2",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "brickpro/nowplaying-cassette.png",
@@ -8088,8 +8088,8 @@
         "--np-look",
         "cassette"
       ],
-      "sha256": "7e82f470d6eb7bd3b538f43e5ad0a9844d6b619596327430d46e147e1c09ac6e",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "9d6b2ad14a191c7da8f077d50aa58f500f9bff433458eb4b7ef0368ea392decd",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "g350/nowplaying-cassette.png",
@@ -8112,8 +8112,8 @@
         "--np-look",
         "cassette"
       ],
-      "sha256": "875be0bf27650185bf0ca1e8ab986e5167c54eab34bdd737ce13748777f2f38b",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "52719893f41762465224dcd9982be6f7e169f2322cca4992462393a1fdb474d2",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "light/mp4-library.png",
@@ -8158,8 +8158,8 @@
         "--np-look",
         "cassette"
       ],
-      "sha256": "875be0bf27650185bf0ca1e8ab986e5167c54eab34bdd737ce13748777f2f38b",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "52719893f41762465224dcd9982be6f7e169f2322cca4992462393a1fdb474d2",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "r36s/nowplaying-cassette.png",
@@ -8182,8 +8182,8 @@
         "--np-look",
         "cassette"
       ],
-      "sha256": "875be0bf27650185bf0ca1e8ab986e5167c54eab34bdd737ce13748777f2f38b",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "52719893f41762465224dcd9982be6f7e169f2322cca4992462393a1fdb474d2",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "rg35xxsp/nowplaying-cassette.png",
@@ -8206,8 +8206,8 @@
         "--np-look",
         "cassette"
       ],
-      "sha256": "875be0bf27650185bf0ca1e8ab986e5167c54eab34bdd737ce13748777f2f38b",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "52719893f41762465224dcd9982be6f7e169f2322cca4992462393a1fdb474d2",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "rgb20s/nowplaying-cassette.png",
@@ -8230,8 +8230,8 @@
         "--np-look",
         "cassette"
       ],
-      "sha256": "875be0bf27650185bf0ca1e8ab986e5167c54eab34bdd737ce13748777f2f38b",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "52719893f41762465224dcd9982be6f7e169f2322cca4992462393a1fdb474d2",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "smartpro/nowplaying-cassette.png",
@@ -8254,8 +8254,8 @@
         "--np-look",
         "cassette"
       ],
-      "sha256": "808a4fd71eaacde6d0818cb97fa11d2cbbd2d17f1a51e017adaf614c38a41a53",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "a39d5a25025b7c2d759d4e4208335cf8e930abc2d89e9cf628e9a95689ab41a3",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     },
     {
       "file": "smartpros/nowplaying-cassette.png",
@@ -8278,8 +8278,8 @@
         "--np-look",
         "cassette"
       ],
-      "sha256": "808a4fd71eaacde6d0818cb97fa11d2cbbd2d17f1a51e017adaf614c38a41a53",
-      "source_commit": "0514b0ad8332386549095ab5ebf91d001c3f07cf"
+      "sha256": "a39d5a25025b7c2d759d4e4208335cf8e930abc2d89e9cf628e9a95689ab41a3",
+      "source_commit": "4a4e0c47021299bc00544ec24af7b885c078631e"
     }
   ],
   "capture_note": "Screenshots refreshed separately record their own source_commit; other screenshots use the top-level source_commit."
