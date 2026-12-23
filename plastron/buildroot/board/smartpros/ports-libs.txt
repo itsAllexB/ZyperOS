@@ -1,13 +1,11 @@
 # The TrimUI Smart Pro S's part of the libraries PortMaster's ports load from
 # the system (board/zyperos/ports-libs.txt has the rest, and says how both are
-# read): its GPU's, ARM's Mali driver (package/mali-g57), one library that
-# answers for EGL, OpenGL ES 1 and 2 and GBM, each name a link to it in the
-# image and the library itself the card's closed file (/boot/closed), which
-# ZyperOS Installer puts there. The same four names the Pixel 2's Mesa gives
-# (board/px2/ports-libs.txt), for the same ports.
+# read): its GPU's, the Pixel 2's (board/px2/ports-libs.txt says what each is
+# for), Mesa's behind libglvnd's.
 #
 # soname            package      option                  loaded by
-libgbm.so.1         mali-g57     BR2_PACKAGE_MALI_G57    Westonpack's Crusty (without it, westonwrap.sh makes a pretend DRM device)
-libEGL.so           mali-g57     BR2_PACKAGE_MALI_G57    Westonpack's Crusty, which passes EGL on to the system's
-libGLESv2.so        mali-g57     BR2_PACKAGE_MALI_G57    Westonpack's Crusty, under weston and seatd
-libGLESv1_CM.so.1   mali-g57     BR2_PACKAGE_MALI_G57    SDL, for Return to Castle Wolfenstein (iortcw), an OpenGL ES 1.1 port (without it: "Couldn't get a visual")
+libgbm.so.1         mesa3d-px2   BR2_PACKAGE_MESA3D_PX2  Westonpack's Crusty (without it, westonwrap.sh makes a pretend DRM device)
+libEGL.so           libglvnd     BR2_PACKAGE_LIBGLVND    Westonpack's Crusty, which passes EGL on to the system's
+libGLESv2.so        libglvnd     BR2_PACKAGE_LIBGLVND    Westonpack's Crusty, under weston and seatd
+libGLESv1_CM.so.1   libglvnd     BR2_PACKAGE_LIBGLVND    SDL, for Return to Castle Wolfenstein (iortcw), an OpenGL ES 1.1 port (without it: "Couldn't get a visual")
+libOpenGL.so.0      libglvnd     BR2_PACKAGE_LIBGLVND    SDL, for a port that asks for a desktop OpenGL context (without it SDL2's KMSDRM window gave it OpenGL ES 2.0)

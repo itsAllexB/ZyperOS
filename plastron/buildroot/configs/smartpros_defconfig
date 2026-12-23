@@ -3,12 +3,10 @@
 # rootswitch, datapart and usbgadget, through BR2_ROOTFS_POST_SCRIPT_ARGS and
 # the Brick's overlay under its own). Its kernel comes from make
 # smartpros-kernel and its boot loader from board/smartpros. Its display is
-# DRM, so SDL2 draws through KMS with ARM's Mali driver (package/mali-g57),
-# whose libraries the card carries, not the image (ZyperOS's spec, section
-# 7: the player's own copy, which ZyperOS Installer fetches).
+# DRM, so SDL2 draws through KMS with Mesa's Panfrost, as on the Pixel 2.
 
 # CPU and toolchain: glibc, as on the Pixel 2 and the Brick, so prebuilt
-# libretro cores and the GPU's library run. The shared aarch64 baseline,
+# libretro cores run. The shared aarch64 baseline,
 # Cortex-A53, as every aarch64 handheld's (ZyperOS's src/device/build.h); the
 # A523's cores are Cortex-A55s, which run it
 BR2_aarch64=y
@@ -68,9 +66,11 @@ BR2_PACKAGE_SPLASH_FRAMES_LIGHT="smartpros/frames-light.bin"
 BR2_PACKAGE_SPLASH_PICTURES="smartpros"
 BR2_PACKAGE_SPLASH_SLOW="smartpro"
 
-# The GPU: ARM's Mali-G57 driver, EGL, GLES and GBM in one library, which
-# the card carries (package/mali-g57); the kernel's kbase is built in
-BR2_PACKAGE_MALI_G57=y
+# The GPU: Mesa's Panfrost for the Mali-G57 (package/mesa3d-px2), with its
+# kernel half built in, and libglvnd's libraries in front of it, with
+# libOpenGL.so.0 for the ports that ask SDL for desktop OpenGL
+BR2_PACKAGE_MESA3D_PX2=y
+BR2_PACKAGE_LIBGLVND=y
 BR2_PACKAGE_LIBDRM=y
 BR2_PACKAGE_SDL2=y
 BR2_PACKAGE_SDL2_KMSDRM=y

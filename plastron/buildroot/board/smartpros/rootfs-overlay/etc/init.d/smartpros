@@ -1,17 +1,15 @@
 #!/bin/sh
 # The TrimUI Smart Pro S's hardware, from inittab's sysinit after the mounts,
 # before the card and ZyperOS (datapart, zyperos), as the Brick's
-# init.d/brick is for the Brick: the start's times, the boot partition and
-# the closed files on it, the codec's analog gains, and the pads' reader.
-# Everything the first frame needs is in the kernel (its display, its GPU's
-# kbase, its keys), so nothing here loads a module: Wi-Fi's driver comes when
+# init.d/brick is for the Brick: the start's times, the boot partition, the
+# codec's analog gains, and the pads' reader.
+# Everything the first frame needs is in the kernel (its display, its GPU,
+# its keys), so nothing here loads a module: Wi-Fi's driver comes when
 # Wi-Fi is on, after ZyperOS's first frame (ZyperOS's sd/smartpros/device.sh).
 # Each step's time since the kernel started goes to /tmp/boot-times, which
 # the log pack carries (ZyperOS's src/device/hwfacts.h).
 
-# The Brick's closed files check and report (closed_check, closed_report)
-# and its marks (mark), from its script without running it; with this
-# board's lists, package/mali-g57's
+# The Brick's marks (mark), from its script without running it
 BRICK_INIT_TEST=1 . /etc/init.d/brick
 
 # U-Boot's own times, which it leaves in the kernel's device tree
@@ -46,20 +44,11 @@ start() {
 	panel=$(dmesg | sed -n 's/.*panel module \([a-z0-9]*\).*/\1/p' | tail -1)
 	[ -n "$panel" ] && mark "panel: $panel"
 
-	# The boot partition, read-only at /boot, before anything draws: ARM's
-	# Mali library, the player's own copy, is in its closed/, where the
-	# system's links go. A card without it can't start ZyperOS: nothing
-	# draws. Why goes to the card's zyperos-no-start.txt (closed_report),
-	# and the kernel's log
-	boot_said=$(mount -t vfat -o ro,noatime,nosuid,nodev /dev/mmcblk0p1 /boot 2>&1)
-	boot_status=$?
-	if ! missing=$(closed_check); then
-		echo "smartpros: the closed files are not all on the card ($missing missing, the boot partition's mount status $boot_status): ZyperOS can't start" > /dev/kmsg
-		closed_report "$missing" "$boot_status" "$boot_said" > /tmp/zyperos-no-start.txt 2>&1
-		echo "$missing" > /tmp/zyperos-no-start
-		return
-	fi
-	mark closed
+	# The boot partition, read-only at /boot: what ZyperOS Installer left on
+	# it for a card's first start (ZyperOS's sd/smartpros/device.sh)
+	mount -t vfat -o ro,noatime,nosuid,nodev /dev/mmcblk0p1 /boot ||
+		echo "smartpros: the boot partition did not mount" > /dev/kmsg
+	mark boot
 
 	# The codec's analog side as TrimUI's start script sets it (runtrimui.sh,
 	# firmware 1.0.1): the line out, the speaker's amplifier's input, at

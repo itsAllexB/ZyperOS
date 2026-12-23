@@ -1195,14 +1195,31 @@
 	ppu-always-on;
 };
 
-/* The GPU: its supply, and TrimUI's own table, one voltage a step */
+/*
+ * The GPU, a Mali-G57, on Panfrost (kernel patches 0005 to 0017), whose
+ * binding names its interrupts in small letters and its clocks core and bus
+ * (upstream's sun55i-a523.dtsi). pll-gpu is set once, to the top step, and
+ * each step then picks a parent and a divider under it, as Allwinner's own
+ * platform code for Arm's driver does (mali_kbase_config_sunxi.c).
+ */
 &gpu {
-	gpu_idle = <1>;
-	dvfs_status = <1>;
+	compatible = "arm,mali-valhall-jm";
+	interrupt-names = "job", "mmu", "gpu";
+	clocks = <&ccu CLK_GPU>, <&ccu CLK_BUS_GPU>;
+	clock-names = "core", "bus";
+	assigned-clocks = <&ccu CLK_PLL_GPU>;
+	assigned-clock-rates = <888000000>;
 	mali-supply = <&reg_dcdc2>;
 };
 
+/*
+ * TrimUI's steps, at the one voltage they run at: DCDC2 stays at the 920 mV
+ * the boot loader sets, as Arm's driver ran every step on this board (its
+ * log: "[920mv-888MHz] inde_power:0"), whatever TrimUI's table says a step
+ * needs. Panfrost asks for each step's voltage, so each says 920.
+ */
 &gpu_opp_table {
+	compatible = "operating-points-v2";
 	/delete-node/ opp@150000000;
 	/delete-node/ opp@200000000;
 	/delete-node/ opp@300000000;
@@ -1213,54 +1230,54 @@
 	/delete-node/ opp@744000000;
 	/delete-node/ opp@792000000;
 
-	opp@150000000 {
+	opp-150000000 {
 		opp-hz = /bits/ 64 <150000000>;
-		opp-microvolt = <900000>;
+		opp-microvolt = <920000>;
 	};
 
-	opp@200000000 {
+	opp-200000000 {
 		opp-hz = /bits/ 64 <200000000>;
-		opp-microvolt = <900000>;
+		opp-microvolt = <920000>;
 	};
 
-	opp@300000000 {
+	opp-300000000 {
 		opp-hz = /bits/ 64 <300000000>;
-		opp-microvolt = <900000>;
+		opp-microvolt = <920000>;
 	};
 
-	opp@400000000 {
+	opp-400000000 {
 		opp-hz = /bits/ 64 <400000000>;
-		opp-microvolt = <900000>;
+		opp-microvolt = <920000>;
 	};
 
-	opp@600000000 {
+	opp-600000000 {
 		opp-hz = /bits/ 64 <600000000>;
-		opp-microvolt = <900000>;
+		opp-microvolt = <920000>;
 	};
 
-	opp@648000000 {
+	opp-648000000 {
 		opp-hz = /bits/ 64 <648000000>;
-		opp-microvolt = <900000>;
+		opp-microvolt = <920000>;
 	};
 
-	opp@696000000 {
+	opp-696000000 {
 		opp-hz = /bits/ 64 <696000000>;
 		opp-microvolt = <920000>;
 	};
 
-	opp@744000000 {
+	opp-744000000 {
 		opp-hz = /bits/ 64 <744000000>;
-		opp-microvolt = <1000000>;
+		opp-microvolt = <920000>;
 	};
 
-	opp@840000000 {
+	opp-840000000 {
 		opp-hz = /bits/ 64 <840000000>;
-		opp-microvolt = <1000000>;
+		opp-microvolt = <920000>;
 	};
 
-	opp@888000000 {
+	opp-888000000 {
 		opp-hz = /bits/ 64 <888000000>;
-		opp-microvolt = <1050000>;
+		opp-microvolt = <920000>;
 	};
 };
 

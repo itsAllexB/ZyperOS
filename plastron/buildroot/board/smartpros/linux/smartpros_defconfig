@@ -17,8 +17,8 @@
 #   USB input, the LRADC keys, gpio-keys, uinput, the UARTs, PWM with the
 #   backlight, the fan and the rumble motor, the LED strip's ledc, thermal,
 #   the watchdog (no NOWAYOUT, so a shutdown stops it), zram with LZ4, the
-#   USB gadget (NCM, ECM, RNDIS, mass storage, FunctionFS) and Arm's Mali
-#   kbase (patch 0001);
+#   USB gadget (NCM, ECM, RNDIS, mass storage, FunctionFS) and Panfrost,
+#   the GPU's (patches 0005 to 0017);
 # - modules, loaded after the first frame: cfg80211, the AIC8800's three and
 #   Bluetooth with its UART transport and RFCOMM, as the Brick's;
 # - off: debugging and tracing, IKCONFIG, suspend to RAM (ZyperOS never
@@ -107,9 +107,6 @@ CONFIG_AW_RPBUF_DEV=y
 CONFIG_AW_RFKILL=y
 CONFIG_AW_MACADDR_MGT=y
 CONFIG_AW_GPU_TYPE="mali-g57"
-CONFIG_MALI_MIDGARD=y
-CONFIG_MALI_PLATFORM_NAME="sunxi"
-# CONFIG_MALI_GATOR_SUPPORT is not set
 # CONFIG_LOCALVERSION_AUTO is not set
 CONFIG_SYSVIPC=y
 CONFIG_POSIX_MQUEUE=y
@@ -237,6 +234,7 @@ CONFIG_CPU_THERMAL=y
 CONFIG_MFD_SUN6I_PRCM=y
 CONFIG_REGULATOR_FIXED_VOLTAGE=y
 CONFIG_DRM=y
+CONFIG_DRM_PANFROST=y
 CONFIG_FB=y
 CONFIG_SOUND=y
 CONFIG_SND=y
