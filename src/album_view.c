@@ -87,6 +87,7 @@ static void want(viewer *v)
 		memset(x, 0, sizeof *x);
 		st->view_for = v->i;
 	}
+	album_ask_again(st);
 	if (x->asked || x->failed || (x->t && (x->side >= side || !album_tex_cut(x)))) return;
 	album_path(album_at(st, v->i), path, sizeof path);
 	st->view_side = side;

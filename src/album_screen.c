@@ -618,8 +618,12 @@ static void album_got(void *ctx, texload_got *g)
 		if (g_pending > 0) g_pending--;
 		if (x) {
 			x->asked = false;      /* one that left the window on the way is asked again when it is back */
-			if (!g->surf) x->failed = !x->t;
-			else if (g->idx >= st->win_first && g->idx <= st->win_last) tex_put(st, x, g->surf, st->tile_side);
+			/* One read larger that failed leaves the smaller, and is not
+			 * asked again every frame */
+			if (!g->surf) {
+				x->failed = !x->t;
+				x->side = st->tile_side;
+			} else if (g->idx >= st->win_first && g->idx <= st->win_last) tex_put(st, x, g->surf, st->tile_side);
 		}
 	}
 	if (g->sys == ALBUM_COVER_SYS) {
@@ -678,6 +682,22 @@ bool album_put(texload_got *g)
 	return true;
 }
 
+/* What was asked and will not come: another part (MP4, a list Sync brought)
+ * told the workers to let go of everything */
+void album_ask_again(album_state *st)
+{
+	const unsigned gen = texload_gen();
+
+	if (gen == st->asked_gen) return;
+	st->asked_gen = gen;
+	g_pending = 0;
+	st->view.asked = false;
+	for (int i = 0; i < st->ntex; i++) {
+		st->tex[i].asked = false;
+		if (st->cov) st->cov[i].asked = false;
+	}
+}
+
 static void textures(album_state *st, int top);
 
 void album_tick(album_state *st)
@@ -719,6 +739,7 @@ static void textures(album_state *st, int top)
 	int first, last;
 	bool hold = zooming(st, anim_now()) && st->win_last >= st->win_first;
 
+	album_ask_again(st);
 	if (!st->ntex) return;
 	alb_window(&st->lay, top, &first, &last);
 	for (int i = st->win_first; !hold && i <= st->win_last && i < st->ntex; i++) {

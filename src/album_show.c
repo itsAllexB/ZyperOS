@@ -34,6 +34,7 @@
 typedef struct {
 	album_tex x;
 	int i;                /* its place in the list, -1 none */
+	unsigned gen;         /* texload_gen when it was asked for */
 	char name[192], facts[224];
 } slide;
 
@@ -71,12 +72,14 @@ static void slide_want(show *w, slide *d, int i)
 		d->i = i;
 		album_words(w->st, w->it[i], d->name, sizeof d->name, d->facts, sizeof d->facts);
 	}
+	if (d->x.asked && d->gen != texload_gen()) d->x.asked = false;
 	if (d->x.t || d->x.asked || d->x.failed) return;
 	album_path(w->it[i], path, sizeof path);
 	if (!texload_running()) {
 		d->x.t = album_load_now(w->st->a->r, path, panel_side(), &d->x.w, &d->x.h);
 		d->x.failed = !d->x.t;
 	} else {
+		d->gen = texload_gen();
 		d->x.asked = texload_want_fit(ALBUM_SHOW_SYS, i, path, panel_side());
 	}
 	d->x.side = panel_side();

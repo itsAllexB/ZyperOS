@@ -43,6 +43,9 @@ bool texload_running(void);
  * rebuilt and its indices no longer mean what they meant. Results already
  * decoded are dropped rather than installed against the wrong game. */
 void texload_bump(void);
+/* Another number after each bump: who asked under the one before it, and
+ * keeps what it asked for, asks again */
+unsigned texload_gen(void);
 
 /* Drop every request not started yet. Unlike texload_bump nothing is disowned:
  * a decode already under way still lands and is installed, because the shelf

@@ -56,6 +56,7 @@ typedef struct album_state {
 	alb_layout lay;
 	album_tex *tex;               /* one a cell of the layout */
 	int ntex;
+	unsigned asked_gen;           /* the workers' texload_gen the asked ones were asked under */
 	album_tex *cov;               /* the Albums tab: a game's cover for its album's corner, one an album */
 	SDL_Texture *art[3];          /* the pixel art of Favorites, Pictures and Recently Deleted, made when first drawn */
 	int win_first, win_last;      /* the cells that had a texture's turn last frame */
@@ -109,6 +110,9 @@ SDL_Texture *album_load_now(SDL_Renderer *r, const char *path, int max_side, int
 bool pictures_in_sight(const album_state *st);
 /* The art workers' finished pictures, taken */
 void album_tick(album_state *st);
+/* Before a picture is asked for: what was asked under a texload_bump since is
+ * asked for again */
+void album_ask_again(album_state *st);
 /* The page's focus on place `to`, at rest */
 void album_focus(album_state *st, int to);
 /* The page drawn, and where place `i` is on the screen then */

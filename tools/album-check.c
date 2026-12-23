@@ -414,6 +414,49 @@ static void favorites_and_deleted(void)
 	ck(alb_purge(g_card, D + 30, false) == 0 && on_card(DEL_SM1), "nor ever while the clock is not known to be right");
 	ck(alb_purge(g_card, D + 30, true) == 1 && !on_card(DEL_SM1), "then it is taken off the card");
 	ck(alb_deleted(g_card, D + 30, &del) == 0, "and off the list");
+	/* One start under a clock years ahead, then the right one */
+	put(SM1, 0, 0, 0);
+	alb_delete(lib, g_card, &sm1, D);
+	ck(alb_purge(g_card, D + 2000, true) == 0 && on_card(DEL_SM1), "a clock that jumped ahead empties nothing at its first look");
+	ck(alb_purge(g_card, D + 3, true) == 0 && alb_purge(g_card, D + 28, true) == 0 && on_card(DEL_SM1), "and leaves no trace once it is right");
+	nd = alb_deleted(g_card, D + 28, &del);
+	ck(nd == 1 && del[0].days == 2, "its days as they were");
+	free(del);
+	ck(alb_purge(g_card, D + 90, true) == 0 && on_card(DEL_SM1), "a handheld put away for months says 1 day first");
+	ck(alb_purge(g_card, D + 90, true) == 0 && alb_purge(g_card, D + 91, true) == 1 && !on_card(DEL_SM1), "and lets it go the day after");
+	/* A clock some days behind does not make the 30 days shorter */
+	put(SM1, 0, 0, 0);
+	alb_delete(lib, g_card, &sm1, D);
+	ck(alb_purge(g_card, D - 20, true) == 0, "a look under a clock behind");
+	nd = alb_deleted(g_card, D + 5, &del);
+	ck(nd == 1 && del[0].days == 25, "leaves the day it was deleted on");
+	free(del);
+	alb_restore(g_card, &sm1);
+	/* A list the card would not give is not an empty one */
+	put(SM1, 0, 0, 0);
+	alb_delete(lib, g_card, &sm1, D);
+	snprintf(p, sizeof p, "%s/.album/deleted.txt", g_card);
+	chmod(p, 0);
+	{
+		alb_item other = { .path = "Pictures/another.png", .kind = ALB_PIC, .owner = -1 };
+
+		put(other.path, 2026, 12, 1);
+		ck(alb_deleted(g_card, D, &del) == -1, "a list that cannot be read is said to be so");
+		ck(!alb_delete(lib, g_card, &other, D) && on_card(other.path), "and nothing is deleted over it");
+		chmod(p, 0644);
+		ck(alb_deleted(g_card, D, &del) == 1 && !strcmp(del[0].path, SM1), "what it had is still there");
+		free(del);
+		snprintf(p, sizeof p, "%s/%s", g_card, other.path);
+		remove(p);
+	}
+	/* Nor is a file in a folder it would not open gone */
+	snprintf(p, sizeof p, "%s/.album/deleted/Screenshots", g_card);
+	chmod(p, 0);
+	ck(alb_purge(g_card, D + 1, true) == 0, "a look with the folder shut");
+	chmod(p, 0755);
+	ck(alb_deleted(g_card, D, &del) == 1, "keeps its line");
+	free(del);
+	alb_restore(g_card, &sm1);
 
 	/* A second file of the same name deleted: both are kept, each with its
 	 * own day, the first under a name of its own */
@@ -430,9 +473,32 @@ static void favorites_and_deleted(void)
 		   "each with the days of its own Delete");
 		ck(nd == 2 && alb_restore(g_card, &del[1]) && on_card("Pictures/twice (2).png"), "and the first comes back beside it");
 		free(del);
-		ck(alb_purge(g_card, D + 30, true) == 1 && !on_card(".album/deleted/Pictures/twice.png"), "the 30 days are the second one's");
+		ck(alb_purge(g_card, D + 29, true) == 0 && alb_purge(g_card, D + 30, true) == 1 && !on_card(".album/deleted/Pictures/twice.png"),
+		   "the 30 days are the second one's");
 		snprintf(p, sizeof p, "%s/Pictures/twice (2).png", g_card);
 		remove(p);
+	}
+	/* The same of a screenshot, and of one of OpenBOR's: a name Album knows */
+	{
+		static const char *const TWICE[][2] = {
+			{ "Screenshots/SNES/Twice (USA) 2026-12-01 10.00.00.png", "Screenshots/SNES/Twice (USA) (2) 2026-12-01 10.00.00.png" },
+			{ "Saves/openbor/ScreenShots/Twice - 0003.png", "Saves/openbor/ScreenShots/Twice (2) - 0003.png" },
+		};
+
+		for (int i = 0; i < 2; i++) {
+			alb_item mv = { .kind = ALB_SHOT, .owner = -1 };
+
+			snprintf(mv.path, sizeof mv.path, "%s", TWICE[i][0]);
+			put(mv.path, 2026, 12, 1);
+			alb_delete(lib, g_card, &mv, D - 1);
+			put(mv.path, 2026, 12, 1);
+			alb_delete(lib, g_card, &mv, D);
+			nd = alb_deleted(g_card, D, &del);
+			ck(nd == 2 && !strcmp(del[1].path, TWICE[i][1]) && del[1].kind == del[0].kind && del[1].days == 29,
+			   "the first of two is still in the list, as what it is");
+			for (int k = 0; k < nd; k++) alb_forever(g_card, &del[k]);
+			free(del);
+		}
 	}
 	/* A list saved by a Windows editor: its lines end in CR and LF */
 	put(SM1, 0, 0, 0);
@@ -465,8 +531,8 @@ static void favorites_and_deleted(void)
 	/* ...and under a clock that ran ahead */
 	put(SM1, 0, 0, 0);
 	alb_delete(lib, g_card, &sm1, D + 4000);
-	ck(alb_purge(g_card, D, true) == 0 && alb_purge(g_card, D + 30, true) == 1 && !on_card(DEL_SM1),
-	   "one deleted under a clock that ran ahead does not wait for that day");
+	ck(alb_purge(g_card, D, true) == 0 && alb_purge(g_card, D + 1, true) == 0 && alb_purge(g_card, D + 30, true) == 0 &&
+	   alb_purge(g_card, D + 31, true) == 1 && !on_card(DEL_SM1), "one deleted under a clock that ran ahead does not wait for that day");
 
 	/* A list someone changed on a computer */
 	put(SM1, 0, 0, 0);

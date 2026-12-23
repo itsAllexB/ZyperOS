@@ -10617,9 +10617,12 @@ the grid; **Y** Restore puts it back where it was, and **X** Delete Forever
 asks, the one question Album has: "Take this picture off the card now? This
 cannot be undone.", Delete over **Cancel**, the cursor on Cancel. A picture
 there 30 days is taken off the card when the page opens, and only when the
-clock is set: a handheld that woke up in 1970 deletes nothing. A picture
-deleted while the clock was not set, or under a clock that ran ahead, has
-its 30 days from the first day the page opens with the clock right. A card that
+clock is set: a handheld that woke up in 1970 deletes nothing. Two days have
+to say its time is over, the first of them its last day, so one start with a
+clock years ahead deletes nothing either, and after months in a drawer "1 d"
+is seen first. A picture deleted while the clock was not set, or under a
+clock that ran ahead, has its 30 days from when the clock is right. A list
+the card does not give is no empty list: nothing is written over it. A card that
 will not let a file move says so ("The picture was not moved. Check the
 card and try again."). The game always stays.
 

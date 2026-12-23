@@ -332,6 +332,17 @@ void texload_stop(void)
 	SDL_DestroyMutex(g_lock);    g_lock = NULL;
 }
 
+unsigned texload_gen(void)
+{
+	unsigned gen;
+
+	if (!g_lock) return 0;
+	SDL_LockMutex(g_lock);
+	gen = g_gen;
+	SDL_UnlockMutex(g_lock);
+	return gen;
+}
+
 void texload_bump(void)
 {
 	int k;

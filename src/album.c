@@ -375,7 +375,11 @@ bool alb_fav_set(db *lib, alb_item *it, bool on)
 
 /* ---- Recently Deleted ----------------------------------------------------- */
 
-typedef struct { long day; char path[sizeof ((alb_item *)0)->path]; } del_line;
+typedef struct {
+	long day;
+	long seen;       /* the day alb_purge first found it over, or dated ahead; 0 for neither */
+	char path[sizeof ((alb_item *)0)->path];
+} del_line;
 
 /* A path Album itself could have written: from the card's root, no part of
  * it ".." or empty, and a picture's name at its end */
@@ -402,7 +406,9 @@ static void del_file_path(const char *card, const char *rel, char *out, size_t n
 }
 
 /* The list's good lines whose file is in .album/deleted, in the file's
- * order (the oldest delete first); how many, -1 with no memory */
+ * order (the oldest delete first); how many, -1 with no memory or a card
+ * that would not give the list, which is no empty one: what is written after
+ * would drop every line */
 static int del_read(const char *card, del_line **out)
 {
 	char p[1536], line[512];
@@ -412,19 +418,20 @@ static int del_read(const char *card, del_line **out)
 
 	*out = NULL;
 	snprintf(p, sizeof p, "%s/%s", card, ALB_DELETED_LIST);
-	if (!(f = fopen(p, "r"))) return 0;
+	if (!(f = fopen(p, "r"))) return errno == ENOENT || errno == ENOTDIR ? 0 : -1;
 	while (fgets(line, sizeof line, f)) {
 		char *tab = strchr(line, '\t'), *end;
 		size_t len = strlen(line);
-		long day;
+		long day, seen = 0;
 
 		if (!len || line[len - 1] != '\n' || !tab) continue;
 		line[len - 1] = 0;
 		if (len > 1 && line[len - 2] == '\r') line[len - 2] = 0;
 		day = strtol(line, &end, 10);
+		if (end != line && *end == ',') seen = strtol(end + 1, &end, 10);
 		if (end != tab || end == line || day < 0 || strlen(tab + 1) >= sizeof l->path || !del_path_ok(tab + 1)) continue;
 		del_file_path(card, tab + 1, p, sizeof p);
-		if (access(p, F_OK) != 0) continue;
+		if (access(p, F_OK) != 0 && (errno == ENOENT || errno == ENOTDIR)) continue;
 		if (n == cap) {
 			del_line *g = realloc(l, (size_t)(cap ? cap * 2 : 32) * sizeof *g);
 
@@ -433,9 +440,11 @@ static int del_read(const char *card, del_line **out)
 			cap = cap ? cap * 2 : 32;
 		}
 		l[n].day = day;
+		l[n].seen = seen > 0 ? seen : 0;
 		snprintf(l[n].path, sizeof l[n].path, "%s", tab + 1);
 		n++;
 	}
+	if (ferror(f)) { free(l); fclose(f); return -1; }
 	fclose(f);
 	*out = l;
 	return n;
@@ -481,7 +490,7 @@ static bool del_write(const char *card, const del_line *l, int n)
 	snprintf(tmp, sizeof tmp, "%s.new", p);
 	if (!make_dirs(p) || !(f = fopen(tmp, "w"))) return false;
 	for (int i = 0; i < n; i++)
-		if (fprintf(f, "%ld\t%s\n", l[i].day, l[i].path) < 0) ok = false;
+		if ((l[i].seen ? fprintf(f, "%ld,%ld\t%s\n", l[i].day, l[i].seen, l[i].path) : fprintf(f, "%ld\t%s\n", l[i].day, l[i].path)) < 0) ok = false;
 	if (fflush(f) != 0 || fsync(fileno(f)) != 0) ok = false;
 	if (fclose(f) != 0) ok = false;
 	if (ok && rename(tmp, p) != 0) ok = false;
@@ -522,6 +531,19 @@ static void del_tidy(const char *card, const char *rel)
 	}
 }
 
+/* Where a number goes in a name of Album's: after the game, before a
+ * screenshot's time or OpenBOR's own number, so it is still a name Album
+ * takes; at the end of any other picture's */
+static const char *number_at(const char *rel)
+{
+	const char *base = strrchr(rel, '/'), *dot = strrchr(rel, '.');
+
+	base = base ? base + 1 : rel;
+	if (shot_parse(base, NULL, 0, NULL)) return dot - strlen(" 2026-01-01 00.00.00");
+	if (shot_parse_openbor(base, NULL, 0, NULL)) return rel + strlen(rel) - SHOT_OPENBOR_TAIL_LEN;
+	return dot;
+}
+
 /* A file of `rel` already in .album/deleted, out of the way of another: as
  * "<name> (2).png" or the next free number, there and in the list. The new
  * line is written before the file is renamed, the old one kept until the
@@ -529,7 +551,7 @@ static void del_tidy(const char *card, const char *rel)
 static bool del_aside(const char *card, const char *rel)
 {
 	char from[1536], to[1536], back[1536], name[sizeof ((del_line *)0)->path];
-	const char *dot = strrchr(rel, '.');
+	const char *dot = number_at(rel);
 	del_line *l, *g;
 	int n, at = -1, k;
 	bool ok;
@@ -548,6 +570,7 @@ static bool del_aside(const char *card, const char *rel)
 	/* One with no line (its list was lost) has its days from now: day 0 is
 	 * no right clock's, and alb_purge dates it again */
 	l[n].day = at >= 0 ? l[at].day : 0;
+	l[n].seen = 0;
 	snprintf(l[n].path, sizeof l[n].path, "%s", name);
 	/* At the old one's place in the order */
 	if (at >= 0) {
@@ -583,6 +606,7 @@ bool alb_delete(db *lib, const char *card, const alb_item *it, long today)
 		if (!g) { free(l); return false; }
 		l = g;
 		l[n].day = today;
+		l[n].seen = 0;
 		snprintf(l[n].path, sizeof l[n].path, "%s", it->path);
 		ok = del_write(card, l, n + 1) && make_dirs(to) && rename(from, to) == 0;
 		if (!ok) {
@@ -673,12 +697,26 @@ int alb_purge(const char *card, long today, bool clock_ok)
 
 	if (!clock_ok || (n = del_read(card, &l)) <= 0) return 0;
 	for (int i = 0; i < n; i++) {
+		long age, seen = 0;
+
 		/* A day no right clock wrote: its 30 days start now */
-		if (l[i].day < set || l[i].day > today) {
+		if (l[i].day < set) {
 			l[i].day = today;
 			dated = true;
 		}
-		if (today - l[i].day < ALB_KEEP_DAYS) { l[k++] = l[i]; continue; }
+		age = today - l[i].day;
+		/* On its last day, or of a day still to come: said today, and
+		 * believed on another day that says it too */
+		if (age < 0 || age >= ALB_KEEP_DAYS - 1) seen = l[i].seen && l[i].seen <= today ? l[i].seen : today;
+		if (age < 0 && seen < today) {
+			l[i].day = today;
+			seen = 0;
+		}
+		if (seen != l[i].seen) {
+			l[i].seen = seen;
+			dated = true;
+		}
+		if (age < ALB_KEEP_DAYS || seen == today) { l[k++] = l[i]; continue; }
 		del_file_path(card, l[i].path, p, sizeof p);
 		if (unlink(p) != 0) { l[k++] = l[i]; continue; }
 		del_tidy(card, l[i].path);

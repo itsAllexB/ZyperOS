@@ -134,15 +134,22 @@ bool alb_forever(const char *card, const alb_item *it);
  * caller's to free): each under the path it had, with the days it has left
  * (1 to ALB_KEEP_DAYS), its system not known (-1). A line with no file, one
  * that is no line, and a path that would leave the card are left out, and
- * the next write of the list drops them. How many; -1 with no memory. */
+ * the next write of the list drops them. How many; -1 with no memory, or
+ * when the card would not give the list. */
 int alb_deleted(const char *card, long today, alb_item **out);
 /* Takes those whose days are over off the card; how many. Nothing while
  * the clock is not known to be right (`clock_ok` false): a handheld that
  * woke in 1970, or in 2000, must not empty it. A picture deleted on such a
  * day (its line's day before 2026, the first year src/clock.h takes as a
- * set clock), or under a clock that ran ahead (a day after `today`), has
- * its 30 days from this day on: its line is dated again, so the day the
- * clock comes right takes nothing. */
+ * set clock) has its 30 days from this day on: its line is dated again, so
+ * the day the clock comes right takes nothing.
+ *
+ * And no one look is enough, since a clock can be years ahead for one start:
+ * a picture on its last day is marked with the day that says so, and goes on
+ * a later day that still says it. One the clock takes back loses its mark.
+ * Opened every day, each goes on its 30th; after months in a drawer, the day
+ * after Album said "1 day left". One of a day still to come is dated again
+ * the same way, by the second day that finds it so. */
 int alb_purge(const char *card, long today, bool clock_ok);
 
 #endif
