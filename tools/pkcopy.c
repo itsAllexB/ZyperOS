@@ -17,6 +17,7 @@
 #include <linux/input.h>
 #include <linux/uinput.h>
 #include <sys/ioctl.h>
+#include <sys/utsname.h>
 #endif
 
 /* The kernel's struct input_event as uinput reads it, written out (as
@@ -113,6 +114,15 @@ static bool bits(int real, int fd, int ev, int max, unsigned long set)
 }
 #endif
 
+bool pkcopy_ff_safe(const char *release, bool sign)
+{
+	int major = 0, minor = 0;
+
+	if (sign) return true;
+	if (!release || sscanf(release, "%d.%d", &major, &minor) != 2) return false;
+	return major > 4 || (major == 4 && minor >= 14);
+}
+
 uint16_t pkcopy_share(uint16_t strength, int pct, uint16_t gain)
 {
 	if (pct <= 0) return 0;
@@ -165,6 +175,16 @@ bool pkcopy_open(pkcopy *c, int real, const char *name, const char *uinput, cons
 	/* The motor: on a file of its own, which may write, and whose effects
 	 * the kernel stops and erases when it is closed, however portkeys ends */
 	step = "its force feedback";
+	if ((ff_node && ff_node[0]) || line) {
+		struct utsname un;
+
+		if (uname(&un) != 0) un.release[0] = '\0';
+		if (!pkcopy_ff_safe(un.release, access(PKCOPY_SIGN, F_OK) == 0)) {
+			fprintf(stderr, "portkeys: no rumble for the port: Linux %s cannot take such a pad away\n", un.release);
+			ff_node = "";
+			line = NULL;
+		}
+	}
 	if (ff_node && ff_node[0] &&
 	    ((c->ff = open(ff_node, O_RDWR | O_NONBLOCK | O_CLOEXEC)) < 0 ||
 	     ioctl(c->ff, EVIOCGEFFECTS, &effects) < 0 || effects <= 0)) {

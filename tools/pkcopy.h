@@ -74,6 +74,17 @@ typedef struct {
 bool pkcopy_open(pkcopy *c, int real, const char *name, const char *uinput, const char *ff_node,
                  const pkmotor_line *line, int pct);
 
+/* Whether a pad with force feedback made through uinput may be given to a
+ * port on Linux `release` (uname's). Before 4.14 uinput hangs a CPU for good
+ * when such a pad goes away, portkeys killed say, while a port holds an
+ * effect. That is the A133 handhelds' 4.9 alone; ZyperOS's 4.9 has the later
+ * code and says so itself by PKCOPY_SIGN, which is `sign`: a new portkeys may
+ * run on an older system's kernel (an update stopped half way, the other
+ * slot, files copied by hand). Every later kernel needs no sign and gives
+ * none. Without it the port has its pad and no rumble. */
+#define PKCOPY_SIGN "/sys/module/uinput/parameters/ff_safe"
+bool pkcopy_ff_safe(const char *release, bool sign);
+
 /* A strength the port asked for, 0 to 0xFFFF, at `pct` percent and `gain` */
 uint16_t pkcopy_share(uint16_t strength, int pct, uint16_t gain);
 

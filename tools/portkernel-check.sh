@@ -136,7 +136,9 @@ if grep -q 'pkdev_motor = &' tools/pkdev_brick.c; then
 	grep -q '^+	init_completion(&request->done);$' "$T/a133" &&
 		grep -q '^+		dev->flush = uinput_dev_flush;$' "$T/a133" &&
 		! grep -q '^+	complete(&request->done);$' "$T/a133" &&
-		ok "the A133's uinput takes a pad with force feedback away safely (the port's rumble)" ||
+		grep -q '^+module_param(ff_safe, bool, 0444);$' "$T/a133" &&
+		grep -q '/uinput/parameters/ff_safe"$' tools/pkcopy.h &&
+		ok "the A133's uinput takes a pad with force feedback away safely, and says so to portkeys (ff_safe)" ||
 		bad "the A133's kernel hangs when a pad with force feedback goes away: no rumble for ports there without the fix"
 fi
 

@@ -122,6 +122,16 @@ static void share(void)
 	ck(pkcopy_share(0xFFFF, 100, 0xFFFF) == 0xFFFF && pkcopy_share(0xFFFF, 200, 0xFFFF) == 0xFFFF, "never over all of it");
 }
 
+static void kernels(void)
+{
+	ck(!pkcopy_ff_safe("4.9.191+", false) && !pkcopy_ff_safe("4.13.0", false) && !pkcopy_ff_safe("3.10.65", false),
+	   "a kernel before 4.14 that gives no sign: no rumble for the port");
+	ck(pkcopy_ff_safe("4.9.191+", true), "ZyperOS's 4.9, which gives it: rumble");
+	ck(pkcopy_ff_safe("4.14.0", false) && pkcopy_ff_safe("5.15.147", false) && pkcopy_ff_safe("7.1.2", false),
+	   "4.14 and later need none");
+	ck(!pkcopy_ff_safe("", false) && !pkcopy_ff_safe(NULL, false), "a kernel that does not say: none");
+}
+
 #ifdef __linux__
 static char pin_path[] = "/tmp/pkmotor-check.XXXXXX";
 static int  opens;
@@ -197,6 +207,7 @@ int main(void)
 	effects(1000);
 	effects(0u - 300u);     /* the clock wraps inside each case */
 	share();
+	kernels();
 #ifdef __linux__
 	helper();
 #else

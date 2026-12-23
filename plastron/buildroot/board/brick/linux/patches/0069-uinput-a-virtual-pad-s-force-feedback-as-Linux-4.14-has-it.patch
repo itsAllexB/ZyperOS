@@ -18,6 +18,10 @@ The code of Linux 7.1's uinput.c for this, on 4.9's locking:
 - a maker that does not answer in 30 s fails the request, where its reader
   waited for good.
 
+And a sign of ZyperOS's own, the read-only parameter ff_safe: a portkeys
+newer than the kernel it runs on (the other slot, an update stopped half
+way) offers no rumble without it.
+
 ---
 
 diff --git a/drivers/input/ff-core.c b/drivers/input/ff-core.c
@@ -55,7 +59,22 @@ diff --git a/drivers/input/ff-core.c b/drivers/input/ff-core.c
 diff --git a/drivers/input/misc/uinput.c b/drivers/input/misc/uinput.c
 --- a/drivers/input/misc/uinput.c
 +++ b/drivers/input/misc/uinput.c
-@@ -99,14 +99,15 @@
+@@ -43,6 +43,14 @@
+ #include <linux/input/mt.h>
+ #include "../input-compat.h"
+ 
++/*
++ * Says to portkeys, by /sys/module/uinput/parameters/ff_safe, that this
++ * kernel may be given a pad with force feedback: 4.9's own uinput hangs a CPU
++ * when one goes away with a request on its way.
++ */
++static bool ff_safe = true;
++module_param(ff_safe, bool, 0444);
++
+ static int uinput_dev_event(struct input_dev *dev,
+ 			    unsigned int type, unsigned int code, int value)
+ {
+@@ -99,14 +107,15 @@
  					uinput_request_alloc_id(udev, request));
  }
  
@@ -76,7 +95,7 @@ diff --git a/drivers/input/misc/uinput.c b/drivers/input/misc/uinput.c
  }
  
  static int uinput_request_send(struct uinput_device *udev,
-@@ -123,8 +124,6 @@
+@@ -123,8 +132,6 @@
  		goto out;
  	}
  
@@ -85,7 +104,7 @@ diff --git a/drivers/input/misc/uinput.c b/drivers/input/misc/uinput.c
  	/*
  	 * Tell our userspace application about this new request
  	 * by queueing an input event.
-@@ -139,20 +138,33 @@
+@@ -139,20 +146,33 @@
  static int uinput_request_submit(struct uinput_device *udev,
  				 struct uinput_request *request)
  {
@@ -129,7 +148,7 @@ diff --git a/drivers/input/misc/uinput.c b/drivers/input/misc/uinput.c
  }
  
  /*
-@@ -170,7 +182,7 @@
+@@ -170,7 +190,7 @@
  		request = udev->requests[i];
  		if (request) {
  			request->retval = -ENODEV;
@@ -138,7 +157,7 @@ diff --git a/drivers/input/misc/uinput.c b/drivers/input/misc/uinput.c
  		}
  	}
  
-@@ -229,6 +241,18 @@
+@@ -229,6 +249,18 @@
  	request.u.effect_id = effect_id;
  
  	return uinput_request_submit(udev, &request);
@@ -157,7 +176,7 @@ diff --git a/drivers/input/misc/uinput.c b/drivers/input/misc/uinput.c
  }
  
  static void uinput_destroy_device(struct uinput_device *udev)
-@@ -298,6 +322,12 @@
+@@ -298,6 +330,12 @@
  		dev->ff->playback = uinput_dev_playback;
  		dev->ff->set_gain = uinput_dev_set_gain;
  		dev->ff->set_autocenter = uinput_dev_set_autocenter;
@@ -170,7 +189,7 @@ diff --git a/drivers/input/misc/uinput.c b/drivers/input/misc/uinput.c
  	}
  
  	error = input_register_device(udev->dev);
-@@ -940,7 +970,7 @@
+@@ -940,7 +978,7 @@
  			}
  
  			req->retval = ff_up.retval;
@@ -179,7 +198,7 @@ diff --git a/drivers/input/misc/uinput.c b/drivers/input/misc/uinput.c
  			goto out;
  
  		case UI_END_FF_ERASE:
-@@ -956,7 +986,7 @@
+@@ -956,7 +994,7 @@
  			}
  
  			req->retval = ff_erase.retval;
