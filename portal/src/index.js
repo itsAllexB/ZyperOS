@@ -52,6 +52,10 @@ import { translateRequest, translatePending } from "./translate.js";
 import * as zyperbot from "./zyperbot.js";
 import * as tips from "./tips.js";
 import { reviewStates } from "./zyperbot-queue.js";
+import * as machines from "./machines.js";
+import { recordAlarms } from "./control-room.js";
+import { dropOldAlarms } from "./alarms.js";
+import { controlRoomPage } from "./pages/control-room.js";
 
 const ROUTES = [
   ["POST", /^\/board\/hooks\/github$/, (req, env, ctx) => webhook(req, env, ctx)],
@@ -90,6 +94,11 @@ const ROUTES = [
   ["POST", /^\/board\/(\d+)\/vote$/, (req, env, ctx, m) => toggleVote(req, env, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/comment$/, (req, env, ctx, m) => postComment(req, env, Number(m[0]), ctx)],
   ["POST", /^\/board\/admin\/import$/, (req, env) => importDrafts(req, env)],
+  // The Control Room (src/control-room.js): the page, a machine's token, and a machine's report
+  ["GET", /^\/board\/control-room$/, (req, env, ctx, m, url) => controlRoomPage(req, env, url)],
+  ["POST", /^\/board\/control-room\/machines$/, (req, env) => machines.addMachine(req, env)],
+  ["POST", /^\/board\/control-room\/machines\/(\d+)\/remove$/, (req, env, ctx, m) => machines.removeMachine(req, env, Number(m[0]))],
+  ["POST", /^\/board\/machine$/, (req, env) => machines.machineReport(req, env)],
   ["GET", /^\/board\/inbox$/, (req, env, ctx, m, url) => url.searchParams.get("drafts") === "1" ? draftsPage(req, env) : maint.inboxPage(req, env, url)],
   ["POST", /^\/board\/inbox\/(\d+)\/draft$/, (req, env, ctx, m) => saveDraft(req, env, Number(m[0]))],
   ["POST", /^\/board\/inbox\/pr\/(\d+)\/link$/, (req, env, ctx, m) => maint.prLink(req, env, ctx, Number(m[0]))],
@@ -248,8 +257,8 @@ const board = {
     }
     // The page's language: the switch's cookie, else the browser's
     let lang = pickLang(req);
-    // GitHub's and Stripe's webhooks and the import carry their own proof (a signature, a token)
-    if (!/^\/board\/(hooks\/(?:github|stripe)|admin\/import|admin\/founding|admin\/past|tickets)$/.test(url.pathname) && !sameOrigin(req, env)) return withContext({ lang }, () => page({ title: tr("Not from the Board"), status: 403, person: null, body: html`<h1>${tr("That did not come from the Board")}</h1><p class="sub">${tr("Go back to the Board's page and try again from there.")}</p><p><a href="/board">${tr("Back to the Board")}</a></p>` }));
+    // GitHub's and Stripe's webhooks, the import and a machine's report carry their own proof (a signature, a token)
+    if (!/^\/board\/(hooks\/(?:github|stripe)|admin\/import|admin\/founding|admin\/past|tickets|machine)$/.test(url.pathname) && !sameOrigin(req, env)) return withContext({ lang }, () => page({ title: tr("Not from the Board"), status: 403, person: null, body: html`<h1>${tr("That did not come from the Board")}</h1><p class="sub">${tr("Go back to the Board's page and try again from there.")}</p><p><a href="/board">${tr("Back to the Board")}</a></p>` }));
     // A signed-out visitor's page, kept for a moment (PAGE_CACHE_SECONDS)
     const key = await cacheKey(req, env, url, lang);
     if (key) {
@@ -290,8 +299,9 @@ const board = {
     // person's, or GitHub's and an import's with their proof checked (a bad
     // one is a 401). A signed-out visitor's post, or one sent to sign in
     // first, changes nothing and moves nothing.
-    // A language picked changes no page for anyone else.
-    if (req.method !== "GET" && req.method !== "HEAD" && res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "") && url.pathname !== "/board/lang"
+    // A language picked changes no page for anyone else, and neither does a
+    // machine's report, which comes once a minute.
+    if (req.method !== "GET" && req.method !== "HEAD" && res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "") && url.pathname !== "/board/lang" && url.pathname !== "/board/machine"
       && (person || /^\/board\/(hooks\/github|admin\/(import|founding|past))$/.test(url.pathname))) await pagesChanged(env);
     if (key && res.status === 200 && !res.headers.has("set-cookie") && /^text\/html/.test(res.headers.get("content-type") || "")) {
       const copy = new Response(res.clone().body, res);
@@ -314,6 +324,8 @@ const board = {
     await mailUpdates(env).catch(e => console.error("updates by email", e.message));
     const at = new Date(event.scheduledTime || Date.now());
     await readme.refreshCommunity(env, at.getTime()).catch(e => console.error("community numbers", e.message));
+    // The Control Room's alarms that went on or off (src/alarms.js)
+    await recordAlarms(env).catch(e => console.error("alarms", e.message));
     if (at.getUTCHours() !== 9 || at.getUTCMinutes() >= 15) return;
     await claims.expireClaims(env, ctx);
     await backfillSeasoned(env.DB);
@@ -332,6 +344,7 @@ const board = {
       // ZyperBot's failed tries count for a day (src/zyperbot.js); a post's stay while it is New
       env.DB.prepare("DELETE FROM bot_tries WHERE created_at < ? AND request_id NOT IN (SELECT id FROM requests WHERE status = 'new')").bind(t - 86400000),
     ]);
+    await dropOldAlarms(env.DB, t);
     await indexMissing(env);
     await env.DB.prepare("DELETE FROM hits WHERE until < ?").bind(Date.now()).run();
   },

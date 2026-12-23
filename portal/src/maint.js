@@ -58,7 +58,7 @@ ${onReporter.length ? html`<section class="mesec"><h2>${tr("Waiting on the repor
   const draftLink = drafts ? html`<p><a class="btn" href="/board/inbox?drafts=1">${tr("Drafts to publish · {n}", { n: drafts })}</a></p>` : "";
   // A maintainer's coding tools' public changes, waiting for them (src/mcp/drafts.js)
   const sess = p.roles.has("maint") ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM mcp_drafts WHERE person_id = ? AND status = 'waiting'").bind(p.id).first()).n : -1;
-  const sessLink = html`${sess > 0 ? html`<p><a class="btn pri" href="/board/inbox/sessions">${tr("From your sessions · {n}", { n: sess })}</a></p>`
+  const sessLink = html`${p.roles.has("maint") ? html`<p class="crway"><a class="small" href="/board/control-room">${tr("Control Room")}</a></p>` : ""}${sess > 0 ? html`<p><a class="btn pri" href="/board/inbox/sessions">${tr("From your sessions · {n}", { n: sess })}</a></p>`
     : sess === 0 ? html`<p><a class="small" href="/board/inbox/sessions">${tr("From your sessions")}</a></p>` : ""}${await stoppedLine(env, p)}`;
   // What ZyperBot did itself, each with an Undo (src/zyperbot.js)
   const did = await didList(env, p);

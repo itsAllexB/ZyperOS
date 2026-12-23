@@ -54,6 +54,8 @@ export async function deleteAccount(req, env) {
     db.prepare("UPDATE tips SET name = NULL, words = NULL, state = 'private', person_id = NULL WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM identities WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM sessions WHERE person_id = ?").bind(p.id),
+    // Their machines stop reporting to the Control Room (src/machines.js)
+    db.prepare("DELETE FROM machines WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM updates WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM follows WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM claim_people WHERE person_id = ?").bind(p.id),
