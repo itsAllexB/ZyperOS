@@ -116,6 +116,21 @@ static void every_name_sized(const systems_cfg *c)
 				if (*p) p++;
 			}
 		}
+		/* and the ones a core reads when they are there */
+		{
+			const char *p = s->reads;
+
+			for (k = 0; *p; k++) {
+				size_t n = strcspn(p, ",+");
+				char what[CFG_STR + 64];
+
+				snprintf(what, sizeof what, "%s: Bios/%.*s has a firmware line (a size)", s->name,
+				         (int)n, p);
+				ck(k < CFG_BIOS_NAMES && s->reads_bytes[k][0] > 0, what);
+				p += n;
+				if (*p) p++;
+			}
+		}
 	}
 	ck(named >= 12, "the shipped shelves name their firmware");
 }
@@ -385,7 +400,8 @@ static void autofix(systems_cfg *c)
 int main(void)
 {
 	static systems_cfg c;
-	const system_cfg *sat, *pce, *ncd, *col, *nes;
+	static system_cfg other;
+	const system_cfg *sat, *pce, *ncd, *col, *nes, *nds, *aw, *naomi;
 	char sub[600], out[64];
 
 	ck(cfg_load_systems("config/systems.cfg", &c), "config/systems.cfg loads");
@@ -395,7 +411,10 @@ int main(void)
 	ncd = find(&c, "Neo Geo CD");
 	col = find(&c, "ColecoVision");
 	nes = find(&c, "NES");
-	if (!sat || !pce || !ncd || !col || !nes) { printf("  FAIL a shelf is gone from systems.cfg\n"); return 1; }
+	nds = find(&c, "Nintendo DS");
+	aw = find(&c, "Atomiswave");
+	naomi = find(&c, "NAOMI");
+	if (!sat || !pce || !ncd || !col || !nes || !nds || !aw || !naomi) { printf("  FAIL a shelf is gone from systems.cfg\n"); return 1; }
 	ck(sat->bios_bytes[0][0] == 524288 && sat->bios_bytes[1][0] == 524288 && sat->bios_bytes[2][0] == 524288,
 	   "the Saturn's three names are 512 KB");
 	ck(pce->bios_bytes[0][0] == 262144 && pce->bios_bytes[0][1] == 262656,
@@ -481,6 +500,79 @@ int main(void)
 		put("disksys.rom", 8192);
 		ck(bios_check_file(nes, "Metroid.fds", false, dir, &r) == BIOS_OK, "an 8 KB disksys.rom starts it");
 		put("disksys.rom", -1);
+	}
+
+	/* a DS's dumps: every game starts with none of them, and DSperate
+	 * refuses every game for one that is no dump (the report: a 0-byte
+	 * firmware.bin) or one half of the BIOS without the other */
+	{
+		bios_result r;
+		const char *g = "Advance Wars.nds";
+
+		ck(!bios_needs(nds, g, false) && bios_check_file(nds, g, false, dir, &r) == BIOS_OK,
+		   "a DS game starts with no dumps");
+		put("firmware.bin", 0);
+		ck(bios_check_file(nds, g, false, dir, &r) == BIOS_WRONG_SIZE && r.spare &&
+		   !strcmp(r.name, "firmware.bin") && r.have == 0, "a 0-byte firmware.bin is refused");
+		bios_message(&r, sub, sizeof sub);
+		ck(!strcmp(sub, "Bios/firmware.bin is 0 bytes; delete it, games start without it"),
+		   "and the shelf says to delete it");
+		ck(!bios_needs(nds, g, false), "it is not firmware the games need");
+		put("firmware.bin", 131072);
+		ck(bios_check_file(nds, g, false, dir, &r) == BIOS_OK, "a DSi's 128 KB firmware starts");
+		put("firmware.bin", 262144);
+		ck(bios_check_file(nds, g, false, dir, &r) == BIOS_OK, "a DS's 256 KB");
+		put("firmware.bin", 524288);
+		ck(bios_check_file(nds, g, false, dir, &r) == BIOS_OK, "a DS Lite's 512 KB");
+		put("firmware.bin", -1);
+		put("bios7.bin", 16384);
+		ck(bios_check_file(nds, g, false, dir, &r) == BIOS_MISSING && !strcmp(r.name, "bios9.bin"),
+		   "bios7.bin alone: bios9.bin is asked for");
+		put("bios9.bin", 4096);
+		ck(bios_check_file(nds, g, false, dir, &r) == BIOS_OK, "the two together start");
+		put("bios9.bin", 10);
+		ck(bios_check_file(nds, g, false, dir, &r) == BIOS_WRONG_SIZE && !r.spare &&
+		   !strcmp(r.name, "bios9.bin"), "a short bios9.bin is the wrong size, and not one to delete alone");
+		bios_message(&r, sub, sizeof sub);
+		ck(!strcmp(sub, "Bios/bios9.bin is 10 bytes; it should be 4 KB"), "and is said as any is");
+		put("bios7.bin", -1);
+		put("bios9.bin", 4096);
+		ck(bios_check_file(nds, g, false, dir, &r) == BIOS_MISSING && !strcmp(r.name, "bios7.bin"),
+		   "bios9.bin alone: bios7.bin is asked for");
+		put("bios9.bin", -1);
+		put("firmware.bin", 0);
+		other = *nds;
+		snprintf(other.core, sizeof other.core, "melonds");
+		ck(bios_check_file(&other, g, false, dir, &r) == BIOS_OK, "another core's games are left to it");
+		put("firmware.bin", -1);
+	}
+
+	/* the BIOS set a game's own zip may have: named after a refusal, and
+	 * never asked for before one */
+	{
+		bios_result r;
+
+		snprintf(sub, sizeof sub, "%s/dc", dir);
+		ck(mkdir(sub, 0755) == 0, "a scratch dc folder");
+		ck(!bios_needs(aw, "mslug6.zip", false) &&
+		   bios_check_file(aw, "mslug6.zip", false, dir, &r) == BIOS_OK,
+		   "an Atomiswave game is tried with no awbios.zip in Bios/dc");
+		ck(bios_set_missing(aw, dir, &r), "and once refused, the set is the reason");
+		bios_message(&r, sub, sizeof sub);
+		ck(!strcmp(sub, "Needs dc/awbios.zip in Bios"), "said with its folder");
+		put("awbios.zip", 100);
+		ck(bios_set_missing(aw, dir, &r), "loose in Bios/ is not where the core looks");
+		put("awbios.zip", -1);
+		put("dc/awbios.zip", 100);
+		ck(!bios_set_missing(aw, dir, &r), "there: not the reason");
+		put("dc/awbios.zip", -1);
+		put("dc/awbios.7z", 100);
+		ck(!bios_set_missing(aw, dir, &r), "nor as a .7z");
+		put("dc/awbios.7z", -1);
+		ck(bios_set_missing(naomi, dir, &r) && !strcmp(r.name, "dc/naomi.zip"), "NAOMI's own set");
+		ck(!bios_set_missing(sat, dir, &r) && !bios_set_missing(nds, dir, &r), "a shelf with none has none");
+		snprintf(sub, sizeof sub, "%s/dc", dir);
+		rmdir(sub);
 	}
 
 	/* a folder of the name is not the file */

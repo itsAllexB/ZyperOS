@@ -89,6 +89,22 @@ typedef struct {
 	char type_exts[CFG_STR];
 	unsigned type_bios_bytes[CFG_BIOS_NAMES][CFG_BIOS_SIZES];
 	char type_bios_md5[CFG_BIOS_NAMES][CFG_BIOS_MD5][CFG_MD5_HEX];
+	/* Firmware a core of the shelf reads when it is there and starts every
+	 * game without: a DS's dumps, which DSperate has free ones in place of,
+	 * and refuses every game for when one is no dump at all. From a
+	 * `reads|tag|core|names` line: the core, and the names with commas
+	 * between files that stand alone and a plus between files the core takes
+	 * together or not at all. The sizes as bios_bytes's, in the names' order. */
+	char reads_core[CFG_STR];
+	char reads[CFG_STR];
+	unsigned reads_bytes[CFG_BIOS_NAMES][CFG_BIOS_SIZES];
+	/* The BIOS set a core of the shelf looks for in Bios/ when the game's own
+	 * zip has none in it: awbios.zip, for Flycast's Atomiswave. From a
+	 * `set|tag|core|names` line, the names with disc_bios's commas. Asked for
+	 * by name only once the core has refused a game, since a set of the
+	 * game's own starts it with none in Bios/. */
+	char set_core[CFG_STR];
+	char set_bios[CFG_STR];
 	/* How much clock its games get: "light" or "medium" caps the CPU, the
 	 * memory and the GPU for a system measured to keep its speed under that
 	 * ceiling, empty is full. From a `power|tag|level` line; sent to Diatom

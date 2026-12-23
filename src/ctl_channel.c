@@ -169,11 +169,10 @@ static bool ctl_resolve(app *a, const ctl_cmd *c, bool rescan, ctl_target *t,
 			break;
 		}
 	}
-	/* A disc that needs firmware, as launch refuses it, said here instead of
-	 * in a message on the handheld that nobody over SSH would see */
-	if (strcmp(t->core, PORT_CORE) && strncmp(t->core, RUN_PREFIX, strlen(RUN_PREFIX)) &&
-	    bios_needs(s, sys_games(&a->view[si])->items[gi].file,
-	               lib_is_disc(sys_games(&a->view[si])->items[gi].file))) {
+	/* A game whose firmware is not there or not a dump, as launch refuses it,
+	 * said here instead of in a message on the handheld that nobody over SSH
+	 * would see */
+	if (strcmp(t->core, PORT_CORE) && strncmp(t->core, RUN_PREFIX, strlen(RUN_PREFIX))) {
 		const char *gf = sys_games(&a->view[si])->items[gi].file;
 		char bios[CFG_STR * 2];
 		bios_result br;
@@ -189,8 +188,9 @@ static bool ctl_resolve(app *a, const ctl_cmd *c, bool rescan, ctl_target *t,
 			 * order, the file it would use (src/biosfile.h) */
 			*code = "bad-bios";
 			snprintf(msg, mn, "%s: Bios/%s is %llu bytes; it should be %u%s%s%s", s->name, br.name,
-			         br.have, br.want, br.good[0] ? " (delete it to use " : "", br.good,
-			         br.good[0] ? ")" : "");
+			         br.have, br.want,
+			         br.good[0] ? " (delete it to use " : br.spare ? " (games start without it" : "",
+			         br.good, br.good[0] || br.spare ? ")" : "");
 			return false;
 		case BIOS_OK:
 			break;

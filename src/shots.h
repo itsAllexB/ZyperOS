@@ -81,6 +81,7 @@ extern int shot_shots_said;
 extern int shot_shots_delete_now;
 /* --zip-said: the message for a zip Diatom cannot unpack (src/gamefile.h) */
 extern int shot_zip_said;
+extern int shot_bios_said;
 extern int shot_gm_said;
 extern int shot_delete_now;
 extern int shot_controls;

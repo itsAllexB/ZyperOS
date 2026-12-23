@@ -39,6 +39,11 @@ typedef struct {
 	char core[256];
 } plat_start_error;
 
+/* What Diatom run for one game exits with when that game never started: its
+ * core refused it (diatom/src/main.c, beside the ERROR it says rom_unreadable
+ * in). 3 is a core that would not load. */
+#define DIATOM_NEVER_STARTED 4
+
 /* The words for `e`, in the language that is on; false, and "" in `out`, for
  * an error that is not a core that would not load (the log's to say) */
 bool startfail_message(const plat_start_error *e, char *out, size_t n);

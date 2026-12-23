@@ -4538,6 +4538,11 @@ check-playtime-frames: native
 check-lateskip-launch: native
 	@python3 tools/lateskip-launch-check.py
 
+# A game its core refuses comes back to the shelf with the reason said
+.PHONY: check-refused-launch
+check-refused-launch: native
+	@python3 tools/refused-launch-check.py
+
 # A game starts on a core that opens it (config/systems.cfg's takes lines,
 # src/main.c core_game_get)
 .PHONY: check-core-takes

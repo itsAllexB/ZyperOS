@@ -39,6 +39,9 @@ typedef struct {
 	/* BIOS_WRONG_SIZE: a later name that is there and the right size, which
 	 * the core would use once the bad file is gone; empty when none is */
 	char good[CFG_STR];
+	/* BIOS_WRONG_SIZE: the core starts every game without this file, so
+	 * deleting it is the whole fix */
+	bool spare;
 } bios_result;
 
 /* The shelf's disc bios in `dir` (the card's Bios/), as above. A shelf with
@@ -52,10 +55,23 @@ bios_state bios_check(const system_cfg *s, const char *dir, bios_result *r);
  * whole library needs it (bios_every) the disc bios */
 bool bios_needs(const system_cfg *s, const char *file, bool disc);
 
-/* bios_check for the firmware `file` needs, as bios_needs picks it. A
- * file that needs none is BIOS_OK. */
+/* bios_check for the firmware `file` needs, as bios_needs picks it, then
+ * for the firmware the shelf's core reads when it is there (a `reads` line of
+ * systems.cfg: a DS's dumps). DSperate starts every game without those and
+ * refuses every game for a file of the name that is no dump: a 0-byte
+ * firmware.bin sent each DS game straight back to the shelf with nothing
+ * said (Board #310, 2026-12-22). So one that is there and the wrong size is
+ * BIOS_WRONG_SIZE, and one of a pair without the other BIOS_MISSING, the
+ * other named. A file that needs none is BIOS_OK. */
 bios_state bios_check_file(const system_cfg *s, const char *file, bool disc, const char *dir,
                            bios_result *r);
+
+/* Whether the shelf's core looks for a BIOS set in Bios/ (a `set` line of
+ * systems.cfg: Flycast's awbios.zip) and none is there, `r` naming it
+ * (BIOS_MISSING). For a game the core has just refused: a game's own zip may
+ * have the set in it and start with none in Bios/, so it is not asked for
+ * before. */
+bool bios_set_missing(const system_cfg *s, const char *dir, bios_result *r);
 
 /* A file's size for a player, in the language that is on: "0 bytes",
  * "10 bytes", "8 KB", "512 KB", "2 MB" (1024s, as firmware sizes are said).
@@ -65,7 +81,9 @@ void bios_size_text(unsigned long long bytes, char *out, size_t n);
 /* What the shelf says under the game when it is refused: "needs
  * Bios/saturn_bios.bin", "Bios/saturn_bios.bin is 0 bytes; it should be
  * 512 KB", or, when a good later name is there, the one delete that fixes it:
- * "Bios/saturn_bios.bin is 0 bytes; delete it to use mpr-17933.bin". A size that would read as a good copy's is said in bytes.
+ * "Bios/saturn_bios.bin is 0 bytes; delete it to use mpr-17933.bin", or, for
+ * one the core starts without, "Bios/firmware.bin is 0 bytes; delete it, games
+ * start without it". A size that would read as a good copy's is said in bytes.
  * Empty for BIOS_OK. */
 void bios_message(const bios_result *r, char *out, size_t n);
 

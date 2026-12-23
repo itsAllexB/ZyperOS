@@ -9072,6 +9072,15 @@ reads its first 8192 bytes as they are). Without it:
   game that cannot run. The disc and ColecoVision firmware say it the same
   way now ("Needs coleco.rom in Bios").
 
+**Firmware a core starts without** (a DS's `bios7.bin`, `bios9.bin` and
+`firmware.bin`) says nothing on the shelf, since nothing is missing. A file of
+the wrong size is still said when A is pressed, because DSperate refuses every
+game for it: "Bios/firmware.bin is 0 bytes; delete it, games start without
+it". **A game its core refused** comes back to the shelf with the same message
+under its name: the BIOS set its core looked for, when that is not in `Bios/`
+("Needs dc/awbios.zip in Bios"), and else that it did not start. Never
+nothing.
+
 In the game, L1 turns the disk to its next side while it is out of the drive,
 and R1 puts it in or takes it out, as FCEUmm has them (11.28). Each press is
 said in a pop-up (11.22's kind, at once, 1.5 s), a small line over a large

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "biosfile.h"
 #include "lastboot.h"
 #include "ds/hover.h"
 #include "shots.h"
@@ -255,6 +256,7 @@ int shot_delete_ask, shot_delete_now;
 int shot_collect_page = -1, shot_collect_delete, shot_collect_said = -1;
 int shot_shots_delete, shot_shots_said, shot_shots_delete_now;
 int shot_zip_said;
+int shot_bios_said;
 /* --gm-said K: one of Delete Game's and Rename's messages (GM_SAID) */
 int shot_gm_said = -1;
 
@@ -2217,6 +2219,14 @@ static void shot_compose_once(app *a)
 	if (shot_zip_said && a->view[a->sys_cursor].list.count > 0)
 		result_preview(a, a->view[a->sys_cursor].list.items[a->view[a->sys_cursor].cursor].title,
 		               T(S_LAUNCH_ZIP_METHOD));
+	/* --bios-said: a file in Bios/ its games start without, and no dump */
+	if (shot_bios_said && a->view[a->sys_cursor].list.count > 0) {
+		const bios_result br = { .state = BIOS_WRONG_SIZE, .name = "firmware.bin", .want = 131072, .spare = true };
+		char said[CFG_STR + 160];
+
+		bios_message(&br, said, sizeof said);
+		result_preview(a, a->view[a->sys_cursor].list.items[a->view[a->sys_cursor].cursor].title, said);
+	}
 	if (g_p8_said_shot >= 0) p8_said_shot(a, g_p8_said_shot);
 	if (shot_controls >= 0 && (shot_press != SHOT_SWAP || shot_pressed)) {
 		menu_row rows[CTL_MAX_ROWS];

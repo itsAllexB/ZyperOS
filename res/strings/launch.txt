@@ -40,6 +40,19 @@ it = Bios/%s è di %s; eliminalo per usare %s
 vi = Bios/%s có %s; hãy xóa nó để dùng %s
 ko = Bios/%s 크기: %s·삭제하면 %s 사용 가능
 
+[launch.bios_spare]
+note = launch.bios_size's message for a file its games start without (a Nintendo DS's firmware.bin, which the DS core has one of its own in place of): deleting the bad file is the whole fix. The bad file's name and its size (as in launch.bios_size). Drawn on up to three lines: keep it short
+en = Bios/%s is %s; delete it, games start without it
+zh-Hans = Bios/%s 的大小是 %s；请删除它，没有它游戏也能启动
+es = Bios/%s ocupa %s; bórralo, los juegos arrancan sin él
+pt-BR = Bios/%s tem %s; apague-o, os jogos iniciam sem ele
+fr = Bios/%s fait %s : supprimez-le, les jeux démarrent sans lui
+de = Bios/%s hat %s; lösche sie, Spiele starten auch ohne sie
+ja = Bios/%s（%s）を削除してください。なくてもゲームは起動します
+it = Bios/%s è di %s; eliminalo, i giochi partono anche senza
+vi = Bios/%s có %s; hãy xóa nó, không có nó trò chơi vẫn chạy
+ko = Bios/%s 크기: %s·삭제하세요. 없어도 게임이 시작됩니다
+
 [launch.bios_bytes]
 note = A size under 1 KB in launch.bios_size: how many bytes a firmware file has ("0 bytes", "10 bytes"). French writes octets
 en.one = %llu byte
@@ -118,7 +131,7 @@ vi = Tệp trò chơi này chưa đủ: %s
 ko = 불완전한 게임 파일: %s
 
 [launch.couldnt_start]
-note = A message under a port's name when it could not be handed to the system to start
+note = A message under a port's name when it could not be handed to the system to start, and under a game's when its core refused it and nothing more is known
 en = couldn't start it
 zh-Hans = 无法启动
 es = no se pudo iniciar

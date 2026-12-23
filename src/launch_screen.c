@@ -1017,6 +1017,7 @@ static void launch_on(app *a)
 	 * so, and a second Diatom that would fail the same way is not started */
 	bool core_said = false;
 	char core_msg[320] = "";
+	int rc;
 	/* A DS game's resume by its language (ds_resume_fresh): what it will
 	 * run in, whether it starts fresh, and its auto state as it was */
 	char ds_lang[16] = "";
@@ -1297,7 +1298,10 @@ static void launch_on(app *a)
 	 * And a file of the wrong size as well as no file: the core would start
 	 * a 0-byte saturn_bios.bin to a black screen with no sound. Looked at in
 	 * the core's order, so a bad first name is said even beside a good later
-	 * one the core never reaches (src/biosfile.h). */
+	 * one the core never reaches (src/biosfile.h).
+	 *
+	 * And a file the core would start without, when it is no dump: DSperate
+	 * refuses every DS game for a 0-byte firmware.bin. */
 	{
 		const char *gf = v->list.items[v->cursor].file;
 		bios_result br;
@@ -1873,8 +1877,23 @@ static void launch_on(app *a)
 		 * handheld's save under it (syncd_game_end below goes on) */
 		syncd_game_begin();
 		plat_run_on_tick(fallback_tick);
-		fprintf(stderr, "diatom exited %d\n", plat_run(argv, NULL, P_ROOT));
+		rc = plat_run(argv, NULL, P_ROOT);
+		fprintf(stderr, "diatom exited %d\n", rc);
 		plat_run_on_tick(NULL);
+		/* The core refused the game, on the resident before this too: the
+		 * shelf came back with nothing said (Board #323, an Atomiswave
+		 * shelf with no awbios.zip, 2026-12-22). The BIOS set its core
+		 * looks for, when that is not there, and else that it did not
+		 * start; the core's own words are in the log. */
+		if (rc == DIATOM_NEVER_STARTED) {
+			bios_result br;
+
+			if (bios_set_missing(s, bios, &br)) bios_message(&br, core_msg, sizeof core_msg);
+			else snprintf(core_msg, sizeof core_msg, "%s", T(S_LAUNCH_COULDNT_START));
+			fprintf(stderr, "launch: %s: %s refused the game%s%s\n", s->name, s->core,
+			        br.name[0] ? ", and there is no Bios/" : "", br.name);
+			core_said = true;
+		}
 		stats_end(NULL, (unsigned)stats_mono_ms());
 		g_ctl_game.on = false;
 		screen_shader_apply();
