@@ -48,6 +48,11 @@ lights: when that fails, the handheld stays dark, as if it had not turned on.
    kernel patch has pinctrl-sunxi.c add its ranges from the chip's
    of_gpio_ranges_fallback, which gpiolib calls before the hogs. The dts with
    a hog added fails.
+8. The GPU slows down when it is hot: with Panfrost in the kernel's config,
+   DEVFREQ_THERMAL is too, which makes the GPU the cooling device its thermal
+   zone names (sun55iw3p1.dtsi). Arm's driver selected it, Panfrost does not,
+   and without it nothing slows the GPU before the 105 C power-off. The
+   defconfig without it fails.
 
 Host Python, no device."""
 import lzma
@@ -214,6 +219,13 @@ def initrd_problems(kconfig, bootslot):
         if re.search(r'^# CONFIG_RD_GZIP is not set$', kconfig, re.M):
             probs.append('the initramfs is gzip, the defconfig turns CONFIG_RD_GZIP off')
     return probs
+
+
+def gpu_heat_problems(kconfig):
+    if re.search(r'^CONFIG_DRM_PANFROST=[ym]$', kconfig, re.M) and \
+       not re.search(r'^CONFIG_DEVFREQ_THERMAL=y$', kconfig, re.M):
+        return ['the defconfig has CONFIG_DRM_PANFROST and no CONFIG_DEVFREQ_THERMAL=y']
+    return []
 
 
 def hog_problems(dts, patches):
@@ -422,6 +434,12 @@ def main():
           ('' if not probs else ': ' + '; '.join(probs)))
     check(hog_problems(dts + '\n&pio {\n\tx {\n\t\tgpio-hog;\n\t};\n};\n', patches) != [],
           'the dts with a gpio-hog added fails')
+
+    # 8. The GPU slows down when it is hot
+    probs = gpu_heat_problems(kconfig)
+    check(not probs, 'the GPU slows down when it is hot%s' % ('' if not probs else ': ' + '; '.join(probs)))
+    check(gpu_heat_problems(kconfig.replace('CONFIG_DEVFREQ_THERMAL=y\n', '')) != [],
+          'the defconfig without CONFIG_DEVFREQ_THERMAL=y fails')
 
     img = os.environ.get('SMARTPROS_IMG', '')
     if img:
