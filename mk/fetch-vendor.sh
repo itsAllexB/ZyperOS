@@ -237,11 +237,13 @@ fetch_core mame2003_plus     81c74e5f1497ba2380706112675c122f8d909272bb99540e075
 # retro_load_game), so an MSX2 cartridge starts with no BIOS brought. Those
 # paths and no others: the same tree's Machines/Shared Roms holds the BIOS of
 # real MSX computers, which is their makers' and never ships with ZyperOS
-# (mk/payload.sh refuses it). A new core's commit goes here too.
+# (mk/payload.sh refuses it). A new core's commit goes here too, and
+# mk/msx-bios-check.sh then plays a cartridge on both.
 MSX_PIN=e3086eb5d36d77fa11704cf53dc176686e70127d
 if [ "$(cat "$VENDOR/bluemsx/.pin" 2> /dev/null)" = "$MSX_PIN" ]; then
 	echo "  ok      blueMSX's C-BIOS machines"
 else
+	rm -rf "$DL/bluemsx" "$DL/msx"
 	git init -q "$DL/bluemsx"
 	git -C "$DL/bluemsx" remote add origin https://github.com/libretro/blueMSX-libretro
 	git -C "$DL/bluemsx" fetch -q --depth 1 --filter=blob:none origin "$MSX_PIN"
