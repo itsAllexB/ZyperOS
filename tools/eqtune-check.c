@@ -16,6 +16,15 @@
  * And what it costs: a second of 48 kHz stereo through eight bands, the
  * compressor and the limiter, against the second it lasts.
  *
+ * Then a program that plays (src/eqtune_follow.h), on a file of the check's
+ * own: with no file nothing is followed, a file just made is bypassed, the
+ * settings put are heard, a hold of another program's leaves them, its own
+ * hold gives the sound back as it came to the sample, and letting go brings
+ * the tuning back. Not on Windows, which has no mmap.
+ *
+ * And each profile named on the command line (make check-eqtune names
+ * res/speaker's) is one the launcher would take.
+ *
  * Plain C and libm, so any compiler builds it (eqtune.h's atomics have a
  * stand-in for one that has none). */
 #include <math.h>
@@ -26,6 +35,9 @@
 
 #include "../src/eqtune.h"
 #include "../src/eqtune_profile.h"
+#ifndef _WIN32
+#include "../src/eqtune_follow.h"
+#endif
 
 #define RATE 48000
 #define SEC  (RATE * 2)
@@ -137,7 +149,126 @@ static double comp_out(int rms, double level)
 	return db(peak(out, RATE / 2, RATE));
 }
 
-int main(void)
+#ifndef _WIN32
+/* A program that plays: 100 ms chunks of a 440 Hz tone, 16 bits */
+#define FOLLOW_N 4800
+static int16_t f_was[FOLLOW_N * 2], f_pcm[FOLLOW_N * 2];
+
+static double peak16(const int16_t *s, int from, int to)
+{
+	int i, m = 0;
+
+	for (i = from * 2; i < to * 2; i++) {
+		const int v = s[i] < 0 ? -s[i] : s[i];
+
+		if (v > m) m = v;
+	}
+	return (double)m;
+}
+
+/* A chunk of the tone through the follow, as a program's loop does it */
+static void follow_chunk(tune_follow *f)
+{
+	memcpy(f_pcm, f_was, sizeof f_pcm);
+	if (tune_follow_ready(f)) tune_follow_s16(f, f_pcm, FOLLOW_N);
+}
+
+static double follow_gain(void)
+{
+	return db(peak16(f_pcm, FOLLOW_N / 2, FOLLOW_N) / peak16(f_was, FOLLOW_N / 2, FOLLOW_N));
+}
+
+static void follow_checks(void)
+{
+	static tune_follow f;
+	char path[64];
+	volatile tune_share *s;
+	tune_params p;
+	int i, rw = 0;
+
+	/* A name of the check's own, and no file there yet */
+	snprintf(path, sizeof path, "/tmp/eqtune-check-%ld", (long)getpid());
+	remove(path);
+	setenv("ZYPEROS_EQTUNE_FILE", path, 1);
+	for (i = 0; i < FOLLOW_N; i++)
+		f_was[i * 2] = f_was[i * 2 + 1] = (int16_t)lrint(8000.0 * sin(2.0 * 3.14159265358979323846 * 440.0 * i / RATE));
+
+	tune_follow_open(&f, RATE, TUNE_HOLD_GAMES);
+	report(!tune_follow_ready(&f), "no file: nothing is followed", 0);
+	s = tune_share_map(1, &rw);
+	report(s != NULL && rw, "the one that writes the settings makes the file", 0);
+	if (!s) return;
+	tune_follow_open(&f, RATE, TUNE_HOLD_GAMES);
+	report(!tune_follow_ready(&f), "a file just made is bypassed", 0);
+
+	plain(&p);
+	p.eq_on = 0;
+	p.comp_on = 0;
+	p.pre_db = -6.0f;
+	tune_share_put(s, &p);
+	report(tune_follow_ready(&f), "settings put are taken at the next chunk", 0);
+	follow_chunk(&f);
+	report(fabs(follow_gain() + 6.0) < 0.05, "and heard: a -6 dB trim is 6 dB down, 16 bits in and out", follow_gain());
+	report(s->out_db < -10.0f && s->out_db > -14.0f, "and the meters are left in the file", s->out_db);
+
+	TUNE_STORE(&s->hold, TUNE_HOLD_MP4);
+	follow_chunk(&f);
+	report(fabs(follow_gain() + 6.0) < 0.05, "another program's hold leaves it", follow_gain());
+
+	TUNE_STORE(&s->hold, TUNE_HOLD_GAMES | TUNE_HOLD_MP4);
+	follow_chunk(&f);    /* the 20 ms out */
+	follow_chunk(&f);
+	report(!memcmp(f_pcm, f_was, sizeof f_pcm), "its own hold gives the sound back as it came, to the sample", 0);
+
+	TUNE_STORE(&s->hold, TUNE_HOLD_MP4);
+	follow_chunk(&f);    /* the 20 ms in */
+	follow_chunk(&f);
+	report(fabs(follow_gain() + 6.0) < 0.05, "and letting go brings the tuning back", follow_gain());
+
+	p.on = 0;
+	tune_share_put(s, &p);
+	follow_chunk(&f);
+	follow_chunk(&f);
+	report(!memcmp(f_pcm, f_was, sizeof f_pcm), "turned off, the sound is as it came, to the sample", 0);
+
+	tune_follow_close(&f);
+	munmap((void *)s, sizeof(tune_share));
+	remove(path);
+}
+#endif
+
+/* A profile file: one the launcher would take (src/spktune.c reads it the
+ * same way) */
+static void profile_file(const char *path)
+{
+	static char text[TUNE_PROFILE_MAX];
+	char name[TUNE_PROFILE_NAME], why[96], said[256];
+	tune_params p;
+	FILE *f = fopen(path, "rb");
+	size_t n;
+	int line;
+
+	if (!f) {
+		snprintf(said, sizeof said, "%s can be read", path);
+		report(0, said, 0);
+		return;
+	}
+	n = fread(text, 1, sizeof text, f);
+	fclose(f);
+	snprintf(said, sizeof said, "%s is no longer than a profile is", path);
+	report(n < sizeof text, said, (double)n);
+	if (n >= sizeof text) return;
+	text[n] = '\0';
+	why[0] = '\0';
+	name[0] = '\0';
+	line = tune_profile_parse(text, &p, name, why, sizeof why);
+	snprintf(said, sizeof said, "%s is a profile%s%s", path, line ? ": " : "", line ? why : "");
+	report(line == 0, said, line);
+	snprintf(said, sizeof said, "%s has a name (%s)", path, name);
+	report(line == 0 && name[0] != '\0', said, 0);
+}
+
+int main(int argc, char **argv)
 {
 	tune_state t;
 	tune_params p, q;
@@ -380,6 +511,11 @@ int main(void)
 	g = (double)(clock() - c0) / CLOCKS_PER_SEC / 50.0 * 1000.0;
 	printf("  cost: %.3f ms for a second of sound, %.3f%% of one core here\n", g, g / 10.0);
 	report(g < 50.0, "under a twentieth of the time it plays", g);
+
+#ifndef _WIN32
+	follow_checks();
+#endif
+	for (i = 1; i < argc; i++) profile_file(argv[i]);
 
 	printf(fails ? "eqtune-check: %d FAILED\n" : "eqtune-check: all passed\n", fails);
 	return fails ? 1 : 0;
