@@ -440,6 +440,7 @@ EXTRA = {
     # MP4's Player Looks (DESIGN.md 11.64): each on Now Playing, Classic
     # paused too (its panel says so where the time's words would), and
     # MENU's Player Look list with its picture, the look under the cursor
+    "np-cover": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cover"]),
     "np-cassette": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cassette"]),
     "np-vinyl": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "vinyl"]),
     "np-classic": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "classic"]),
@@ -658,6 +659,8 @@ EXTRA = {
     "downloads-videos": ("demo", "PS1", ["--downloads", "9"]),
     "downloads-names": ("demo", "PS1", ["--downloads", "10"]),
     "downloads-systems": ("demo", "PS1", ["--downloads", "11"]),
+    # X on a cell whose files can go: its More, Delete with what it frees
+    "downloads-systems-more": ("demo", "PS1", ["--downloads", "44"]),
     "downloads-games": ("demo", "PS1", ["--downloads", "12"]),
     "downloads-game": ("demo", "PS1", ["--downloads", "13"]),
     "downloads-run": ("demo", "PS1", ["--downloads", "14"]),
@@ -978,6 +981,8 @@ for _name, _args, _files in (
         ("music-album-playing", ["--music", "album", "0", "1"] + _NOW, [_FAVS]),
         ("music-songs", ["--music", "songs"], None),
         ("music-playlists", ["--music", "playlists"], [_FAVS, _ROAD, "Menu Music/01 Title Theme.mp3"]),
+        # ...and its last row, New Playlist, the list moved down to it
+        ("music-playlists-new", ["--music", "playlists", "0", "6"], [_FAVS, _ROAD, "Menu Music/01 Title Theme.mp3"]),
         ("music-playlist-empty", ["--music", "playlist", "0"], None),
         ("music-playlist-added", ["--music", "playlist", "1"], None),
         ("music-playlist-own", ["--music", "playlist", "4"], [_ROAD]),
@@ -987,6 +992,8 @@ for _name, _args, _files in (
         ("music-lyrics-none", ["--music", "lyrics"] + _NOW, None),
         ("music-more", ["--music", "more", "0"], None),
         ("music-more-list", ["--music", "more", "2"], [_FAVS, _ROAD]),
+        # a song that waits on Up Next: Remove from Up Next first
+        ("music-more-upnext", ["--music", "more", "3"], None),
         # ...its cursor on Move Down, under the fold, and X on the playlist itself: Rename and Delete
         ("music-more-list-down", ["--music", "more", "2", "6"], [_FAVS, _ROAD]),
         ("music-playlist-more", ["--music", "playlist-more"], [_ROAD]),

@@ -879,7 +879,7 @@ behind it.
 | **Download** | first, so **A**, **A** from MENU gets everything: every kind that is in it, the servers at the same time. Its value says how much and how long (`186 MB · about 12 min`), `Nothing to fetch`, `Needs Wi-Fi`, or how far a download has got (`Downloading · 41%`); over the keys, what it adds and what the card has (`186 MB to fetch · 11.2 GB free`), in red when the card would keep less than 200 MB, and then **A** says `Not enough room on the card` |
 | **Covers**, **Videos**, **Names and Details**, **Achievements**, **Cheats** | each kind with its mark and what is still missing (`41 missing`, `63 to fetch`, `199 to look up`, `150 to download`, `640 to check`), `Complete`, `Ready offline`, `Off` or `Link your account`. **LEFT** and **RIGHT** take a kind in or out of **Download**, and its size and time change at once. Over the keys, where it comes from and its room on the card. **A** opens the kind's own page, below |
 | **Music** | on a card with music, the last row, one down from Cheats (the rows scroll): album covers and lyrics for the songs in MP4. **Download** gets them with everything else; **Left/Right** turns that off. Its value says how many albums and songs there are to look up. **A** opens **Album Art** and **Get Lyrics** to run one by itself (see MP4) |
-| **Y** Systems | a table: a row per system, a column per kind. A cell says what is missing, a tick when nothing is, or a dash when it is off for that system. **A** switches the cell, **X** deletes its videos or achievement sets (after a question), **Y** opens the system's games |
+| **Y** Systems | a table: a row per system, a column per kind. A cell says what is missing, a tick when nothing is, or a dash when it is off for that system. **A** switches the cell, **X** opens More, where **Delete** deletes its videos or achievement sets (after a question), **Y** opens the system's games |
 | **START** Settings | **SteamGridDB**'s key; **Video Snaps**; **Names and Details** (`On` or `Off`, the same as its row); and **On the Card**, each kind's room, where **A** deletes every video snap or every achievement set, after a question. The ScreenScraper and RetroAchievements accounts are rows of **MENU > Connections** |
 
 Every kind is in **Download** to start, but each system's videos stay off
@@ -2703,9 +2703,9 @@ In the lists by name (Artists, Songs) L1 and R1 jump to the next letter.
 **X on a song opens More**: **Play Next** puts it right after the song that
 plays, **Add to Up Next** puts it last, **Add to Playlist** adds it to one of
 your playlists or to a new one, **Favorite** marks it, and **Go to Artist**
-and **Go to Album** open its artist's and its album's pages. **Y on a song
-makes it a favorite**, or no longer one; a favorite has a heart at its row's
-end.
+and **Go to Album** open its artist's and its album's pages. **Favorite**
+makes the song a favorite, or no longer one; a favorite has a heart at its
+row's end.
 
 A playlist is a file: `Music/Playlists/<name>.m3u8`, a song a line, the way
 music programs on a computer write them. Copy your own playlists there with
@@ -2822,7 +2822,7 @@ The Pixel 2 has no hardware video decoder that its Linux can use, so its four co
 **Repeat**, in MP4's menu on Videos and All only, is how videos play on: `Off`, each once and in order; `One`, the video playing again and again; or `All`, its folder round again. It is `Off` on a new card, changes a video already playing, and leaves music's play mode as it is. With `One` or `All` the controls show its mark before the time left, and the screen stays on while the video plays.
 
 **Lock Screen**, for a pocket: press **SELECT + START** together on
-any MP4 screen while something plays (on a book or a video, **X** too), pick Lock Screen in MP4's menu, or press
+any MP4 screen while something plays (on a video, **X** too), pick Lock Screen in MP4's menu or in **X**'s More on a book and on the cover shelves, or press
 **MENU+L2** there as on any screen: the same lock, over the same picture. With
 music, a book or a video playing, a press of **POWER** locks it too, anywhere, whatever
 **MENU > Power Button** says; the video does not pause. With
@@ -2858,17 +2858,17 @@ sound.
 | **A** | pause, or play |
 | **L1/R1** | previous / next track, or chapter in a book that has them. More than three seconds in, L1 starts the track or chapter over |
 | **Left/Right** | back or ahead ten seconds; held, a minute a step after a second and five minutes after three |
-| **Y** | a favorite, for a song; the speed for a book, 1x to 2x and 0.75x, kept for each book |
+| **Y** | the play mode, for a song: In Order, Repeat All, Repeat One, Shuffle; the speed for a book, 1x to 2x and 0.75x, kept for each book |
 | **Up** | Lyrics, for a song: its words, the line that is sung in the middle when they have times. Down, B or SELECT go back |
-| **Down** | Up Next, for a song: the songs that will play. A plays one now, X takes one out, and Up on the first row, B or SELECT go back |
-| **X** | More, for a song: Add to Playlist, Favorite, Go to Artist, Go to Album and Mode. On a book or a video, the lock |
+| **Down** | Up Next, for a song: the songs that will play. A plays one now, X opens its More, where **Remove from Up Next** takes it out, and Up on the first row, B or SELECT go back |
+| **X** | More. For a song: Add to Playlist, Favorite, Go to Artist, Go to Album, Mode and Sleep Timer. For a book: Lock Screen. On a video, the lock itself |
 | **B** | the page it was opened from |
 | **MENU** | MP4's menu |
 | **SELECT + START** | lock the screen |
 | **SELECT** | close Now Playing |
 
 The foot of Now Playing shows the keys as the shelves do, a button and a word:
-A pause or play, B back, X More (the lock on a book or a video), Y a favorite
+A pause or play, B back, X More (the lock on a video), Y the play mode
 or the speed, L1/R1 the track, and the d-pad's sides seek. A video's two views
 show the same row, with Y changing the view and L1/R1 the video. The row is
 one row in every language: where the words do not fit it, B's Back is left

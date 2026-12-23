@@ -39,8 +39,6 @@ void music_lyrics_end(bool asked_any);
 /* MENU > Downloads' Music row: Album Art and Get Lyrics in a list, each
  * its own run (DESIGN.md 11.53) */
 void music_downloads(app *a);
-/* Y on Now Playing: the song that plays, a favorite or no longer one */
-void music_fav_now(void);
 /* Each poll (mp4_poll): a song that started is put in the record of what was
  * played, for Recently Played and Most Played (src/mp4plays.h) */
 void music_heard(void);

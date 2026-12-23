@@ -652,7 +652,7 @@ vi = Đến album
 ko = 앨범으로 이동
 
 [mp4.hint_more]
-note = The word by X on the foot of a list of songs and of Now Playing: opens the song's More list. One short word
+note = The word by X on the foot of a list of songs, of Now Playing (a song's and a book's), of Up Next and of Downloads > Systems: opens More, the list of what can be done with the row. One short word
 en = More
 zh-Hans = 更多
 es = Más
@@ -664,18 +664,18 @@ it = Altro
 vi = Thêm
 ko = 더 보기
 
-[mp4.hint_remove]
-note = The word by X on the foot of Up Next: takes the song out of the list of songs that will play. One short word
-en = Remove
-zh-Hans = 移除
-es = Quitar
-pt-BR = Remover
-fr = Retirer
-de = Entfernen
-ja = 削除
-it = Rimuovi
-vi = Xóa
-ko = 제거
+[mp4.more_unqueue]
+note = The first row of a song's More list on Up Next, the page of the songs that will play: takes the song out of that list; the song stays on the card. "Up Next" is mp4.up_next's words. Title Case
+en = Remove from Up Next
+zh-Hans = 从待播中移除
+es = Quitar de A continuación
+pt-BR = Remover de A Seguir
+fr = Retirer de À suivre
+de = Aus „Als Nächstes“ entfernen
+ja = 「次に再生」から削除
+it = Rimuovi dalla coda
+vi = Xóa khỏi Tiếp theo
+ko = 다음 곡에서 제거
 
 [mp4.said_next]
 note = A short notice at the top after Play Next: the song will play after the one playing. A capital first

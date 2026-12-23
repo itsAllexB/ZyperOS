@@ -222,6 +222,15 @@ def run(desk, tmp, card):
             check(ok, 'Down on Now Playing opens Up Next')
             keep('up-next')
             if ok:
+                # X on a song that waits: its More, Remove from Up Next its first row
+                key('down')
+                key('x')
+                ok = waited(lambda: drawn('Remove from Up Next'), 'X on Up Next: the song\'s More')
+            if ok:
+                key('a')
+                ok = waited(lambda: drawn('Removed from Up Next'), 'A on its first row: said so')
+            check(ok, 'X on Up Next opens the song\'s More, and Remove from Up Next takes it out')
+            if ok:
                 key('select')      # Up Next closes, back to the tape
                 key('select')      # Now Playing closes, back to the album's page
                 ok = waited(foot_of('album'), 'SELECT twice: the album\'s page, MP4 still open')
@@ -229,12 +238,15 @@ def run(desk, tmp, card):
             if ok:
                 # Y on the page's song (the third, where the cursor was left): a favorite,
                 # kept as a playlist a computer reads
-                key('y')
+                key('x')
+                for _ in range(3):     # Play Next, Add to Up Next, Add to Playlist: Favorite
+                    key('down')
+                key('a')
                 fav = card / 'Music/Playlists/Favorites.m3u8'
-                ok = (waited(lambda: drawn('Added to Favorites'), 'Y on a song: said in the pill') and
+                ok = (waited(lambda: drawn('Added to Favorites'), 'Favorite in a song\'s More: said in the pill') and
                       waited(lambda: fav.is_file() and '../Demo Library/' in fav.read_text() and
                              '03 Home Again.mp3' in fav.read_text(), 'the favorite written to Favorites.m3u8'))
-            check(ok, 'Y on a song makes it a favorite, a line of Music/Playlists/Favorites.m3u8')
+            check(ok, 'Favorite in a song\'s More makes it one, a line of Music/Playlists/Favorites.m3u8')
             if ok:
                 for _ in range(3):     # the album, the artist, the artists: the Library
                     key('b')

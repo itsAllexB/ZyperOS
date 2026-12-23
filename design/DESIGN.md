@@ -8514,8 +8514,9 @@ under the kind's mark: the count missing in **text**, a tick in
 Details · 30 to look up`). Up and Down go round, Left and Right stop at the
 ends. A switches the cell (covers `scraper.covers.<folder>`, videos
 `snaps.get.<folder>`, names `dl.names.<folder>` - the covers switch until
-set apart -, achievements `dl.off.ach.<folder>`); X deletes the system's
-videos or achievement sets after a question; Y opens its games.
+set apart -, achievements `dl.off.ach.<folder>`); X on a cell whose files
+can go opens its More, the system's name over one row, Delete with what it
+frees, and the question comes after it; Y opens its games.
 
 **A system's games** (Y on a row): the system's name, `96 games`, a list of
 its games with a mark per kind at its right - lit (on the card), dim
@@ -13467,8 +13468,8 @@ title that is markup, and nothing a mail program refuses) and
 MP4 opened on its shelf of albums, and an album was the only way to a song.
 Music now has a first page, and pages behind it, picked in the Music Player
 lab (2026-12-22): a Library, with a row for each way to browse; Up and Down
-on Now Playing for a song's two pages; X for a song's More and Y for a
-favorite. `src/music_screen.c`; the shelf is 11.67's, reached as Albums.
+on Now Playing for a song's two pages; X for a song's More, with its
+favorite inside. `src/music_screen.c`; the shelf is 11.67's, reached as Albums.
 
 **What the pages are built from.** The card's folders are still the library
 (`src/mp4lib.h`): an album is a folder and a song a file in it. What the tags
@@ -13537,9 +13538,11 @@ mark before them in **accent-ink** (the song that plays; a favorite).
 
 **The keys**, on every page: A opens or plays; B goes back; Up and Down go
 round, and held stop at the end; L1 and R1 jump a letter in a list by name
-(Artists, Songs) and a page elsewhere; **X is the focused song's More**;
-**Y makes it a favorite**, or no longer one, heard as a game's favorite is
-(reward, back) and said in the pill;
+(Artists, Songs) and a page elsewhere; **X is the focused song's More**,
+and what is done to a song is a row of it: **Favorite** makes it one, or no
+longer one, heard as a game's favorite is (reward, back) and said in the
+pill. Y does nothing on a row of songs (2026-12-23: X is More on every
+screen, and a favorite is never a key of its own);
 SELECT opens Now Playing while something plays or is paused, and on Now
 Playing closes it back to the page (opened straight onto Now Playing, MP4
 closes, one button in and the same button out); MENU is MP4's menu; SELECT
@@ -13558,16 +13561,24 @@ playlist has already is said and asked again. X closes what X opened. A song put
 the pop-up pill (`src/ds/pop.h`): "Plays next", "Added to Up Next". With
 nothing playing to put it after, it plays.
 
-**Now Playing** keeps its looks (11.64). On a song, X is More, Y is its
-favorite (the mode Y turned is More's Mode row), **Up is Lyrics** and **Down
+**Now Playing** keeps its looks (11.64). On a song, X is More, with
+Favorite inside; Y is the play mode, as it was (More has a Mode row too);
+**Up is Lyrics** and **Down
 is Up Next**: the words are over the tape and the queue under it, as pages
 on a phone. The top bar's middle says so, as a hint: the d-pad with its up
 and down lit and "Lyrics · Up Next". From Lyrics, Down, B or SELECT go back
 to the tape; from Up Next, Up on its first row, B or SELECT go back to the
 tape. The tape's style, which Up and Down stepped, is MENU's Tape Style row
 alone. In Up Next A plays the focused song now, the list going on from it,
-and X takes it out ("Removed from Up Next"); on the song that plays A pauses
-and plays. A book and a video have neither page, and keep X as the lock.
+and X opens the song's More, as on every list of songs: on a song that waits
+its first row is Remove from Up Next ("Removed from Up Next"), and it has no
+Add to Up Next; on the song that plays it is Now Playing's More, and A pauses
+and plays. A book and a video have neither page. Where X was the lock
+itself - a book's Now Playing, an album's old track list, the cover shelves -
+it opens More, what plays for its heading and **Lock Screen** for its row
+(`mp4_keys`); with nothing playing there is nothing to lock over, and X says
+so with a sound. A video keeps the lock on X until it has a More of its own.
+SELECT with START, MENU+L2 and POWER lock as before.
 
 **Lyrics** (`music_lyrics`, `src/lyrics.h`): the song and who it is by on
 the shelf's line with its time at the end ("1:23 / 3:56"), the words from
