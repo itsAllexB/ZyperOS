@@ -19,10 +19,11 @@ const MAX = 5 * 1024 * 1024, PER = 3;
 const LOG_MAX = 10 * 1024 * 1024, LOGS = 10, LOG_SLOT = 100;
 // A day's uploads for one person, across requests (maintainers have none)
 const DAY_BYTES = 60 * 1024 * 1024, DAY_FILES = 30;
-export async function dayFull(env, p, size) {
+// count: how many files this upload adds (several logs at once)
+export async function dayFull(env, p, size, count = 1) {
   if (p.roles.has("maint")) return false;
   const d = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS b FROM media WHERE person_id = ? AND created_at > ?").bind(p.id, now() - 86400000).first();
-  return d.n >= DAY_FILES || d.b + size > DAY_BYTES;
+  return d.n + count > DAY_FILES || d.b + size > DAY_BYTES;
 }
 // The same limit inside the INSERT, so uploads sent at once cannot pass it
 export const DAY_SQL = " AND (SELECT COUNT(*) FROM media WHERE person_id = ? AND created_at > ?) < ? AND (SELECT COALESCE(SUM(size), 0) FROM media WHERE person_id = ? AND created_at > ?) + ? <= ?";
@@ -84,7 +85,8 @@ export async function checkVideo(f) {
   return { bytes: r.bytes, type: "video/mp4", ext: "mp4" };
 }
 // A video on the page: its first frame until it plays
-export const videoTag = (key, label) => html`<video controls preload="metadata" playsinline src="${"/board/media/" + key}" aria-label="${label}"></video>`;
+// data-view: one of the page's pictures and videos, in the viewer board.js opens
+export const videoTag = (key, label) => html`<video controls preload="metadata" playsinline src="${"/board/media/" + key}" aria-label="${label}" data-view></video>`;
 
 // One picture a person sent: its kind by its first bytes, its metadata gone
 export async function checkPicture(f) {
@@ -112,7 +114,7 @@ export async function storeCommentPictures(env, p, requestId, commentId, pics) {
   return true;
 }
 
-export async function upload(req, env, id) {
+export async function upload(req, env, ctx, id) {
   const p = await currentPerson(req, env);
   if (!p) return redirect("/board/signin?return=" + encodeURIComponent(`/board/${id}`));
   const r = await requestById(env.DB, id, p.id);
@@ -121,7 +123,7 @@ export async function upload(req, env, id) {
   let f;
   try { f = (await req.formData()).get("file"); } catch { return no(tr("That file did not arrive. Try again.")); }
   if (!f || typeof f === "string") return no(tr("Pick a picture first."));
-  if (f.size && await isVideo(f)) return uploadVideo(env, p, id, f, no);
+  if (f.size && await isVideo(f)) return uploadVideo(env, ctx, p, r, f, no);
   if (f.size > MAX) return no(tr("Pictures can be 5 MB at most."));
   const k = kindOf(new Uint8Array(await f.slice(0, 16).arrayBuffer()));
   if (!k) return no(tr("Pictures can be JPEG, PNG or WebP."));
@@ -140,11 +142,14 @@ export async function upload(req, env, id) {
   if (!took.meta.changes) return await dayFull(env, p, bytes.length) ? page({ title: tr("Pictures"), status: 429, body: html`<h1>${tr("That is a day's uploads")}</h1><p class="sub">${tr("You can add more tomorrow.")}</p><p><a href="${`/board/${id}`}">${tr("Back to the request")}</a></p>` }) : no(tr("A request can have 3 pictures."));
   try { await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: k[0] } }); }
   catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no(tr("That picture did not save. Try again.")); }
+  // A picture can be what was asked (asks.js)
+  await answered(env, ctx, r, p);
   return done(`/board/${id}`, "picture");
 }
 
 // One video on a request: its own place (slot), so a second cannot take it
-async function uploadVideo(env, p, id, f, no) {
+async function uploadVideo(env, ctx, p, r, f, no) {
+  const id = r.id;
   const v = await checkVideo(f);
   if (v.error) return no(v.error);
   const full = () => page({ title: tr("Videos"), status: 429, body: html`<h1>${tr("That is a day's uploads")}</h1><p class="sub">${tr("You can add more tomorrow.")}</p><p><a href="${`/board/${id}`}">${tr("Back to the request")}</a></p>` });
@@ -159,6 +164,7 @@ async function uploadVideo(env, p, id, f, no) {
   if (!took.meta.changes) return await dayFull(env, p, v.bytes.length) ? full() : no(tr("A request can have 1 video."));
   try { await env.MEDIA.put(key, v.bytes, { httpMetadata: { contentType: v.type } }); }
   catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no(tr("That video did not save. Try again.")); }
+  await answered(env, ctx, r, p);
   return done(`/board/${id}`, "video");
 }
 
@@ -250,7 +256,7 @@ export async function mediaBlock(env, r, p) {
   const own = n => rows.filter(x => x.kind === n && x.request_id === r.id).length;
   const mine = p && r.person_id === p.id && (own("picture") < PER || !own("video")) && !["closed", "merged", "hidden"].includes(r.status);
   if (!rows.length && !mine) return "";
-  return html`${pics.length ? html`<div class="pics">${pics.map(x => html`<a href="${"/board/media/" + x.key}"><img src="${"/board/media/" + x.key}" alt="${x.request_id === r.id ? tr("A picture from the reporter") : tr("A picture from #{id}", { id: x.request_id })}" title="${x.request_id === r.id ? "" : tr("from #{id}", { id: x.request_id })}" loading="lazy"></a>`)}</div>` : ""}
+  return html`${pics.length ? html`<div class="pics">${pics.map(x => html`<a href="${"/board/media/" + x.key}" data-view><img src="${"/board/media/" + x.key}" alt="${x.request_id === r.id ? tr("A picture from the reporter") : tr("A picture from #{id}", { id: x.request_id })}" title="${x.request_id === r.id ? "" : tr("from #{id}", { id: x.request_id })}" loading="lazy"></a>`)}</div>` : ""}
 ${vids.length ? html`<div class="vids">${vids.map(x => videoTag(x.key, x.request_id === r.id ? tr("A video from the reporter") : tr("A video from #{id}", { id: x.request_id })))}</div>` : ""}
 ${mine ? html`<form method="post" action="${`/board/${r.id}/media`}" enctype="multipart/form-data" class="row2" data-media><label class="filebtn" for="pic">${tr("Add a picture or a video")}</label><input id="pic" class="sr" type="file" name="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" required><span class="small" data-vstate>${tr("Up to 3 pictures and 1 video")}</span><button type="button" class="btn quiet small" data-vcancel hidden>${tr("Cancel")}</button><button class="btn">${tr("Upload")}</button></form>` : ""}`;
 }
@@ -311,30 +317,52 @@ export async function addLog(req, env, ctx, id) {
   const no = (status, msg) => page({ title: tr("Logs"), status, body: html`<h1>${msg}</h1><p><a href="${`/board/${id}#logs`}">${tr("Back to the request")}</a></p>` });
   if (!r || ["closed", "merged", "hidden", "draft"].includes(r.status)) return no(403, tr("This request takes no logs now."));
   if (!(await affected(env, r, p))) return no(403, tr("Vote for it or follow it first: then you can add your logs."));
-  let f;
-  try { f = (await req.formData()).get("file"); } catch { return no(400, tr("That file did not arrive. Try again.")); }
-  if (!f || typeof f === "string") return no(400, tr("Pick your log file first."));
-  if (f.size > LOG_MAX) return no(400, tr("A log file can be 10 MB at most."));
-  if (await dayFull(env, p, f.size)) return no(429, tr("That is a day's uploads. You can add more tomorrow."));
-  const bytes = new Uint8Array(await f.arrayBuffer());
-  const name = cleanName(f.name);
-  // A name that says device tree must be one; any other is a log by its first bytes
-  const bad = DTB.test(name) ? deviceTreeProblem(bytes)
-    : !logKind(bytes, name) ? tr("Logs can be File Transfer's Download logs file (.tar.gz), a .zip, a .txt or .log file, or a device tree (.dtb, .dtbo).")
-    : await archiveProblem(bytes, name);
-  if (bad) return no(400, bad);
-  const key = `l/${id}/${randomToken(12)}-${name}`;
-  let took;
-  try {
-    took = await env.DB.prepare(`INSERT INTO media (key, request_id, person_id, type, size, slot, kind, name, created_at)
-      SELECT ?, ?, ?, 'application/octet-stream', ?, ? + (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log'), 'log', ?, ?
-      WHERE (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log') < ?${DAY_SQL}`).bind(key, id, p.id, bytes.length, LOG_SLOT, id, name, now(), id, LOGS, ...dayBinds(p, bytes.length)).run();
-  } catch { took = { meta: { changes: 0 } }; }
-  if (!took.meta.changes) return await dayFull(env, p, bytes.length) ? no(429, tr("That is a day's uploads. You can add more tomorrow.")) : no(400, tr("A request can have 10 log files. Ask a developer if more are needed."));
-  try { await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: "application/octet-stream" } }); }
-  catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no(400, tr("That file did not save. Try again.")); }
-  await notify(env, ctx, id, en("{name} added logs to #{id}.", { name: p.name, id }), { to: "claimers", actor: p.id });
-  await answered(env, ctx, r, p);
+  // One file or several at once (a crash's logs come in a few), up to the
+  // request's 10: each is checked before any is kept, so a bad one keeps none
+  let files;
+  try { files = (await req.formData()).getAll("file").filter(x => typeof x !== "string" && x.size); } catch { return no(400, tr("That file did not arrive. Try again.")); }
+  if (!files.length) return no(400, tr("Pick your log file first."));
+  // Before any file is read: each one's size, the request's places left,
+  // and the day's files and bytes for them all
+  const which = (f, why) => files.length > 1 ? tr("{file}: {why}", { file: cleanName(f.name), why }) : why;
+  const big = files.find(f => f.size > LOG_MAX);
+  if (big) return no(400, which(big, tr("A log file can be 10 MB at most.")));
+  const have = (await env.DB.prepare("SELECT COUNT(*) AS n FROM media WHERE request_id = ? AND kind = 'log'").bind(id).first()).n;
+  if (have + files.length > LOGS) return no(400, tr("A request can have 10 log files. Ask a developer if more are needed."));
+  if (await dayFull(env, p, files.reduce((n, f) => n + f.size, 0), files.length)) return no(429, tr("That is a day's uploads. You can add more tomorrow."));
+  const ready = [];
+  for (const f of files) {
+    const name = cleanName(f.name);
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    // A name that says device tree must be one; any other is a log by its first bytes
+    const bad = DTB.test(name) ? deviceTreeProblem(bytes)
+      : !logKind(bytes, name) ? tr("Logs can be File Transfer's Download logs file (.tar.gz), a .zip, a .txt or .log file, or a device tree (.dtb, .dtbo).")
+      : await archiveProblem(bytes, name);
+    if (bad) return no(400, which(f, bad));
+    ready.push({ name, bytes });
+  }
+  let kept = 0, stop = null;
+  for (const { name, bytes } of ready) {
+    const key = `l/${id}/${randomToken(12)}-${name}`;
+    let took;
+    try {
+      took = await env.DB.prepare(`INSERT INTO media (key, request_id, person_id, type, size, slot, kind, name, created_at)
+        SELECT ?, ?, ?, 'application/octet-stream', ?, ? + (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log'), 'log', ?, ?
+        WHERE (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log') < ?${DAY_SQL}`).bind(key, id, p.id, bytes.length, LOG_SLOT, id, name, now(), id, LOGS, ...dayBinds(p, bytes.length)).run();
+    } catch { took = { meta: { changes: 0 } }; }
+    if (!took.meta.changes) { stop = await dayFull(env, p, bytes.length) ? [429, tr("That is a day's uploads. You can add more tomorrow.")] : [400, tr("A request can have 10 log files. Ask a developer if more are needed.")]; break; }
+    try { await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: "application/octet-stream" } }); }
+    catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); stop = [400, tr("That file did not save. Try again.")]; break; }
+    kept++;
+  }
+  // The ones kept: one update for them all, joined with this person's last
+  // ones on the post (src/notify.js), and an answer to an ask
+  if (kept) {
+    const said = n => n === 1 ? en("{name} added logs to #{id}.", { name: p.name, id }) : en("{name} added {n} log files to #{id}.", { name: p.name, n, id });
+    await notify(env, ctx, id, said(kept), { to: "claimers", actor: p.id, join: { key: `logs:${p.id}`, add: kept, text: said } });
+    await answered(env, ctx, r, p);
+  }
+  if (stop) return no(...stop);
   return done(`/board/${id}#logs`, "logs");
 }
 
@@ -347,7 +375,8 @@ const HOW = hh => html`<details class="how"><summary>${tr("How to get your logs"
 <li>${tr("Open the address it shows in a browser on your computer or phone.")}</li>
 <li>${tr("Click {dl} (behind {more} on a phone). You get one {file} file. Names of networks, headsets and accounts are hidden in it.", { dl: html`<b>${fw("web.help.download")}</b>`, more: html`<b>⋯</b>`, file: html`<code>.tar.gz</code>` })}</li>
 <li>${tr("Add that file here.")}</li></ol>
-<p class="small"><b>${tr("Screen black, or no Wi-Fi?")}</b> ${tr("Turn the handheld off and put its card in a computer. Make a .zip of the folder {folder} and add it here.", { folder: LOG_DIR[hh] ? html`<code>${`.userdata/${LOG_DIR[hh]}/logs`}</code>` : tr("{logs} in the card's {userdata} folder", { logs: html`<code>logs</code>`, userdata: html`<code>.userdata</code>` }) })}</p>
+<p class="small"><b>${tr("No Wi-Fi?")}</b> ${tr("{report} saves the logs on the card as {file}, in its top folder. Add that file here.", { report: html`<b>MENU &gt; ${fw("sysmenu.about")} &gt; ${fw("report.row")}</b>`, file: html`<code>zyperos-logs.tar.gz</code>` })}</p>
+<p class="small"><b>${tr("Screen black?")}</b> ${tr("Turn the handheld off and put its card in a computer. Make a .zip of the folder {folder} and add it here.", { folder: LOG_DIR[hh] ? html`<code>${`.userdata/${LOG_DIR[hh]}/logs`}</code>` : tr("{logs} in the card's {userdata} folder", { logs: html`<code>logs</code>`, userdata: html`<code>.userdata</code>` }) })}</p>
 <p class="small">${tr("If the handheld restarted by itself, write the code from {menu} in a comment. If the first start stopped, add {file} from the card's boot drive.", { menu: html`<b>MENU &gt; ${fw("sysmenu.about")} &gt; ${fw("lastboot.row")}</b>`, file: html`<code>zyperos-setup.txt</code>` })}</p>
 <p class="small"><b>${tr("A developer asked for your handheld's device tree?")}</b> ${tr("Add the {file} file from the boot drive of the card it came with, as it is, or in a .zip with your logs.", { file: html`<code>.dtb</code>` })}</p></details>`;
 
@@ -385,6 +414,6 @@ ${rows.length ? html`<p class="small">${count}. ${tr("Only whoever added each on
 ${why ? html`<div class="notice" role="status">${px("warn")}<div>${why}</div></div>` : ""}
 ${waiting.map(w => html`<form method="post" action="${`/board/${r.id}/logs/allow`}" class="inline"><input type="hidden" name="person" value="${w.id}"><span class="small">${tr("{name}'s GitHub account is {n} days old.", { name: w.name, n: githubDays(w) })} </span><button class="btn small">${tr("Let {name} read logs", { name: w.name })}</button></form>`)}
 ${!p && open && r.kind === "bug" ? html`<details class="addlogs"><summary>${tr("Add logs")}</summary>${HOW(r.handheld)}<a class="btn" href="${"/board/signin?return=" + encodeURIComponent(`/board/${r.id}#logs`)}">${tr("Sign in to add your logs")}</a></details>` : ""}
-${canAdd ? html`<details class="addlogs"><summary>${tr("Add logs")}</summary>${HOW(r.handheld)}<form method="post" action="${`/board/${r.id}/logs`}" enctype="multipart/form-data" class="row2"><label class="filebtn" for="logf">${tr("Add a log or .dtb file")}</label><input id="logf" class="sr" type="file" name="file" accept=".gz,.tgz,.zip,.txt,.log,.dtb,.dtbo,application/gzip,application/zip,text/plain" required><button class="btn">${tr("Upload")}</button></form></details>` : ""}
+${canAdd ? html`<details class="addlogs"><summary>${tr("Add logs")}</summary>${HOW(r.handheld)}<form method="post" action="${`/board/${r.id}/logs`}" enctype="multipart/form-data" class="row2"><label class="filebtn" for="logf">${tr("Add a log or .dtb file")}</label><input id="logf" class="sr" type="file" name="file" accept=".gz,.tgz,.zip,.txt,.log,.dtb,.dtbo,application/gzip,application/zip,text/plain" multiple required><button class="btn">${tr("Upload")}</button></form></details>` : ""}
 </section>`;
 }

@@ -76,6 +76,20 @@ import blog_i18n  # noqa: E402 (beside this file; python3's standard library onl
 
 SRC = ROOT / "site" / "blog"
 SHOTS = ROOT / "res" / "readme"
+# The lockups every page's header shows: ZyperOS's own, beside the screenshots
+# in /img/ but kept in design/brand
+BRAND = {"lockup": ROOT / "design" / "brand" / "lockup.png",
+         "lockup-light": ROOT / "design" / "brand" / "lockup-light.png",
+         # the Board's card (design/tools/site-art.sh), its post's picture
+         "board-card": ROOT / "design" / "brand" / "board-card.png"}
+# the Board's five steps of an item, drawn on cells (design/tools/export.py)
+BRAND.update({"board-step-" + s: ROOT / "design" / "export" / "web" / "things" / ("step-%s.png" % s)
+              for s in ("new", "board", "progress", "test", "released")})
+
+
+def shot(name):
+    """A picture by name: ZyperOS's own from design/brand, else a screenshot"""
+    return BRAND.get(name) or SHOTS / (name + ".png")
 SITE = "https://zyperos.com"
 AUTHOR = {"@type": "Person", "@id": SITE + "/#tarik", "name": "Tarik Caramanico", "url": "https://github.com/tarikbc"}
 TOPICS = {"compare": ("Comparison", "Comparisons"), "guide": ("Guide", "Guides"), "story": ("Story", "Stories")}
@@ -156,7 +170,7 @@ def parse(path):
             raise Fail("%s: no %s" % (path.name, key))
     if meta["topic"] not in TOPICS:
         raise Fail("%s: unknown topic %s" % (path.name, meta["topic"]))
-    if not (SHOTS / (meta["image"] + ".png")).is_file():
+    if not shot(meta["image"]).is_file():
         raise Fail("%s: no res/readme/%s.png" % (path.name, meta["image"]))
     if meta.get("device") and meta["device"] not in INSTALL:
         raise Fail("%s: device %s has no install guide in INSTALL" % (path.name, meta["device"]))
@@ -242,7 +256,7 @@ def images(body, used):
         name = src.group(1)
         if "/" in name and name.split("/")[0] not in captures() or name.count("/") > 1:
             raise Fail("/img/%s.png: screenshots are light theme, from res/readme/ itself or a handheld's captures" % name)
-        path = SHOTS / (name + ".png")
+        path = shot(name)
         if not path.is_file():
             raise Fail("no res/readme/%s.png" % name)
         if not re.search(r'\balt="', tag):
@@ -268,8 +282,8 @@ def words(fragment):
 # --- Pieces every page shares -----------------------------------------------
 
 def lockup(cls, href=None, eager=False, I=None):
-    pic = ('<picture><source media="(prefers-color-scheme: dark)" srcset="/img/lockup.png">'
-           '<img src="/img/lockup-light.png" width="1405" height="400" alt="ZyperOS"%s></picture>'
+    pic = ('<picture><source media="(prefers-color-scheme: dark)" srcset="/img/lockup.webp">'
+           '<img src="/img/lockup-light.webp" width="1405" height="400" alt="ZyperOS"%s></picture>'
            % ("" if eager else ' loading="lazy"'))
     if href:
         return '<a class="%s" href="%s" aria-label="%s">%s</a>' % (cls, href, esc(I.tr("ZyperOS home")), pic.replace('alt="ZyperOS"', 'alt=""'))
@@ -321,9 +335,7 @@ def head(title, desc, url, og_type, graph, assets, I, path, extra="", og=OG):
 <script type="application/ld+json">
 {ld}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/blog.css?v={cv}">
 <script src="/blog.js?v={jv}" defer></script>
 </head>
@@ -515,13 +527,13 @@ def render_index(posts, assets, I):
     url = I.url("/blog/")
     cards = []
     for i, p in enumerate(posts):
-        w, h = png_size(SHOTS / (p["image"] + ".png"))
+        w, h = png_size(shot(p["image"]))
         lazy = "" if i < 3 else ' loading="lazy"'
         fit = ' class="image-contain"' if p.get("image_fit") == "contain" else ""
         cards.append('<li data-topic="%s"><a class="card" href="/blog/%s/"><img src="/img/%s.png?v=%s" width="%d" height="%d" alt=""%s%s decoding="async">'
                      '<span class="topic">%s</span><b>%s</b><span class="soft">%s</span>'
                      '<span class="meta"><time datetime="%s">%s</time></span></a></li>'
-                     % (p["topic"], p["slug"], p["image"], version(SHOTS / (p["image"] + ".png")), w, h, fit, lazy, topic(p["topic"], I), esc(p["title"]),
+                     % (p["topic"], p["slug"], p["image"], version(shot(p["image"])), w, h, fit, lazy, topic(p["topic"], I), esc(p["title"]),
                         esc(p["summary"]), p["published"], I.day(p["published"])))
     chips = '<button type="button" data-topic="all" aria-pressed="true">%s</button>' % I.tr("All") + "".join(
         '<button type="button" data-topic="%s" aria-pressed="false">%s</button>' % (t, topic(t, I, many=True)) for t in TOPICS)
@@ -941,7 +953,7 @@ def render_sitemap(posts, home_day, pages=()):
     languages: mk/site_i18n.py writes them; the blog's and the handhelds': here)"""
     langs = blog_i18n.languages()
     urls = [(L.url("/"), home_day) for L in langs]
-    urls += [(SITE + "/tip/", home_day)] + [(L.url("/download/"), home_day) for L in langs]
+    urls += [(L.url("/%s/" % name), home_day) for name in ("tip", "download", "fix") for L in langs]
     for L in langs:
         urls += [(L.url("/blog/"), max(p["updated"] for p in posts))]
         urls += [(L.url("/blog/%s/" % p["slug"]), p["updated"]) for p in posts]
@@ -1140,7 +1152,7 @@ def render_all(home_day=None):
         raise Fail("no posts in site/blog/")
     pages = load_handhelds(posts)
     assets = {"css": version(ROOT / "site" / "blog.css"), "js": version(ROOT / "site" / "blog.js")}
-    used = {p["image"] for p in posts} | {"lockup", "lockup-light"}
+    used = {p["image"] for p in posts} | set(BRAND)
     files = {}
     for I in blog_i18n.languages():
         at = I.dir + "/" if I.dir else ""
@@ -1183,7 +1195,7 @@ def build(out, home_day):
         dest = out / "img" / (name + ".png")
         if not dest.exists():
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(SHOTS / (name + ".png"), dest)
+            shutil.copyfile(shot(name), dest)
     llms = out / "llms.txt"
     if llms.exists():
         top = llms.read_text(encoding="utf-8").rstrip("\n") + "\n"
@@ -1400,103 +1412,22 @@ def check(out, posts):
     return problems
 
 
-def crc16(text):
-    """CRC-16/CCITT-FALSE (polynomial 0x1021, from 0xFFFF), the BR Code's own."""
-    crc = 0xFFFF
-    for byte in text.encode("ascii"):
-        crc ^= byte << 8
-        for _ in range(8):
-            crc = ((crc << 1) ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
-    return crc
-
-
-def emv(text):
-    """A BR Code's fields (EMV MPM: two digits of id, two of length, the
-    value), in order; Fail on one that runs past the end."""
-    fields, i = [], 0
-    while i < len(text):
-        if not re.fullmatch(r"\d{4}", text[i:i + 4]) or i + 4 + int(text[i + 2:i + 4]) > len(text):
-            raise Fail("a field at %d runs past the end" % i)
-        n = int(text[i + 2:i + 4])
-        fields.append((text[i:i + 2], text[i + 4:i + 4 + n]))
-        i += 4 + n
-    return fields
-
-
-def pix_problems(code, key):
-    """A static Pix code (Pix copia e cola) as the BR Code manual has it: its
-    fields in their lengths, Pix's id and this key, no amount (the payer picks
-    it), real in Brazil, and the CRC over everything before it."""
-    if not code.isascii():
-        return ["the Pix code has a character that is not ASCII"]
-    try:
-        fields = emv(code)
-    except Fail as e:
-        return ["the Pix code: %s" % e]
-    got = dict(fields)
-    problems = []
-    if fields[0] != ("00", "01"):
-        problems.append("the Pix code does not start with 000201")
-    if fields[-1][0] != "63" or len(fields[-1][1]) != 4 or fields[-1][1] != "%04X" % crc16(code[:-4]):
-        problems.append("the Pix code's CRC (field 63) is not %04X" % crc16(code[:-4]))
-    try:
-        account = dict(emv(got.get("26", "")))
-    except Fail:
-        account = {}
-    if account.get("00", "").lower() != "br.gov.bcb.pix" or account.get("01") != key:
-        problems.append("the Pix code's field 26 is not br.gov.bcb.pix with the key the page shows")
-    for tag, want in (("52", "0000"), ("53", "986"), ("58", "BR")):
-        if got.get(tag) != want:
-            problems.append("the Pix code's field %s is not %s" % (tag, want))
-    if "54" in got:
-        problems.append("the Pix code has an amount (field 54); the payer chooses it")
-    if not 1 <= len(got.get("59", "")) <= 25 or not 1 <= len(got.get("60", "")) <= 15:
-        problems.append("the Pix code's name (59) must be 1-25 characters and its city (60) 1-15")
-    return problems
-
-
-def qr_text(svg):
-    """What zbarimg reads from a QR code drawn as qr-svg draws it (a white
-    square, one path of row runs "M{x} {y}h{w}v1h-{w}z"), 8 pixels a module;
-    None without zbarimg."""
-    if not shutil.which("zbarimg"):
-        return None
-    side = re.search(r'viewBox="0 0 (\d+) \1"', svg)
-    path = re.search(r'<path[^>]* d="([^"]*)"', svg)
-    if not side or not path:
-        raise Fail("not a QR code drawn in row runs")
-    side = int(side.group(1))
-    runs = re.findall(r"M(\d+) (\d+)h(\d+)v1h-\3z", path.group(1))
-    if "".join("M%s %sh%sv1h-%sz" % r for r in ((x, y, w, w) for x, y, w in runs)) != path.group(1):
-        raise Fail("not a QR code drawn in row runs")
-    dark = [bytearray(b"\xff" * side) for _ in range(side)]
-    for x, y, w in runs:
-        dark[int(y)][int(x):int(x) + int(w)] = b"\0" * int(w)
-    with tempfile.TemporaryDirectory() as tmp:
-        pgm = Path(tmp) / "qr.pgm"
-        pgm.write_bytes(b"P5\n%d %d\n255\n" % (side * 8, side * 8)
-                        + b"".join(bytes(b for b in row for _ in range(8)) * 8 for row in dark))
-        read = subprocess.run(["zbarimg", "-q", "--raw", str(pgm)], capture_output=True, text=True)
-    return read.stdout.rstrip("\n")
-
-
 def tip_problems(out):
     """The tip page's currencies: a choice of USD, EUR and BRL, each with its
-    part of the card; a Stripe Payment Link each for USD and EUR, and not the
-    same one; Pix by its key and, once the page has one, a static Pix code and
-    its QR code, read back by zbarimg where installed; and the note that a
-    tip is not a donation."""
+    part of the card; a live Stripe Payment Link for each and for every monthly
+    amount, no two the same (Stripe takes Pix on the one in reais); where to
+    stop a monthly tip; and the note that a tip is not a donation."""
     rel = "tip/index.html"
     text = (out / rel).read_text(encoding="utf-8")
     problems = []
     for cur in ("usd", "eur", "brl"):
         if len(re.findall(r'<input type="radio" name="currency" value="%s"' % cur, text)) != 1:
             problems.append("%s: no one choice for %s" % (rel, cur.upper()))
-        if not re.search(r'<div class="tip-pay[^"]*" data-currency="%s">' % cur, text):
+        if not re.search(r'<div class="tip-pay[^"]*" data-currency="%s"' % cur, text):
             problems.append("%s: no part of the card for %s" % (rel, cur.upper()))
     links = {}
-    for cur in ("usd", "eur"):
-        part = re.search(r'<div class="tip-pay" data-currency="%s">(.*?)</div>' % cur, text, re.S)
+    for cur in ("usd", "eur", "brl"):
+        part = re.search(r'<div class="tip-pay" data-currency="%s"[^>]*>(.*?)</div>' % cur, text, re.S)
         href = part and re.search(r'class="tip-checkout" href="([^"]+)"', part.group(1))
         links[cur] = href.group(1) if href else ""
         if "TODO" in links[cur]:
@@ -1504,32 +1435,20 @@ def tip_problems(out):
         elif not re.fullmatch(r"https://buy\.stripe\.com/[A-Za-z0-9]+", links[cur]):
             problems.append("%s: the %s checkout is not a Stripe Payment Link (%s)"
                             % (rel, cur.upper(), links[cur] or "none"))
-    if links["usd"] and links["usd"] == links["eur"]:
-        problems.append("%s: USD and EUR use the same Payment Link" % rel)
-    key = re.search(r'<div class="tip-pix-key">.*?<code>([^<]*)</code>', text, re.S)
-    key = key.group(1) if key else ""
-    if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", key):
-        problems.append("%s: the Pix key shown is not a random key (%s)" % (rel, key or "none"))
-    copies = re.findall(r'class="[^"]*\btip-pix-copy\b[^"]*"[^>]*data-copy="([^"]*)"', text)
-    if key not in copies:
-        problems.append("%s: no button copies the Pix key shown" % rel)
-    codes = [html.unescape(c) for c in copies if c != key]
-    qr = re.findall(r'<img class="tip-pix-qr" src="(/tip/[\w.-]+\.svg)"', text)
-    if any("TODO" in c for c in codes):
-        problems.append("%s: the Pix code (and its QR code) is still a placeholder" % rel)
-    elif len(codes) > 1 or len(qr) > 1 or bool(codes) != bool(qr):
-        problems.append("%s: one Pix code needs one QR code, and the other way round" % rel)
-    elif codes:
-        problems += ["%s: %s" % (rel, p) for p in pix_problems(codes[0], key)]
-        try:
-            read = qr_text((out / qr[0].lstrip("/")).read_text(encoding="utf-8"))
-        except (OSError, Fail) as e:
-            problems.append("%s: %s: %s" % (rel, qr[0], e))
-        else:
-            if read is None:
-                print("check-blog: note: no zbarimg here, the Pix QR code is not read back", file=sys.stderr)
-            elif read != codes[0]:
-                problems.append("%s: %s reads as %r, not the Pix code" % (rel, qr[0], read))
+    # A link for each monthly amount, and the page where a person stops one
+    for cur, amounts in (("usd", "3 5 10 20"), ("eur", "3 5 10 20"), ("brl", "10 20 30 50")):
+        part = re.search(r'<div class="tip-pay[^"]*" data-currency="%s".*?<p class="tip-monthly">(.*?)</p>' % cur, text, re.S)
+        months = re.findall(r'<a data-month="(\d+)" href="([^"]+)"', part.group(1)) if part else []
+        if " ".join(n for n, _ in months) != amounts:
+            problems.append("%s: the %s monthly amounts are not %s" % (rel, cur.upper(), amounts))
+        for n, link in months:
+            links[cur + n] = link
+            if not re.fullmatch(r"https://buy\.stripe\.com/[A-Za-z0-9]+", link):
+                problems.append("%s: the %s %s a month checkout is not a live Stripe Payment Link (%s)" % (rel, cur.upper(), n, link))
+    if len(set(links.values())) != len(links):
+        problems.append("%s: two of the checkouts use the same Payment Link" % rel)
+    if not re.search(r'href="https://billing\.stripe\.com/p/login/(?!TODO)[A-Za-z0-9]+"', text):
+        problems.append("%s: no page to change or stop a monthly tip" % rel)
     if "This is a tip, not a charitable donation." not in text:
         problems.append("%s: the note that a tip is not a charitable donation is gone" % rel)
     return problems

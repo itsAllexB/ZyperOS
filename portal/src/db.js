@@ -59,6 +59,9 @@ export async function identitiesOf(db, personId) {
 
 const REQUEST_FIELDS = ["kind", "title", "body", "status", "area", "handheld", "board", "found_on", "installed", "restart", "person_id",
   "origin_provider", "origin_id", "origin_name", "origin_url", "needs_design"];
+// A maintainer's own post is on the board at once; ZyperBot still looks for
+// the same thing there (zyperbot-queue.js ownToCheck). Any other is New
+export const firstStatus = p => p && p.roles && p.roles.has("maint") && !p.blocked ? "accepted" : "new";
 export async function createRequest(db, fields) {
   const cols = REQUEST_FIELDS.filter(k => fields[k] !== undefined);
   const t = now();
@@ -88,8 +91,9 @@ const TABS = {
   released: "r.status = 'released'",
   new: "r.status = 'new'",
 };
-// Top: what is in progress first, whatever its votes, then the most voted
-const SORTS = { top: "(r.status = 'progress') DESC, votes DESC, r.id DESC", newest: "r.id DESC" };
+// Top: what is in progress first, then what is merged and waits for a build
+// (its status is progress too), whatever their votes, then the most voted
+const SORTS = { top: "(r.status = 'progress' AND NOT merged) DESC, (r.status = 'progress') DESC, votes DESC, r.id DESC", newest: "r.id DESC" };
 // author: the person's Board name, or for an item moved here, the name it had
 // on Discord or GitHub (the tracker is never shown as a source)
 export async function listRequests(db, { tab = "open", sort = "top", q = "", hh = "", kind = "", planned = "", viewerId = 0, limit = 200 } = {}) {

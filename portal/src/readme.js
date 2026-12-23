@@ -175,7 +175,7 @@ const TOP = 175, BOTTOM = 625, GAP = 12;
 const TITLE = 21, LINE = 26, META = 15;
 const tileH = (lines, min = 0) => Math.max(min, 50 + 24 * lines);
 const VOTE_TILE = 76;
-// The head of the Board's vote arrow (res/pixel/glyphs/up.txt): its top four rows
+// The head of the Board's vote arrow (design/pixel/glyphs/up.txt): its top four rows
 const UP = glyphPath("up").d.split(/(?=M)/).filter(p => Number(p.match(/^M\d+ (\d+)/)[1]) < 4).join("");
 
 function stepLine(r) {

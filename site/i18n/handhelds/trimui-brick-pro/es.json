@@ -41,5 +41,8 @@
  "Does it run on the Brick Pro U or Brick Hammer Pro U?": "¿Funciona en la Brick Pro U o la Brick Hammer Pro U?",
  "No. Those are the TG4070, with a Snapdragon chip and Android.": "No. Esas son la TG4070, con un chip Snapdragon y Android.",
  "Does it change the Brick Pro's own system?": "¿Cambia el sistema propio de la Brick Pro?",
- "No. ZyperOS runs from its own microSD card. Take it out, and the Brick Pro starts its own system.": "No. ZyperOS funciona desde su propia tarjeta microSD. Sácala y la Brick Pro arranca su propio sistema."
+ "No. ZyperOS runs from its own microSD card. Take it out, and the Brick Pro starts its own system.": "No. ZyperOS funciona desde su propia tarjeta microSD. Sácala y la Brick Pro arranca su propio sistema.",
+ "Card didn’t start? <a href=\"/fix/\">See what to do</a>.": "¿La tarjeta no arrancó? <a href=\"/fix/\">Mira qué hacer</a>.",
+ "Can I write the Brick Pro's card with Raspberry Pi Imager or balenaEtcher?": "¿Puedo escribir la tarjeta de la Brick Pro con Raspberry Pi Imager o balenaEtcher?",
+ "Not on its own: the Brick's image has neither the closed files nor the line that starts a Brick Pro. Use ZyperOS Installer and pick TrimUI Brick Pro, which adds both.": "No solos: la imagen de la Brick no tiene ni los archivos cerrados ni la línea que arranca una Brick Pro. Usa ZyperOS Installer y elige TrimUI Brick Pro, que agrega ambos."
 }

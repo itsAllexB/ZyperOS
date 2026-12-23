@@ -104,12 +104,12 @@ class Lang:
         return SITE + self.path(path)
 
     def links(self, page):
-        """The page's links to the blog, the handhelds and the home page, to
-        this language's; the rest (Download, Support, the Board) are one page"""
+        """The page's links to the blog, the handhelds, the home page and the
+        other pages in every language, to this language's; the rest are one page"""
         if self.english:
             return page
         here = "/" + self.dir
-        page = re.sub(r'\b(href|action)="/(blog|handhelds)/', r'\1="%s/\2/' % here, page)
+        page = re.sub(r'\b(href|action)="/(%s)/' % I18N.LOCAL, r'\1="%s/\2/' % here, page)
         return re.sub(r'\bhref="/(#[^"]*)?"', lambda m: 'href="%s/%s"' % (here, m.group(1) or ""), page)
 
 

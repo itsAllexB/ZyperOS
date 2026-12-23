@@ -16,7 +16,7 @@
                                           (OUT/menu-music.js)
 
 LIST is a manifest: res/bgm/tracks.json, the tracks ZyperOS ships, or
-docs/design/mock/menu-music-lab.json, the ones the lab offered. Each track
+design/mock/menu-music-lab.json, the ones the lab offered. Each track
 names the exact file it was chosen from (source.url, source.sha256), its
 author, its license and the page that grants it, so the shipped MP3 can
 always be made again from the file that was reviewed, and its license read

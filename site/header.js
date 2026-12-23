@@ -85,7 +85,10 @@
   // A visitor whose browser asks for another of the site's languages is
   // offered this page in it, in its own words, at the foot of the screen,
   // where it moves nothing. A pick in the globe or a footer's list, or No, is
-  // kept: the offer does not come back. It never moves anyone on its own.
+  // kept: the offer does not come back. The pick is one for the whole site
+  // and the Board (its cookie, zy_lang: portal/src/i18n.js), so it holds from
+  // page to page: a link that still leads to another language is put right
+  // before the page is drawn, by the script first in its head (mk/site_header.py).
   try {
     const list = [...header.querySelectorAll('.zy-lang a[hreflang]')];
     const here = document.documentElement.lang.toLowerCase();
@@ -95,12 +98,22 @@
       if (c === 'zh-hans') return /^zh(-cn|-sg|-hans.*)?$/.test(w);
       return w.split('-')[0] === c.split('-')[0];
     });
-    const keep = code => { try { localStorage.setItem('zyperos-language', code); } catch { /* a private window */ } };
+    const named = code => list.find(a => a.hreflang.toLowerCase() === String(code).toLowerCase());
+    const keep = code => { if (named(code)) document.cookie = `zy_lang=${named(code).hreflang}; Path=/; Max-Age=31536000; Secure; SameSite=Lax`; };
     document.querySelectorAll('.zy-lang a[hreflang], .f-langs a[hreflang], footer .langs a[hreflang]').forEach(a => a.addEventListener('click', () => keep(a.hreflang)));
     const wanted = (navigator.languages || [navigator.language]).map(w => String(w).toLowerCase()).map(of).find(Boolean);
-    let kept = null;
-    try { kept = localStorage.getItem('zyperos-language'); } catch { /* a private window */ }
-    if (wanted && wanted.hreflang.toLowerCase() !== here && !kept) {
+    let kept = (document.cookie.match(/(?:^|; )zy_lang=([\w-]+)/) || [])[1];
+    if (!kept) {
+      // A pick from before the site and the Board shared one
+      try { kept = localStorage.getItem('zyperos-language'); } catch { /* a private window */ }
+      if (kept) keep(kept);
+    }
+    // The Board has one address: a page read in a language takes it there
+    if (list.length && here !== 'en') for (const type of ['click', 'auxclick']) document.addEventListener(type, event => {
+      const link = event.target.closest?.('a[href]');
+      if (link && link.origin === location.origin && /^\/board(\/|$)/.test(link.pathname)) keep(here);
+    }, true);
+    if (wanted && wanted.hreflang.toLowerCase() !== here && !kept && !document.querySelector('meta[name=robots][content=noindex]')) {
       const bar = document.createElement('aside');
       bar.className = 'lang-offer';
       bar.lang = wanted.hreflang;

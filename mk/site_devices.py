@@ -6,7 +6,8 @@ python3 mk/site_devices.py --out OUT [--devices FILE]
 mk/site.sh runs it on OUT/index.html after copying the site, before it
 versions the page's addresses. Every handheld in the list gets:
 
-- its model, poster, thumbnail and music picture copied to OUT/models, and
+- its model, poster, thumbnail and music picture copied to OUT/models (from
+  design/handhelds/models, where the list's models/<name> are kept), and
   its captures (res/readme/<captures>/, by the first handheld's names, all
   of one size: its screen's) to OUT/img/<captures>/
 - a poster in the hero's fan (site/hero.js turns the middle one in 3D, and
@@ -27,6 +28,8 @@ versions the page's addresses. Every handheld in the list gets:
   release carries, not the test ones
 - its name on the download page's card image button (download/index.html's
   #device-names, which downloads.js reads), for any release that carries it,
+  and how its image is written (#image-writers, image_writers: from ZyperOS
+  Installer's own table, android/app/src/main/assets/installer-data.json),
   and the same {{device_names}} and {{device_names_or}} in that page
 
 A title or description too long for every name names none of them: the
@@ -113,11 +116,11 @@ def png_size(path):
 
 def copy_assets(out, devices):
     for d in devices:
-        for key in ("glb", "poster", "thumb", "music"):
+        for key in ("glb", "poster", "music"):
             rel = d["model"][key]
-            src = ROOT / "site" / rel
+            src = ROOT / "design/handhelds" / rel
             if not src.is_file():
-                fail(f"{d['id']}: no site/{rel}")
+                fail(f"{d['id']}: no design/handhelds/{rel}")
             (out / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, out / rel)
         d["shots"], d["dark"] = [], []
@@ -182,8 +185,8 @@ def hero(out, devices):
 
 
 def cards(out, devices):
-    """Made for yours: a card for each handheld, its render, its title and
-    one line, to its own page"""
+    """Made for yours: a card for each handheld, its render (the hero's own
+    poster, so nothing more to load), its title and one line, to its page"""
     parts = []
     for d in home_order(devices):
         m = d["model"]
@@ -191,7 +194,7 @@ def cards(out, devices):
         href = f'/handhelds/{d["page"]}/' if d.get("page") else "/handhelds/"
         test = ' <span class="hh-test">In testing</span>' if d["test"] else ""
         parts.append(
-            f'<li><a class="hh-card" href="{href}"><figure><img src="{version(out, m["thumb"])}" width="{tw}" height="{th}" alt="" loading="lazy" decoding="async"></figure>'
+            f'<li><a class="hh-card" href="{href}"><figure><img src="{version(out, m["poster"])}" width="{tw}" height="{th}" alt="" loading="lazy" decoding="async"></figure>'
             f'<div><strong>{esc(d["home"]["title"])}{test}</strong><span>{esc(d["home"]["line"])}</span></div><i aria-hidden="true">→</i></a></li>')
     return "".join(parts)
 
@@ -371,6 +374,41 @@ def download_names(out, devices, names):
     path.write_text(page, encoding="utf-8")
 
 
+INSTALLER_DATA = Path(__file__).resolve().parent.parent / "android/app/src/main/assets/installer-data.json"
+
+
+def image_writers(data):
+    """How each card image is written, from ZyperOS Installer's own table
+    (installer-data.json, which tools/installer-data.py writes from the
+    desktop installer's): {image id: {"installer", "closed", "names"}}. An
+    image needs the Installer when a handheld written with it (its own, or
+    one it carries, such as the Brick Pro on the Brick's) has closed files, a
+    board to pick or a panel to pick; "closed" when one has closed files;
+    "names" those handhelds in the table's order"""
+    panels = set(data.get("panels") or {})
+    out = {}
+    for h in data["handhelds"]:
+        image = h.get("carried_by") or h["id"]
+        w = out.setdefault(image, {"installer": False, "closed": False, "names": []})
+        w["installer"] = w["installer"] or bool(h.get("closed")) or bool(h.get("boards")) or h["id"] in panels
+        w["closed"] = w["closed"] or bool(h.get("closed"))
+        w["names"].append(h["name"])
+    return out
+
+
+def download_writers(out, data):
+    """The download page's facts for downloads.js: which images need the
+    Installer and which to ask about before they download"""
+    path = out / "download/index.html"
+    page = path.read_text(encoding="utf-8")
+    token = "<!--devices:writers-->"
+    if page.count(token) != 1:
+        fail(f"site/download/index.html needs one {token}")
+    text = json.dumps(image_writers(data), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    path.write_text(page.replace(token, f'<script type="application/json" id="image-writers">{text}</script>'),
+                    encoding="utf-8")
+
+
 def build(out, devices_file):
     devices = load(devices_file)
     copy_assets(out, devices)
@@ -397,6 +435,7 @@ def build(out, devices_file):
         fail("a device placeholder left in the page")
     page_path.write_text(page, encoding="utf-8")
     download_names(out, devices, names)
+    download_writers(out, json.loads(INSTALLER_DATA.read_text(encoding="utf-8")))
     print(f"devices: {', '.join(d['id'] for d in devices)}")
 
 

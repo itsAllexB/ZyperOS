@@ -4,6 +4,7 @@
 python3 mk/site_i18n.py --out OUT          the pages, from OUT/index.html
 python3 mk/site_i18n.py --out OUT --check  what a language lacks or keeps unused
 python3 mk/site_i18n.py --out OUT --source the English texts, for a translator
+python3 mk/site_i18n.py --out OUT --lost   the 404 page in each language
 
 mk/site.sh runs it after the shared header is in, on the English page as it
 is served. English is the source: site/index.html and the words its scripts
@@ -187,7 +188,10 @@ def device_texts(data):
 
 # Pages beside the home page in every language too: /<dir>/<name>/, each from
 # its own table, site/i18n/<name>/<code>.json, with the t() words of its scripts
-PAGES = {"download": ("downloads.js", "header.js")}
+PAGES = {"download": ("downloads.js", "header.js"), "tip": ("tip.js", "header.js"), "fix": ("header.js",)}
+# The parts of the site with an address in every language: a page's links to
+# them, and its header's, stay in its language
+LOCAL = "|".join(["blog", "handhelds", *PAGES])
 
 
 def script_words(names=SCRIPTS):
@@ -363,6 +367,26 @@ def lang_menu(current, hrefs, word):
             f'<ul>{items}</ul></details></li>')
 
 
+# First in the head, before anything is drawn: a visitor who comes from a page
+# of ours goes on in the language they picked (the zy_lang cookie; before it,
+# localStorage: site/header.js), when this page has a copy in it. The page
+# stays hidden on the way, so its own language is never seen, and shows again
+# if the other page does not come. Any other way in opens the page as it is.
+PICKED = '''<script>(function(p){try{var d=document,r=d.documentElement,k=(d.cookie.match(/(?:^|; )zy_lang=([\\w-]+)/)||[])[1];
+if(!k)try{k=localStorage.getItem('zyperos-language')}catch(e){}
+k=String(k||'').toLowerCase();if(!p[k]||k===r.lang.toLowerCase()||d.referrer.indexOf(location.origin+'/'))return;
+var show=function(){r.style.visibility=''};r.style.visibility='hidden';setTimeout(show,4000);addEventListener('pageshow',function(e){if(e.persisted)show()});
+location.replace(p[k]+location.search+location.hash)}catch(e){}})(%s)</script>
+'''
+
+
+def picked_first(page, hrefs):
+    """The page with PICKED first in its head, after its charset. hrefs:
+    {code: path} of the page in each language it has"""
+    script = PICKED % json.dumps({L["hreflang"].lower(): hrefs[L["code"]] for L in LANGS if L["code"] in hrefs}, separators=(",", ":"))
+    return re.sub(r"<head>\n?(\s*<meta charset[^>]*>\n?)?", lambda m: m.group(0) + script, page, count=1)
+
+
 def alternates(hrefs=None):
     """hreflang links to each language's address of a page (hrefs: {code:
     path}; the home pages when none), and English as the default"""
@@ -415,8 +439,8 @@ def translate(page, lang):
     # The header's globe on this language's home
     if menu:
         out = LANG_MENU.sub(lambda m: lang_menu(lang["code"], {L["code"]: home(L) for L in LANGS}, words.get("Language") or "Language"), out, count=1)
-    # The blog and the handheld pages are in this language too (mk/blog.py)
-    out = re.sub(r'href="/(blog|handhelds)/', rf'href="{here}\1/', out)
+    # The blog, the handheld pages (mk/blog.py) and PAGES are in this language too
+    out = re.sub(rf'href="/({LOCAL})/', rf'href="{here}\1/', out)
     out = out.replace('<html lang="en"', f'<html lang="{lang["hreflang"]}"', 1)
     out = re.sub(r'(<link rel="canonical" href=")[^"]*(")', rf"\g<1>{SITE}{here}\2", out, count=1)
     out = re.sub(r'(<meta property="og:url" content=")[^"]*(")', rf"\g<1>{SITE}{here}\2", out, count=1)
@@ -444,7 +468,7 @@ def page_build(out, name):
     canonical = re.search(r'<link rel="canonical" href="[^"]*">', english)
     if not canonical:
         fail(f"/{name}/ has no canonical link")
-    english = english[:canonical.end()] + "\n" + alternates(hrefs) + english[canonical.end():]
+    english = picked_first(english[:canonical.end()] + "\n" + alternates(hrefs) + english[canonical.end():], hrefs)
     gaps = {}
     for lang in LANGS:
         here = hrefs[lang["code"]]
@@ -457,7 +481,7 @@ def page_build(out, name):
             page, missing = say_all(page, words, inline=PAGE_INLINE)
             gaps[lang["code"]] = len(missing)
             prefix = "/" + lang["dir"]
-            page = re.sub(r'\b(href|action)="/(blog|handhelds|download)/', rf'\1="{prefix}/\2/', page)
+            page = re.sub(rf'\b(href|action)="/({LOCAL})/', rf'\1="{prefix}/\2/', page)
             page = re.sub(r'\bhref="/(#[^"]*)?"', lambda m: f'href="{prefix}/{m.group(1) or ""}"', page)
             page = page.replace('<html lang="en"', f'<html lang="{lang["hreflang"]}"', 1)
             page = re.sub(r'(<link rel="canonical" href=")[^"]*(")', rf"\g<1>{url}\2", page, count=1)
@@ -484,6 +508,44 @@ def page_build(out, name):
         (target / "index.html").write_text(page, encoding="utf-8")
     gap = ", ".join(f"{c} {n} untranslated" for c, n in gaps.items() if n)
     print(f"i18n: /{name}/ in {len(LANGS)} languages" + (f" ({gap}, shown in English)" if gap else ""))
+
+
+LOST_LANGS = "/*i18n:languages*/[]"
+LOST_SCRIPT = re.compile(r"<script>.*?</script>\n", re.S)
+
+
+def lost_pages(out):
+    """The page for an address that is not there, in each language:
+    /<dir>/404.html, which the host serves for an unknown address under
+    /<dir>/, from site/i18n/404/<code>.json. The English one, for every other
+    unknown address, gets the languages its script picks from. Run before
+    mk/site_header.py, which gives each its header in its words."""
+    f = out / "404.html"
+    english = f.read_text(encoding="utf-8")
+    if english.count(LOST_LANGS) != 1:
+        fail(f"site/404.html needs one {LOST_LANGS} (the languages its script picks from)")
+    for lang in LANGS[1:]:
+        page, _ = say_all(english, page_table("404", lang["code"]), inline=PAGE_INLINE)
+        page = LOST_SCRIPT.sub("", page, count=1)
+        page = page.replace('<html lang="en"', f'<html lang="{lang["hreflang"]}"', 1).replace('href="/"', f'href="{home(lang)}"')
+        (out / lang["dir"]).mkdir(exist_ok=True)
+        (out / lang["dir"] / "404.html").write_text(page, encoding="utf-8")
+    picks = json.dumps([[L["hreflang"], L["dir"]] for L in LANGS], separators=(",", ":"))
+    f.write_text(english.replace(LOST_LANGS, picks), encoding="utf-8")
+
+
+def lost_check(out):
+    english = (ROOT / "site" / "404.html").read_text(encoding="utf-8")
+    texts = {key(s[3]) for s in segments(english, inline=PAGE_INLINE)}
+    problems = []
+    for lang in LANGS[1:]:
+        words = page_table("404", lang["code"])
+        rel = f"site/i18n/404/{lang['code']}.json"
+        problems += [f"{rel} lacks: {t[:60]}" for t in sorted(texts) if not words.get(t)]
+        problems += [f"{rel} keeps a text no page uses: {t[:60]}" for t in sorted(words) if t not in texts]
+        if not (out / lang["dir"] / "404.html").is_file():
+            problems.append(f"no /{lang['dir']}/404.html in the build")
+    return problems
 
 
 def unversioned_back(text, version):
@@ -536,7 +598,7 @@ def check(out):
     """What each language lacks, and what it keeps that no text uses"""
     english = (out / "index.html").read_text(encoding="utf-8")
     texts = set(source_texts(english))
-    problems = [p for name in PAGES for p in page_check(out, name)]
+    problems = lost_check(out) + [p for name in PAGES for p in page_check(out, name)]
     for lang in LANGS[1:]:
         words = table(lang["code"])
         lacks = sorted(t for t in texts if not words.get(t))
@@ -560,8 +622,11 @@ if __name__ == "__main__":
     ap.add_argument("--out", type=Path, required=True, help="mk/site.sh's OUT")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--source", action="store_true", help="print the English texts as JSON")
+    ap.add_argument("--lost", action="store_true", help="write the 404 page in each language")
     a = ap.parse_args()
-    if a.source:
+    if a.lost:
+        lost_pages(a.out)
+    elif a.source:
         page = (a.out / "index.html").read_text(encoding="utf-8")
         print(json.dumps(source_texts(page), ensure_ascii=False, indent=1))
     elif a.check:

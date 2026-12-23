@@ -48,6 +48,11 @@ whether any part is a workaround. A check (`.github/workflows/pr-body.yml`)
 refuses a pull request whose description leaves those out. For a new feature
 with nothing to fix, write "Not a fix" under Root cause.
 
+A change comes with its check: a new feature adds one for what it does, and a
+fix adds one that fails without it, or adds the case to a check that is
+already there (docs/building.md lists them all). If something can only be
+seen on a real handheld, say so in the pull request.
+
 Run the checks that cover what you change (`make check-<name>`; the Makefile
 lists them), and say in the pull request what you checked on a real handheld
 and what you did not. A pull request is ready to merge once `make preflight`

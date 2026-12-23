@@ -7,6 +7,7 @@ import { now, requestById, addEvent } from "./db.js";
 import { currentPerson } from "./auth/session.js";
 import { notify } from "./notify.js";
 import { readsLogs } from "./media.js";
+import { unlimited } from "./limits.js";
 import { notFound } from "./pages/layout.js";
 import { tr, en, tk } from "./i18n.js";
 
@@ -23,6 +24,19 @@ export const NEEDS = {
 };
 const OPEN = r => r && !["closed", "merged", "hidden", "draft", "released"].includes(r.status);
 const keys = s => String(s || "").split(",").filter(k => NEEDS[k]);
+// What a request still waits for, for its email (src/notify.js)
+export const waitingFor = r => (OPEN(r) ? keys(r.asked) : []);
+// Whether an update ({ request_id, text, asker }) is an ask, or the reminder of
+// one: the whole sentence ask() or remind() writes, with who asked (asked_by
+// stays after the answer), this request and nothing but the things above, so a
+// name, a title or a comment that holds the same words is never taken for one
+const whole = (text, said) => {
+  const [a, b] = said.split("\0"), t = String(text || "");
+  return t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b)
+    && t.slice(a.length, t.length - b.length).split(", ").every(w => Object.values(NEEDS).some(n => n.ask === w));
+};
+export const isReminder = u => whole(u.text, en("Still waiting for your answer on #{id}: {list}.", { id: u.request_id, list: "\0" }));
+export const isAsk = u => isReminder(u) || (!!u.asker && whole(u.text, en("{name} asks you about #{id}: {list}. Open the page to answer.", { name: u.asker, id: u.request_id, list: "\0" })));
 const words = ks => ks.map(k => NEEDS[k].ask).join(", ");
 export const NOTE_MAX = 300;
 
@@ -32,17 +46,19 @@ export async function ask(req, env, ctx, id) {
   if (!OPEN(r)) return notFound();
   const f = await req.formData();
   const ks = [...new Set(f.getAll("need").flatMap(v => String(v).split(",")))].filter(k => NEEDS[k]);
-  if (!ks.length || !(await askReporter(env, ctx, p, r, ks, f.get("note")))) return redirect(`/board/${id}#ask`);
+  if (!ks.length || !(await askReporter(env, ctx, p, r, ks, f.get("note"), { origin: p.roles.has("maint") }))) return redirect(`/board/${id}#ask`);
   return done(`/board/${id}#ask`, "asked-reporter");
 }
 
 // The ask itself, by a person or by ZyperBot (src/zyperbot.js), whose words
 // are the Board's own: a reporter with no Board account (Zyper's forms) hears
-// ZyperBot's ask on Discord, as they hear a maintainer's steps. False when
-// the request was asked already today.
+// ZyperBot's ask, and a maintainer's, on Discord, as they hear a maintainer's
+// steps. A developer's ask waits on the page. False when
+// the request was asked already today and `by` is no maintainer.
 export async function askReporter(env, ctx, by, r, ks, rawNote, { origin = false } = {}) {
-  // Once a day a request, so asking cannot become a flood of messages
-  if (r.asked_at && r.asked_at > now() - 86400000) return false;
+  // Once a day a request, so asking cannot become a flood of messages; a
+  // maintainer asks again when they need to, and the newest ask shows
+  if (!unlimited(by) && r.asked_at && r.asked_at > now() - 86400000) return false;
   const note = String(rawNote || "").replace(/\s+/g, " ").trim().slice(0, NOTE_MAX) || null;
   await env.DB.prepare("UPDATE requests SET asked = ?, asked_note = ?, asked_by = ?, asked_at = ?, asked_reminded = 0 WHERE id = ?").bind(ks.join(","), note, by.id, now(), r.id).run();
   await addEvent(env.DB, r.id, en("{name} asked for {list}", { name: by.name, list: words(ks) }), by.id);
@@ -52,14 +68,27 @@ export async function askReporter(env, ctx, by, r, ks, rawNote, { origin = false
 
 const voters = async (env, id) => (await env.DB.prepare("SELECT person_id AS id FROM votes WHERE request_id = ?").bind(id).all()).results.map(x => x.id);
 
-// The reporter's comment or log file answers what was asked
+// Who answers an ask: the ask goes to the reporter and to everyone who voted
+// for it, so any of them, with a comment, logs, a picture or a video. A post
+// with no reporter on the Board (moved from Discord or GitHub): anyone but
+// those on the asking side, the asker and the developers working on it.
+async function mayAnswer(env, r, p) {
+  if (!p || p.id === r.asked_by) return false;
+  if (r.person_id) return r.person_id === p.id
+    || !!(await env.DB.prepare("SELECT 1 FROM votes WHERE request_id = ? AND person_id = ?").bind(r.id, p.id).first());
+  return !(await env.DB.prepare("SELECT 1 FROM claim_people WHERE request_id = ? AND person_id = ?").bind(r.id, p.id).first());
+}
+
+// A comment or a file from someone the ask went to answers what was asked
 export async function answered(env, ctx, r, p) {
-  if (!r.asked || !p || r.person_id !== p.id) return;
+  if (!r.asked || !(await mayAnswer(env, r, p))) return;
   await env.DB.prepare("UPDATE requests SET asked = NULL, asked_note = NULL WHERE id = ?").bind(r.id).run();
   await addEvent(env.DB, r.id, en("{name} answered", { name: p.name }), p.id);
   if (r.asked_by) await notify(env, ctx, r.id, en("{name} answered on #{id}.", { name: p.name, id: r.id }), { to: r.asked_by, actor: p.id });
-  // ZyperBot's own ask (src/zyperbot.js): it reads the post again, once, with the answer
-  await env.DB.prepare(`UPDATE bot_reviews SET requeued_at = ? WHERE request_id = ? AND action = 'ask_reporter' AND round = 1 AND requeued_at IS NULL
+  // ZyperBot's own ask (src/zyperbot.js): the reporter's answer sends the post
+  // back to it for one more read. Another's answer goes to the maintainer
+  // instead: anyone can vote, so others' words never steer its steps
+  if (p.id === r.person_id) await env.DB.prepare(`UPDATE bot_reviews SET requeued_at = ? WHERE request_id = ? AND action = 'ask_reporter' AND round = 1 AND requeued_at IS NULL
     AND ? = (SELECT CAST(value AS INTEGER) FROM settings WHERE key = 'zyperbot_person')`).bind(now(), r.id, r.asked_by || 0).run();
 }
 
@@ -107,10 +136,10 @@ ${can ? html`<form method="post" action="${`/board/${r.id}/answered`}"><button c
 export async function askForm(env, r, p) {
   const can = p && OPEN(r) && await readsLogs(env, r.id, p);
   const fresh = r.asked_at && r.asked_at > now() - 86400000;
-  if (!can || fresh) return "";
+  if (!can || (fresh && !unlimited(p))) return "";
   return html`<details class="askform how"><summary>${tr("Ask the reporter")}</summary>
 <form method="post" action="${`/board/${r.id}/ask`}"><fieldset><legend class="small">${tr("What is missing?")}</legend><div class="needpick">${Object.entries(NEEDS).map(([k, n]) => html`<label><input type="checkbox" name="need" value="${k}"> ${tr(n.label)}</label>`)}</div></fieldset>
 <label for="asknote" class="small">${tr("Anything else (optional)")}</label><textarea id="asknote" name="note" maxlength="${NOTE_MAX}" rows="2"></textarea>
-<button class="btn pri">${tr("Ask")}</button><p class="small">${tr("The reporter and those who voted hear it. One ask a day.")}</p></form></details>`;
+<button class="btn pri">${tr("Ask")}</button><p class="small">${unlimited(p) ? tr("The reporter and those who voted hear it.") : tr("The reporter and those who voted hear it. One ask a day.")}</p></form></details>`;
 }
 

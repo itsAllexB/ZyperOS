@@ -17,12 +17,11 @@ import { planChip, planChoices } from "../plans.js";
 import { heardBy } from "../notify.js";
 import { zyper } from "./zyper.js";
 import { page, notFound } from "./layout.js";
-import { chip, voteButton, KIND, STATUS } from "./parts.js";
+import { chip, voteButton, KIND, STATUS, STEPS, versionOf } from "./parts.js";
 import { PUBLIC, cardUrl } from "../card.js";
 import { hhName } from "./parts.js";
 import { tr, trStored } from "../i18n.js";
 
-const STEPS = ["new", "accepted", "progress", "ready", "released"];
 
 // Where a request is, in words: the step, what it means, what comes next,
 // and five segments filled up to it (the current one in the accent)
@@ -64,7 +63,7 @@ export async function requestPage(req, env, id, extra = {}, url = null) {
   if (joined) sent = html`<p class="sentnote" role="status"><b>${tr("Added.")}</b> ${tr("You vote for it and follow it. Your logs reach its developers now; your words show here once a maintainer looks at them.")}</p>`;
   if (url && url.searchParams.get("sent") === "1" && p && r.person_id === p.id) {
     const way = await heardBy(env.DB, p.id);
-    sent = html`<div class="sentnote" role="status">${zyper("hop", "small")}<p><b>${tr("Sent.")}</b> ${way ? tr("It shows as New until a maintainer accepts it. You hear at each step by {way}, and on the board's Updates.", { way: tr(way) }) : tr("It shows as New until a maintainer accepts it. You hear at each step, and on the board's Updates.")}</p></div>`;
+    sent = html`<div class="sentnote" role="status">${zyper("hop", "small")}<p><b>${tr("Sent.")}</b> ${r.status !== "new" ? tr("Accepted. Your request is on the board now.") : way ? tr("It shows as New until a maintainer accepts it. You hear at each step by {way}, and on the board's Updates.", { way: tr(way) }) : tr("It shows as New until a maintainer accepts it. You hear at each step, and on the board's Updates.")}</p></div>`;
   }
   // A public item's link picture is its own card (src/card.js)
   const card = PUBLIC.includes(r.status) ? { image: cardUrl(env, r), imageAlt: r.kind === "bug" ? tr("Bug #{id} on the ZyperOS Board: {title}", { id: r.id, title: r.title }) : tr("Idea #{id} on the ZyperOS Board: {title}", { id: r.id, title: r.title }) } : {};
@@ -119,5 +118,5 @@ function entry(e, r, p, o) {
 function statusPill(r) {
   const cur = STEPS.indexOf(r.status);
   if (cur < 0) return closedLine(r);
-  return html`<p class="statpill" title="${says(r)}"><span class="marks" aria-hidden="true">${STEPS.map((k, i) => html`<i${i <= cur ? html` class="on"` : ""}></i>`)}</span><b>${tr(STATUS[r.status])}${r.status === "ready" && r.ready_in ? ` ${r.ready_in}` : r.status === "released" && r.released_in ? ` ${r.released_in}` : ""}</b><span class="small">${tr("step {n} of 5", { n: cur + 1 })}${cur < 4 ? html`<span class="nx"> · ${tr("next: {step}", { step: tr(STATUS[STEPS[cur + 1]]) })}</span>` : ""}</span></p>`;
+  return html`<p class="statpill" title="${says(r)}"><span class="marks" aria-hidden="true">${STEPS.map((k, i) => html`<i${i <= cur ? html` class="on"` : ""}></i>`)}</span><b>${tr(STATUS[r.status])}${versionOf(r) ? ` ${versionOf(r)}` : ""}</b><span class="small">${tr("step {n} of 5", { n: cur + 1 })}${cur < 4 ? html`<span class="nx"> · ${tr("next: {step}", { step: tr(STATUS[STEPS[cur + 1]]) })}</span>` : ""}</span></p>`;
 }

@@ -17,7 +17,7 @@ const parts = v => v.split(/[.-]/).slice(0, 3).map(Number);
 export const cmpVersion = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
 
 // The newest final release, from the versions the release webhook keeps
-async function newestFinal(env) {
+export async function newestFinal(env) {
   return (await versions(env)).filter(v => !v.includes("-")).sort(cmpVersion).at(-1) || null;
 }
 
@@ -64,6 +64,14 @@ export function planField(r, choices) {
 export async function plannedVersions(db) {
   return (await db.prepare("SELECT DISTINCT planned_for AS v FROM requests WHERE planned_for IS NOT NULL AND status IN ('accepted', 'progress', 'ready', 'released')").all())
     .results.map(r => r.v).sort(cmpVersion);
+}
+
+// The version that comes next: the first one with something planned that is
+// not out yet. None between a release and the next plan
+export async function nextVersion(env, plans) {
+  if (!plans.length) return null;
+  const fin = await newestFinal(env);
+  return plans.find(v => !fin || cmpVersion(v, fin) > 0) || null;
 }
 
 const GROUPS = [["ready", tk("Ready to test")], ["progress", tk("In progress")], ["accepted", tk("Accepted")], ["new", tk("New")]];

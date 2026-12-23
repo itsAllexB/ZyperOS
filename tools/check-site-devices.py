@@ -157,7 +157,7 @@ def serve(folder):
             if path == "/board/community.json":
                 body, kind = COMMUNITY, "application/json"
             elif path.startswith("/board/") and path.endswith(".png"):
-                body, kind = (ROOT / "res/readme/board-card.png").read_bytes(), "image/png"
+                body, kind = (ROOT / "design/brand/board-card.png").read_bytes(), "image/png"
             else:
                 return super().do_GET()
             self.send_response(200)

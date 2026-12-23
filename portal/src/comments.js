@@ -5,7 +5,7 @@ import { timeTag } from "./when.js";
 import { translateComment, langName } from "./translate.js";
 import { px } from "./pages/pixel.js";
 import { now, requestById, countSince, freesAt } from "./db.js";
-import { waitWords } from "./limits.js";
+import { waitWords, unlimited } from "./limits.js";
 import { currentPerson } from "./auth/session.js";
 import { canSee } from "./requests.js";
 import { touch } from "./claims.js";
@@ -37,7 +37,7 @@ export async function postComment(req, env, id, ctx = { waitUntil() {} }) {
 <p class="sub">${tr("A vote moves \"{title}\" up the board, and you hear when it is ready to test.", { title: r.title })}</p>
 <form method="post" action="${`/board/${id}/vote`}"><input type="hidden" name="same" value="1"><button class="btn pri" type="submit">${tr("Vote")}</button></form>` });
   }
-  if (await countSince(env.DB, "comments", p.id, now() - 86400000) >= 30) return no(429, tr("You wrote 30 comments in the last 24 hours. Try again {when}.", { when: waitWords(await freesAt(env.DB, "comments", p.id, 30, 86400000) - now()) }));
+  if (!unlimited(p) && await countSince(env.DB, "comments", p.id, now() - 86400000) >= 30) return no(429, tr("You wrote 30 comments in the last 24 hours. Try again {when}.", { when: waitWords(await freesAt(env.DB, "comments", p.id, 30, 86400000) - now()) }));
   // Up to 3 pictures and 1 video, each checked before the comment is kept
   const pics = [];
   let shots = 0, videos = 0;
@@ -52,9 +52,10 @@ export async function postComment(req, env, id, ctx = { waitUntil() {} }) {
   const isDev = p.roles.has("dev") || p.roles.has("maint") ? 1 : 0;
   const cid = (await env.DB.prepare("INSERT INTO comments (request_id, person_id, body, is_dev, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id").bind(id, p.id, body, isDev, now()).first()).id;
   ctx.waitUntil(translateComment(env, cid).catch(() => {}));
-  if (pics.length && !(await storeCommentPictures(env, p, id, cid, pics))) return done(`/board/${id}#c-last`, "commented-no-pics");
   if (isDev) await touch(env.DB, id, p.id);
+  // The comment is kept, so it answers, even when its pictures did not save
   await answered(env, ctx, r, p);
+  if (pics.length && !(await storeCommentPictures(env, p, id, cid, pics))) return done(`/board/${id}#c-last`, "commented-no-pics");
   return done(`/board/${id}#c-last`, "commented");
 }
 
@@ -76,7 +77,7 @@ export async function toggleHelpful(req, env, cid) {
 // pictures in c.pics). o.top: the most helpful one; o.last: the newest
 export function commentCard(c, r, p, o = {}) {
   return html`<li class="${o.top ? "cm top" : "cm"}" id="${o.last ? "c-last" : "c" + c.id}"><i aria-hidden="true">${[...(c.name || "?")][0].toUpperCase()}</i><div><div class="who"><b>${c.name}</b>${c.is_dev ? html`<span class="tag">${tr("Developer")}</span>` : ""}<small>${timeTag(c.created_at)}</small>${o.top ? html`<span class="tag helpful">${tr("Most helpful")}</span>` : ""}${p && p.id !== c.person_id ? html`<form method="post" action="${`/board/comment/${c.id}/helpful`}" class="hpf"><button class="hp" aria-pressed="${c.mine ? "true" : "false"}" aria-label="${tr("Helpful, {n}", { n: c.helpful })}">${px("up")} ${tr("Helpful")} · ${c.helpful}</button></form>` : c.helpful ? html`<span class="hp own" title="${p ? tr("Your comment") : tr("Sign in to vote")}">${px("up")} ${tr("Helpful")} · ${c.helpful}</span>` : ""}${p && p.roles.has("mod") ? html`<form method="post" action="${`/board/comment/${c.id}/hide`}" class="rm"><button class="x" aria-label="${tr("Hide this comment")}" title="${tr("Hide this comment")}">${tr("Hide")}</button></form>` : ""}</div><p>${c.body}</p>${c.orig_body ? html`<details class="orig"><summary>${tr("Translated from {language}", { language: langName(c.lang) })}</summary><p>${c.orig_body}</p></details>` : ""}
-${c.pics.length ? html`<div class="cpics">${c.pics.map(m => m.type.startsWith("video/") ? videoTag(m.key, tr("A video from {name}", { name: c.name })) : html`<a href="${"/board/media/" + m.key}"><img src="${"/board/media/" + m.key}" alt="${tr("A picture from {name}", { name: c.name })}" loading="lazy"></a>`)}</div>` : ""}
+${c.pics.length ? html`<div class="cpics">${c.pics.map(m => m.type.startsWith("video/") ? videoTag(m.key, tr("A video from {name}", { name: c.name })) : html`<a href="${"/board/media/" + m.key}" data-view><img src="${"/board/media/" + m.key}" alt="${tr("A picture from {name}", { name: c.name })}" loading="lazy"></a>`)}</div>` : ""}
 </div></li>`;
 }
 // The comment form under Activity, or a sign-in link

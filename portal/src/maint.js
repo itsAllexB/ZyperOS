@@ -39,7 +39,7 @@ export async function closeReasons(env) {
 export async function inboxPage(req, env, url) {
   const p = await moderator(req, env);
   if (!p) return notFound();
-  await inboxSeen(env, p.roles.has("maint"));
+  await inboxSeen(env);
   // ZyperBot comes first (src/zyperbot-queue.js): a post shows once it is
   // ready, with ZyperBot's result; ?all=1 shows those still with it too
   const states = await reviewStates(env), all = url && url.searchParams.get("all") === "1";
@@ -58,7 +58,7 @@ ${onReporter.length ? html`<section class="mesec"><h2>${tr("Waiting on the repor
   const draftLink = drafts ? html`<p><a class="btn" href="/board/inbox?drafts=1">${tr("Drafts to publish · {n}", { n: drafts })}</a></p>` : "";
   // A maintainer's coding tools' public changes, waiting for them (src/mcp/drafts.js)
   const sess = p.roles.has("maint") ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM mcp_drafts WHERE person_id = ? AND status = 'waiting'").bind(p.id).first()).n : -1;
-  const sessLink = html`${sess > 0 ? html`<p><a class="btn pri" href="/board/inbox/sessions">${tr("From your sessions · {n}", { n: sess })}</a></p>`
+  const sessLink = html`${p.roles.has("maint") ? html`<p class="crway"><a class="small" href="/board/control-room">${tr("Control Room")}</a></p>` : ""}${sess > 0 ? html`<p><a class="btn pri" href="/board/inbox/sessions">${tr("From your sessions · {n}", { n: sess })}</a></p>`
     : sess === 0 ? html`<p><a class="small" href="/board/inbox/sessions">${tr("From your sessions")}</a></p>` : ""}${await stoppedLine(env, p)}`;
   // What ZyperBot did itself, each with an Undo (src/zyperbot.js)
   const did = await didList(env, p);
