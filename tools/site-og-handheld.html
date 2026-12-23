@@ -3,7 +3,7 @@
      page's own line for it and the handheld's poster, on the ground and type
      of tools/site-og.html. tools/site-og-handhelds.sh draws one for each page
      in site/handhelds/ with its words in the address (?name=, line=, path=, and
-     poster= for a handheld with a poster in site/models/, else shot=, a
+     poster= for a handheld with a poster in design/handhelds/models/, else shot=, a
      screenshot in res/readme/); open it in a browser with them to look at one
      first. -->
 <html lang="en">
@@ -32,7 +32,7 @@
 </head>
 <body>
   <div class="text">
-    <img class="lockup" src="../res/readme/lockup-light.png" alt="">
+    <img class="lockup" src="../design/brand/lockup-light.png" alt="">
     <h1 id="name"></h1>
     <p id="line"></p>
     <span class="url" id="path"></span>
@@ -45,7 +45,7 @@
     document.getElementById('line').textContent = q.get('line');
     document.getElementById('path').textContent = 'zyperos.com' + q.get('path');
     const img = document.getElementById('poster');
-    if (q.get('poster')) img.src = '../site/' + q.get('poster');
+    if (q.get('poster')) img.src = '../design/handhelds/' + q.get('poster');
     else { img.className = 'shot'; img.src = '../res/readme/' + q.get('shot') + '.png'; }
   </script>
 </body>

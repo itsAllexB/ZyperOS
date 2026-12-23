@@ -1,17 +1,29 @@
 // Logs from a handheld's Report a Bug, sent with Wi-Fi on and no sign-in:
 // the Download logs file (.tar.gz) and nothing else, read through the same
-// checks as any log; 5 an hour and 20 a day from one address; 500 waiting at
+// checks as any log; 10 an hour and 40 a day from one address (testers on
+// one Wi-Fi share it); 500 waiting at
 // most. The answer is a ticket the QR code carries; the report sent with it
-// takes the logs as the reporter's own, once, within the hour.
+// takes the logs as the reporter's own, once, within the hour. File
+// Transfer's page sends the same file from a computer, for a handheld with no
+// way out of its own (Report a Bug saved it on the card): the page is the
+// handheld's own address, so the answers carry CORS, for any origin, as
+// nothing here rests on a cookie or on who asks.
 import { now, addEvent } from "./db.js";
+import { en } from "./i18n.js";
 import { randomToken, sha256 } from "./auth/session.js";
 import { archiveProblem } from "./scrub.js";
 import { DAY_SQL, dayBinds } from "./media.js";
 
-const MAX = 10 * 1024 * 1024, HOUR = 3600000, PER_HOUR = 5, PER_DAY = 20, WAITING = 500;
+const MAX = 10 * 1024 * 1024, HOUR = 3600000, PER_HOUR = 10, PER_DAY = 40, WAITING = 500;
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 export const TICKET = /^[a-z2-9]{10}$/;
-const text = (status, body) => new Response(body + "\n", { status, headers: { "content-type": "text/plain; charset=utf-8", "x-board": "1" } });
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" };
+const text = (status, body) => new Response(body + "\n", { status, headers: { "content-type": "text/plain; charset=utf-8", "x-board": "1", ...CORS } });
+
+// A browser's question before File Transfer's page posts the logs
+export function ticketsPreflight() {
+  return new Response(null, { status: 204, headers: { "x-board": "1", ...CORS } });
+}
 
 export async function postTicket(req, env) {
   const len = Number(req.headers.get("content-length") || 0);
@@ -82,7 +94,7 @@ export async function claimTicket(env, ticket, requestId, person) {
     .bind(key, requestId, personId, row.size, now(), ...dayBinds(person, row.size)).run();
   if (!took.meta.changes) { await env.MEDIA.delete(key); await undo(); return false; }
   await env.MEDIA.delete(row.key);
-  await addEvent(env.DB, requestId, "Logs came from the handheld", personId);
+  await addEvent(env.DB, requestId, en("Logs came from the handheld"), personId);
   return true;
 }
 

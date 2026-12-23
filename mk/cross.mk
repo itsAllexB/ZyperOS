@@ -289,6 +289,16 @@ $(BUILD)/cableid: tools/cableid.c src/cableid.c src/cableid.h
 	mkdir -p $(BUILD)
 	$(CC) -O2 $(MCPU) -Wall -Wextra -Werror -std=gnu11 -D_GNU_SOURCE $(LDFLAGS) -o $@ tools/cableid.c src/cableid.c
 
+# A port's own root (tools/portroot.c, src/portroot.h): its / the image's
+# under a tmpfs, in a mount namespace of its own, which launch.sh's run_port
+# starts each port in. Part of the system where the device runs ports (its
+# helper "ports"), as the root and the kernel it needs are: plastron's
+# package/zyperos puts it in /usr/lib/zyperos, not in the card's payload
+$(BUILD)/portroot: tools/portroot.c src/portroot.c src/portroot.h
+	mkdir -p $(BUILD)
+	$(CC) -O2 $(MCPU) -Wall -Wextra -Werror -std=gnu11 -Isrc $(LDFLAGS) \
+	      -o $@ tools/portroot.c src/portroot.c
+
 $(BUILD)/btplayer: tools/btplayer.c
 	mkdir -p $(BUILD)
 	$(CC) -O2 $(MCPU) -Wall -Wextra -std=gnu11 \
@@ -310,8 +320,8 @@ $(BUILD)/zyperos-update: $(UPDATE_SRC) update/update.h
 	      $(LDFLAGS) -o $@ $(UPDATE_SRC) -lcurl -lcrypto -lz
 
 # The device's programs: the launcher, MP4, cableid, and its helpers'
-# (ZYDEV_HELPERS; ports and Bluetooth sound are files, no program; p8fx is a
-# library)
+# (ZYDEV_HELPERS; Bluetooth sound is files, no program; p8fx is a library;
+# ports' program, portroot, goes into the image, the rest of ports are files)
 HELPER_ELF_portkeys := $(BUILD)/portkeys
 HELPER_ELF_zyhome := $(BUILD)/zyhome
 HELPER_ELF_update := $(BUILD)/zyperos-update
@@ -319,5 +329,6 @@ HELPER_ELF_p2d := $(BUILD)/p2d
 HELPER_ELF_btplayer := $(BUILD)/btplayer
 HELPER_ELF_p8fx := $(BUILD)/p8fx.so
 HELPER_ELF_sppad := $(BUILD)/sppad
+HELPER_ELF_ports := $(BUILD)/portroot
 .PHONY: device-programs
 device-programs: $(BUILD)/zyperos.elf $(BUILD)/mp4d $(BUILD)/cableid $(foreach h,$(ZYDEV_HELPERS),$(HELPER_ELF_$(h)))

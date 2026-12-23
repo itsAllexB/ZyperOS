@@ -34,7 +34,7 @@ shutil.rmtree(t.D, ignore_errors=True)
 for sub in ("root", "Roms/Game Boy", "userdata", "shared"):
     os.makedirs(os.path.join(t.D, sub))
 shutil.copy(os.path.join(ROOT, "config", "systems.cfg"), os.path.join(t.D, "root"))
-shutil.copy(os.path.join(ROOT, "res", "zyper.png"), os.path.join(t.D, "root"))
+shutil.copy(os.path.join(ROOT, "design", "brand", "zyper-photo.png"), os.path.join(t.D, "root"))
 open(os.path.join(t.D, "Roms/Game Boy/Tetris.gb"), "w").close()
 for theme in ("light", "dark"):
     # The six pages: the system, its details, the name, the thanks, the

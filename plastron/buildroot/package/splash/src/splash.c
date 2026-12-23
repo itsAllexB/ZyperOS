@@ -3,8 +3,8 @@
  * splash: ZyperOS's boot animation on the Pixel 2, from the moment the panel
  * lights until ZyperOS is ready.
  *
- * The frames are ZyperOS's own boot animation (res/boot/, from its
- * tools/genboot.py), turned onto the portrait panel ahead of time by
+ * The frames are ZyperOS's own boot animation (design/illustrations/boot/, from its
+ * design/tools/genboot.py), turned onto the portrait panel ahead of time by
  * scripts/make-splash-frames.py: the first frame whole, then each one as the
  * band of rows that changed from the one before, zlib'd. An animation may
  * end in a loop, played over and over from a given frame (an idle Zyper
@@ -459,10 +459,17 @@ static int theme_light(char *why, size_t n)
 	return splash_zytheme_light(t, tm.tm_hour * 60 + tm.tm_min);
 }
 
+/* A new card's backlight on a handheld whose kernel leaves it dark (splash.mk,
+ * BR2_PACKAGE_SPLASH_FIRST_BRIGHT); 0, none, everywhere else */
+#ifndef SPLASH_FIRST_BRIGHT
+#define SPLASH_FIRST_BRIGHT 0
+#endif
+
 /* The backlight at the player's brightness before the panel lights (zybright,
  * bright.h): every backlight the kernel has, each within its own
- * max_brightness. None kept, or a boot.scr from before zybright: the
- * kernel's own level, as before. */
+ * max_brightness. A boot.scr from before zybright: the kernel's own level, as
+ * before. None kept ("-", a card just written): the kernel's own too, unless
+ * it is 0 and the handheld names a new card's level. */
 static void bright_apply(void)
 {
 	const char *w = getenv("zybright");
@@ -470,27 +477,34 @@ static void bright_apply(void)
 	struct dirent *e;
 	DIR *d;
 	int set = -1;
+	bool fresh = w && !strcmp(w, "-");
 
-	if (!w || !strcmp(w, "-")) return;
+	if (!w || (fresh && SPLASH_FIRST_BRIGHT < 1)) return;
 	if (!(d = opendir("/sys/class/backlight"))) return;
 	while ((e = readdir(d))) {
 		FILE *f;
-		int max = 0, v;
+		int max = 0, now = -1, v;
 
 		if (e->d_name[0] == '.') continue;
 		snprintf(path, sizeof path, "/sys/class/backlight/%s/max_brightness", e->d_name);
 		if (!(f = fopen(path, "r"))) continue;
 		if (fscanf(f, "%d", &max) != 1) max = 0;
 		fclose(f);
-		if ((v = splash_bright_value(w, max)) < 0) continue;
 		snprintf(path, sizeof path, "/sys/class/backlight/%s/brightness", e->d_name);
+		if ((f = fopen(path, "r"))) {
+			if (fscanf(f, "%d", &now) != 1) now = -1;
+			fclose(f);
+		}
+		if ((v = splash_bright_sysfs_first(w, now, SPLASH_FIRST_BRIGHT, max)) < 0) continue;
 		if ((f = fopen(path, "w"))) {
 			fprintf(f, "%d\n", v);
 			if (fclose(f) == 0) set = v;
 		}
 	}
 	closedir(d);
-	if (set > 0) snprintf(line, sizeof line, "splash: the backlight at %d, the player's\n", set);
+	if (set > 0) snprintf(line, sizeof line, "splash: the backlight at %d, %s\n", set,
+	                      fresh ? "a new card's" : "the player's");
+	else if (fresh) return;
 	else snprintf(line, sizeof line, "splash: no backlight takes zybright=%.16s\n", w);
 	log_to_kernel(line);
 }

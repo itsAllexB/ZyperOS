@@ -193,7 +193,7 @@ def make_card(base):
         elif line.startswith('brings|'):
             rows.append(line)
     (root / 'systems.cfg').write_text('\n'.join(rows) + '\n')
-    (root / 'system-icons').symlink_to(ROOT / 'res/system-icons', target_is_directory=True)
+    (root / 'system-icons').symlink_to(ROOT / 'design/systems/system-icons', target_is_directory=True)
     for tag, files in GAMES.items():
         for g in files:
             put(base / 'Roms' / folders[tag] / g, '#!/bin/bash\n' if g.endswith('.sh') else 'game\n')
@@ -206,7 +206,7 @@ def make_card(base):
     put(root / 'pico8/PICO-8.sh', '#!/bin/sh\n', True)
     put(root / 'openbor/OpenBOR.sh', '#!/bin/sh\n', True)
     for art in ('cover-light.png', 'cover-dark.png', 'icon.png'):
-        src = ROOT / 'res/pico8' / art
+        src = ROOT / 'design/illustrations/pico8' / art
         if src.exists():
             shutil.copy(src, root / 'pico8' / art)
     flags = base / 'flags'
@@ -215,7 +215,7 @@ def make_card(base):
                         'SDL_RENDER_DRIVER': 'software', 'ZYPEROS_ROOT': str(root),
                         'ZYPEROS_CARD': str(base), 'ZYPEROS_ROMS': str(base / 'Roms'),
                         'ZYPEROS_USERDATA': str(base / 'userdata'), 'ZYPEROS_SHARED': str(base / 'shared'),
-                        'ZYPEROS_WEB': str(base), 'ZYPEROS_FONT': str(ROOT / 'res/fonts/menu.ttf'),
+                        'ZYPEROS_WEB': str(base), 'ZYPEROS_FONT': str(ROOT / 'design/fonts/menu.ttf'),
                         'ZYPEROS_FLAG_DIR': str(flags), 'ZYPEROS_CTL_DIR': str(base / 'ctl')}
     for k in ('ZYPEROS_AUTOLAUNCH', 'ZYPEROS_DESK_SOCK', 'ZYPEROS_DESK_FORCE'):
         env.pop(k, None)

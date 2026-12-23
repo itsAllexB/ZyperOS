@@ -5,6 +5,7 @@
 // A cursor is the place after the last occurrence sent: its time and id,
 // in the order the occurrences are sent.
 import { NOTE } from "./tools.js";
+import { unlimited } from "../limits.js";
 
 export const EVENTS_EXT = "io.modelcontextprotocol/events";
 const NAME = "board.activity";
@@ -87,7 +88,7 @@ export async function eventsPoll(env, person, p) {
 // every MCP_EVENTS_TICK_MS), a heartbeat when nothing else went for the
 // granted interval, and after MCP_STREAM_MS the closing result (the client
 // opens a new one with the last cursor)
-// At most MAX_STREAMS open at once a person: each open stream is a row in
+// At most MAX_STREAMS open at once a person (a maintainer has no count): each open stream is a row in
 // mcp_rate with its end, so one that dies without closing frees its place
 const MAX_STREAMS = 3;
 export async function eventsStream(env, person, p, rpcId) {
@@ -98,7 +99,7 @@ export async function eventsStream(env, person, p, rpcId) {
   // The count and the claim in one statement, so streams opened at once cannot both pass
   const got = await env.DB.prepare(`INSERT INTO mcp_rate (k, n, until) SELECT ?1, 1, ?2
       WHERE (SELECT COUNT(*) FROM mcp_rate WHERE k LIKE ?3 AND until > ?4) < ?5 RETURNING k`)
-    .bind(slot, Date.now() + life + 60000, `stream:${person.id}:%`, Date.now(), MAX_STREAMS).first();
+    .bind(slot, Date.now() + life + 60000, `stream:${person.id}:%`, Date.now(), unlimited(person) ? 1e9 : MAX_STREAMS).first();
   if (!got) return { error: { code: -32025, message: `${MAX_STREAMS} event streams are open for you already. Close one first.`, data: { limit: MAX_STREAMS } } };
   const minHb = Number(env.MCP_HEARTBEAT_MIN_MS) || 5000;
   const hb = Math.max(minHb, Math.min(60000, Number(p.heartbeatMs) || 30000));

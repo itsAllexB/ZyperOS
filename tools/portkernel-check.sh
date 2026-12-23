@@ -17,6 +17,14 @@
 # squashfs, with gzip, mksquashfs's default and Westonpack's runtime's
 # (weston_pkg_0.2), where the Brick's had LZ4 alone, for its root (0033).
 #
+# And a port's own root (tools/portroot.c, src/portroot.h): the image's
+# squashfs under a tmpfs, an overlay, so a game asking / for room before it
+# saves is not told the squashfs's 0. overlayfs built in (portroot asks
+# /proc/filesystems, and nothing loads a module for it), tmpfs, and tmpfs's
+# xattrs, where overlayfs keeps its whiteouts' and opaque folders' marks.
+# The Brick's patches before 0066 (the trim's kernel) fail on overlayfs and
+# the xattrs, which TMPFS_POSIX_ACL selected there but no line said.
+#
 # Each option must be set in so many words, "=y" as the last word on it in
 # the config the device's kernel is built from (a defconfig line left to the
 # kernel's default does not count). That config is found from the device's
@@ -40,6 +48,8 @@ trap 'rm -rf "$T"' EXIT
 
 # What a runtime's mount needs of the kernel
 NEEDS="BLK_DEV_LOOP SQUASHFS SQUASHFS_ZLIB"
+# What a port's own root needs of it
+ROOT_NEEDS="OVERLAY_FS TMPFS TMPFS_XATTR"
 
 # missing CONFIGS...: each option of NEEDS whose last word in the configs,
 # in their order, is not "=y"
@@ -47,8 +57,14 @@ missing() {
 	# shellcheck disable=SC2086 # NEEDS, one option a word
 	kernel_unset $NEEDS -- "$@"
 }
+# root_missing CONFIGS...: the same for ROOT_NEEDS
+root_missing() {
+	# shellcheck disable=SC2086 # ROOT_NEEDS, one option a word
+	kernel_unset $ROOT_NEEDS -- "$@"
+}
 
 echo "the kernel of each device that runs ports mounts PortMaster's runtimes ($NEEDS)"
+echo "and makes a port's own root ($ROOT_NEEDS)"
 # Every handheld in config/handhelds, by the image it runs: its own, or the
 # one config/handhelds says carries it (a line "id image"), whose card folder
 # (sd/<image>/device.sh) says whether it runs ports and whose flavor gives
@@ -69,6 +85,13 @@ for name in $(kernel_handhelds); do
 	else
 		bad "$name runs ports, and its kernel ($KWHAT) lacks:$miss"
 	fi
+	# shellcheck disable=SC2086 # paths of plastron's, no spaces
+	miss=$(root_missing $KCFG)
+	if [ -z "$miss" ]; then
+		ok "$name's kernel ($KWHAT) has overlayfs over tmpfs, with tmpfs's xattrs, for a port's root"
+	else
+		bad "$name runs ports, and its kernel ($KWHAT) lacks for a port's root:$miss"
+	fi
 done
 [ "$seen" -gt 0 ] || bad "no handheld in config/handhelds runs ports (HAS_PORTS=1 in sd/<id>/device.sh): this check read no kernel"
 
@@ -83,6 +106,25 @@ if f=$(kernel_a133 brick "$T/rc11" 0051-); then
 else
 	bad "the Brick's kernel patches before 0051 do not apply"
 fi
+
+# The Brick's kernel before a port had a root of its own: fails on
+# overlayfs, which the trim took out, and on the xattrs no line said
+if f=$(kernel_a133 brick "$T/before-root" 0066-); then
+	miss=$(root_missing "$f")
+	if [ "$miss" = " OVERLAY_FS TMPFS_XATTR" ]; then
+		ok "the Brick's kernel before its patch 0066: fails on overlayfs and tmpfs's xattrs"
+	else
+		bad "the Brick's kernel before its patch 0066 lacks '$miss', not ' OVERLAY_FS TMPFS_XATTR'"
+	fi
+else
+	bad "the Brick's kernel patches before 0066 do not apply"
+fi
+# The Pixel 2's linux.config is made from its fragment of changes
+# (scripts/kernel-config.sh): overlayfs said there, so the next make
+# kernel-config keeps it whatever ROCKNIX's config does
+grep -q '^CONFIG_OVERLAY_FS=y$' plastron/buildroot/board/px2/linux-px2.config &&
+	ok "the Pixel 2's fragment of changes says CONFIG_OVERLAY_FS=y (board/px2/linux-px2.config)" ||
+	bad "board/px2/linux-px2.config does not say CONFIG_OVERLAY_FS=y"
 
 echo "portkernel: $fails failed"
 [ "$fails" = 0 ]

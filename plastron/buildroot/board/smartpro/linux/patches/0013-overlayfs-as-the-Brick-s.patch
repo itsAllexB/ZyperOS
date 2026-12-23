@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Subject: [PATCH] overlayfs, as the Brick's has it. board/brick/linux/patches/0066
+ puts OVERLAY_FS and TMPFS_XATTR in brick_defconfig, for a port's root (the
+ image's squashfs under a tmpfs, ZyperOS's tools/portroot.c).
+ smartpro_defconfig (0001 here) is a copy made before it. The same change,
+ here
+
+---
+diff --git a/arch/arm64/configs/smartpro_defconfig b/arch/arm64/configs/smartpro_defconfig
+index b836fd8..2014d6e 100644
+--- a/arch/arm64/configs/smartpro_defconfig
++++ b/arch/arm64/configs/smartpro_defconfig
+@@ -275,6 +275,7 @@ CONFIG_ANDROID=y
+ CONFIG_NVMEM=y
+ CONFIG_NVMEM_SUN50I_SID=y
+ CONFIG_EXT3_FS=y
++CONFIG_OVERLAY_FS=y
+ CONFIG_MSDOS_FS=y
+ CONFIG_VFAT_FS=y
+ CONFIG_FAT_DEFAULT_IOCHARSET="utf8"
+@@ -283,6 +284,7 @@ CONFIG_EXFAT_FS=y
+ # CONFIG_PROC_PAGE_MONITOR is not set
+ CONFIG_TMPFS=y
+ CONFIG_TMPFS_POSIX_ACL=y
++CONFIG_TMPFS_XATTR=y
+ CONFIG_SQUASHFS=y
+ CONFIG_SQUASHFS_DECOMP_MULTI_PERCPU=y
+ CONFIG_SQUASHFS_ZLIB=y
