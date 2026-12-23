@@ -203,14 +203,25 @@ const usb_port *usbport_of(const struct device_profile *p)
 	return &port;
 }
 
+/* Whether no computer can be seen on the port before File Transfer binds the
+ * link: a host by default, or a host on demand whose far end the gadget
+ * controller alone tells (udc_peer). Flash Drive is then File Transfer's
+ * question, not the plug's or MENU's row's. */
+static bool blind_till_bound(void)
+{
+	const usb_port *p = plat_usb_port();
+
+	return p->host_default || (p->host_demand && p->peer);
+}
+
 bool usbport_xfer_ask(bool drive, bool cable, bool met, bool configured)
 {
-	return plat_usb_port()->host_default && drive && cable && !met && configured;
+	return blind_till_bound() && drive && cable && !met && configured;
 }
 
 bool usbport_drive_ask(bool drive, bool computer, bool xfer_on)
 {
-	return !plat_usb_port()->host_default && drive && computer && !xfer_on;
+	return !blind_till_bound() && drive && computer && !xfer_on;
 }
 
 bool usbport_cable_first(bool cable, bool wifi_net)

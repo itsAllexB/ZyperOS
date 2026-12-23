@@ -1223,8 +1223,9 @@ const char *xs_way_legend(void)
 }
 
 /* Whether the cable's File Transfer asks Web Portal or Flash Drive now
- * (usb_xfer_ask): on a port that is a host by default, where no plug
- * question can, once the computer has the link and before anyone came in */
+ * (usb_xfer_ask): on a port where no computer is seen before File Transfer
+ * has it, so no plug question can, once the computer has the link and before
+ * anyone came in */
 static bool xs_asks(void)
 {
 	return usb_xfer_ask(g_xs.cable, g_xs.met, g_xs.sensed && g_xs.sense.configured);

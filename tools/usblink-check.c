@@ -52,6 +52,10 @@ static int      g_binds;
 static usb_peer held_peer(void) { return g_port; }
 static const usb_port k_default = { false, NULL, 0, false };
 static const usb_port k_host = { true, held_peer, 0, false };
+/* A host on demand (host_demand): one that tells a computer by itself, and
+ * one whose gadget controller alone does, once the link is bound */
+static const usb_port k_demand = { false, NULL, 0, true };
+static const usb_port k_demand_udc = { false, held_peer, 0, true };
 static const usb_port *g_policy = &k_default;
 const usb_port *plat_usb_port(void) { return g_policy; }
 
@@ -793,6 +797,24 @@ int main(void)
 		      "asked with no computer on the cable (Wi-Fi, the hotspot, a charger, a phone's tethering)");
 		CHECK(!usbport_drive_ask(true, true, true),
 		      "asked with File Transfer on behind the shelf (its row opens it again)");
+		/* a host on demand whose computer only its gadget controller tells
+		 * (an R36S on a Y3506 board): no computer is seen before File
+		 * Transfer binds the link, so MENU's row cannot ask and File
+		 * Transfer asks, as on a port that is a host by default */
+		g_policy = &k_demand_udc;
+		CHECK(usbport_xfer_ask(true, true, false, true),
+		      "a host on demand with no word of its plug: File Transfer did not ask Web Portal or Flash Drive");
+		CHECK(!usbport_xfer_ask(false, true, false, true), "a host on demand asked with no usbdrive that holds the port");
+		CHECK(!usbport_xfer_ask(true, true, true, true), "a host on demand asked after someone came in");
+		CHECK(!usbport_xfer_ask(true, true, false, false), "a host on demand asked before a computer had the link");
+		CHECK(!usbport_drive_ask(true, true, false), "a host on demand asked twice, from MENU's row too");
+		/* one whose port tells a computer by itself (the BatleXP G350): the
+		 * plug question and MENU's row ask, as before */
+		g_policy = &k_demand;
+		CHECK(!usbport_xfer_ask(true, true, false, true),
+		      "File Transfer asked on a host on demand whose plug question does");
+		CHECK(usbport_drive_ask(true, true, false), "MENU's row did not ask on a host on demand that sees its computer");
+		g_policy = &k_default;
 		g_bound = true;
 		usblink_port_start();
 		CHECK(g_bound, "the default port's start let its link go");
