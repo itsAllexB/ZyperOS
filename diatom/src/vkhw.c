@@ -683,9 +683,27 @@ bool diatom_vk_start(const diatom_gpu_spec *spec)
 	logf_(DIATOM_LOG_INFO, "vk: the core's Vulkan device is up, queue family %u", g_iface.queue_index);
 	return true;
 fail:
-	logf_(DIATOM_LOG_ERROR, "vk: no Vulkan context for the core: %s", why);
-	g_live = true;          /* so the end takes back whatever was made */
-	diatom_vk_end();
+	diatom_port_vk_env(false);
+	g_ready = 0;
+	logf_(DIATOM_LOG_ERROR, "vk: no Vulkan context for the core: %s; Vulkan cores draw with OpenGL ES "
+	      "this run", why);
+	/* What was made stays until the core has put its game down, which frees
+	 * its own things on this device (hw.c, then diatom_vk_end) */
+	g_live = true;
+	return false;
+}
+
+bool diatom_vk_shown(void)
+{
+	int i;
+	bool shown = false;
+
+	pthread_mutex_lock(&g_mx);
+	for (i = 0; i < DIATOM_GPU_SLOTS; i++) shown = shown || g_image[i];
+	pthread_mutex_unlock(&g_mx);
+	if (shown) return true;
+	g_ready = 0;
+	logf_(DIATOM_LOG_ERROR, "vk: the core's frames cannot be shown; Vulkan cores draw with OpenGL ES this run");
 	return false;
 }
 

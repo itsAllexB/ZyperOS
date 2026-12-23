@@ -221,6 +221,9 @@ void diatom_vk_frame(void);
 void diatom_vk_idle(void);
 void diatom_vk_end(void);
 bool diatom_vk_booting(void);
+/* The port shows the images the core draws into. False: they were refused,
+ * or the core made none, and Vulkan is not tried again this run. */
+bool diatom_vk_shown(void);
 const void *diatom_vk_interface(void);
 /* And the Vulkan core's three calls, after them (src/diatom_vk.h) */
 _Static_assert(DIATOM_ENV_VK_OFFERED == (RETRO_ENVIRONMENT_PRIVATE | 0x5A56) &&
@@ -270,6 +273,9 @@ bool diatom_hw_request(struct retro_hw_render_callback *cb, const diatom_port_ca
 void diatom_hw_load_begin(void);
 
 bool diatom_hw_start(diatom_core *c);
+/* The last start failed on Vulkan. The core is told no the next time it asks,
+ * so the same game loads again on OpenGL ES (core.c). */
+bool diatom_hw_vulkan_failed(void);
 void diatom_hw_unload(void);
 bool diatom_hw_active(void);
 /* main.c, for env.c: whether frames are being run faster than they are
@@ -662,6 +668,8 @@ void diatom_proto_send(const char *fmt, ...);
 /* timeout_ms < 0 blocks. `running` is reported to a launcher that connects
  * mid-game, so a restarted launcher does not draw over live output. */
 diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running);
+/* STOP or QUIT is among the lines waiting; takes none of them, never blocks */
+bool diatom_proto_stop_waiting(void);
 
 /* An fd polled alongside the socket, purely so a blocking poll can be woken.
  * Anything readable on it makes the current poll return DIATOM_MSG_NONE, so

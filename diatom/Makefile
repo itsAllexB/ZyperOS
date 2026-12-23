@@ -138,7 +138,7 @@ $(BUILD)/%.o: %.c
 # backend exists. Cheap to check, so check it.
 # Mechanical checks, each guarding a rule that decays the moment nothing fails
 # when it is broken: check-seam has held since day one for exactly that reason.
-check: check-seam check-options check-copies check-corefacts check-rates check-cheevos check-screens check-chord check-fdsdisk check-sgb check-fdssgb check-border check-cpuborder check-fbrefresh check-border-e2e check-pace check-levelfeel check-emumeter check-corefail check-corefail-e2e check-flipwatch check-stick check-bounds check-zipmethods check-rumble check-statefile check-proto check-port check-power check-power-e2e check-flipwatch-e2e check-fastforward check-lateskip check-stateplane check-resident check-premap check-hotkeys check-idlesticks check-coreend check-thname check-heaptrim check-rtc check-gbclock check-savesdir check-cardframe check-now check-hudspeed check-displaylock check-rumble-e2e check-player2 check-samebuttons check-states check-statereads check-cheats check-shotfeel check-loadpic check-loading check-startpaused check-mic check-vkshare check-mailbox check-heappolicy check-warmup
+check: check-seam check-options check-copies check-corefacts check-rates check-cheevos check-screens check-chord check-fdsdisk check-sgb check-fdssgb check-border check-cpuborder check-fbrefresh check-border-e2e check-pace check-levelfeel check-emumeter check-corefail check-corefail-e2e check-flipwatch check-stick check-bounds check-zipmethods check-rumble check-statefile check-proto check-port check-power check-power-e2e check-flipwatch-e2e check-fastforward check-lateskip check-stateplane check-resident check-premap check-hotkeys check-idlesticks check-coreend check-thname check-heaptrim check-rtc check-gbclock check-savesdir check-cardframe check-now check-hudspeed check-displaylock check-rumble-e2e check-player2 check-samebuttons check-states check-statereads check-cheats check-shotfeel check-loadpic check-loading check-startpaused check-mic check-vkshare check-vkfallback check-stopwaiting check-mailbox check-heappolicy check-warmup
 
 # A game's loading picture (src/loadpic.h): the launcher's file read, one the
 # wrong size or for another request refused, and its frames - the load-in
@@ -238,6 +238,30 @@ $(VKSHARE_TEST): test/vkshare_test.c src/vkshare.c src/vkshare.h src/diatom_vk.h
 	@mkdir -p $(BUILD)
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O1 -g $(BOUNDS_SAN) \
 	      -Iinclude -Isrc -o $@ test/vkshare_test.c src/vkshare.c
+
+# A Vulkan start that fails (src/hw.c): the game put down before its device
+# goes, and OpenGL ES tried next. Offline.
+VKFALLBACK_TEST := $(BUILD)/vkfallback-test
+
+.PHONY: check-vkfallback
+check-vkfallback: $(VKFALLBACK_TEST)
+	@./$(VKFALLBACK_TEST)
+
+$(VKFALLBACK_TEST): test/vkfallback_test.c src/hw.c src/diatom.h include/diatom_port.h
+	@mkdir -p $(BUILD)
+	$(CC) -std=gnu11 -Wall -Wextra -O1 -g $(BOUNDS_SAN) -Iinclude -Isrc -o $@ test/vkfallback_test.c src/hw.c
+
+# The launcher's STOP or QUIT seen among the lines waiting (src/proto.c,
+# diatom_proto_stop_waiting), which ends a slow boot. Offline.
+STOPWAITING_TEST := $(BUILD)/stopwaiting-test
+
+.PHONY: check-stopwaiting
+check-stopwaiting: $(STOPWAITING_TEST)
+	@./$(STOPWAITING_TEST)
+
+$(STOPWAITING_TEST): test/stopwaiting_test.c src/proto.c src/diatom.h include/diatom_port.h
+	@mkdir -p $(BUILD)
+	$(CC) -std=gnu11 -Wall -Wextra -O1 -g $(BOUNDS_SAN) -Iinclude -Isrc -o $@ test/stopwaiting_test.c src/proto.c
 
 MAILBOX_TEST := $(BUILD)/mailbox-test
 

@@ -418,6 +418,30 @@ static bool take_line(diatom_msg *out)
 	return true;
 }
 
+/* Whether the launcher has asked for the game's end among the lines not taken
+ * yet, STOP or QUIT, without taking any: the others are for the frame loop,
+ * in their order. Never blocks. */
+bool diatom_proto_stop_waiting(void)
+{
+	const char *p = g_in, *nl;
+	ssize_t got;
+
+	if (g_conn < 0) return false;
+	if (g_used < sizeof g_in - 1) {
+		got = recv(g_conn, g_in + g_used, sizeof g_in - g_used - 1, MSG_DONTWAIT);
+		if (got > 0) g_used += (size_t)got;     /* an end or an error is diatom_proto_poll's to meet */
+	}
+	while ((nl = memchr(p, '\n', g_used - (size_t)(p - g_in))) != NULL) {
+		size_t n = (size_t)(nl - p);
+
+		if (n && p[n - 1] == '\r') n--;
+		if (n >= 4 && (!memcmp(p, "STOP", 4) || !memcmp(p, "QUIT", 4)) && (n == 4 || p[4] == '\t'))
+			return true;
+		p = nl + 1;
+	}
+	return false;
+}
+
 /* Take the connection that is waiting. True when it displaced one: the
  * launcher that connected last is the one that is alive, whatever is still
  * holding the other end of the old one. */

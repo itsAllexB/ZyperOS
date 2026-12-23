@@ -12,4 +12,5 @@ void diatom_vk_frame(void) {}
 void diatom_vk_idle(void) {}
 void diatom_vk_end(void) {}
 bool diatom_vk_booting(void) { return false; }
+bool diatom_vk_shown(void) { return false; }
 const void *diatom_vk_interface(void) { return NULL; }

@@ -3279,6 +3279,7 @@ static int run_session_inner(const diatom_session *sn)
 	const uint64_t card_after = card_frame_after();
 	size_t q_min = (size_t)-1, q_max = 0;
 	bool stop = false;
+	bool left_in_boot = false;  /* ended before a Vulkan core drew its first frame */
 
 	/* Per-game state that must not carry over from the previous session. */
 	g_speed_ix = 0;
@@ -3638,6 +3639,8 @@ static int run_session_inner(const diatom_session *sn)
 			diatom_env_frame_begin();
 			g_core->run();
 			if (diatom_env_core_quit() || g_terminate) break;
+			/* A slow boot is left when the launcher asks, not at its end */
+			if (diatom_vk_booting() && diatom_proto_stop_waiting()) break;
 			/* None of them on the panel for a game that starts paused: its
 			 * first frame there is the one it is paused at (start_paused).
 			 * A GPU core's are its boot's, its state going in after them. */
@@ -3655,7 +3658,22 @@ static int run_session_inner(const diatom_session *sn)
 		       (diatom_port_now_us() - w0) / 1000.0,
 		       diatom_vk_booting() ? "; the core has drawn none yet" : "");
 	}
-	if (sn->state_load && diatom_hw_active() && diatom_state_load(g_core, sn->state_load))
+	/* The lines up to the STOP or the QUIT, as the frame loop takes them */
+	while (diatom_vk_booting() && diatom_proto_stop_waiting()) {
+		diatom_msg m;
+		diatom_msg_kind k = diatom_proto_poll(&m, 0, true);
+
+		stop = true;
+		if (k == DIATOM_MSG_QUIT) g_quit_requested = true;
+		if (k == DIATOM_MSG_QUIT || k == DIATOM_MSG_STOP) break;
+		if (k != DIATOM_MSG_PAUSE) game_msg(&m);
+	}
+	/* Left before its boot was over, a GPU core has had no state put in, so
+	 * its exit state would be written over the one the game resumes from */
+	left_in_boot = diatom_hw_active() && (stop || (g_terminate && diatom_vk_booting()));
+	if (left_in_boot)
+		printf("diatom: left while the core booted; its state is not touched\n");
+	else if (sn->state_load && diatom_hw_active() && diatom_state_load(g_core, sn->state_load))
 		diatom_cheats_apply(g_core);
 	else if (sn->state_load && diatom_hw_active())
 		printf("diatom: no usable state at %s; starting the game normally\n",
@@ -3664,7 +3682,7 @@ static int run_session_inner(const diatom_session *sn)
 	 * or load, so under SELECT its R1 and L1 are its own. Asked after the
 	 * warmup, when a core whose machine runs on a thread (flycast2021) has a
 	 * state to size; once a game, since some cores size it by writing one. */
-	if (!g_core->serialize_size || !g_core->serialize_size()) {
+	if (!left_in_boot && (!g_core->serialize_size || !g_core->serialize_size())) {
 		g_sel_states = false;
 		sel_live_update();
 		printf("diatom: this core keeps no state; SELECT+R1 and SELECT+L1 are the game's\n");
@@ -3675,7 +3693,7 @@ static int run_session_inner(const diatom_session *sn)
 	 * back from it is coming back from the menu's: a key still held is not
 	 * a press, and the sound the device played out meanwhile is filled
 	 * again before the first frame (as the frame loop's resume, below). */
-	if (sn->paused && diatom_proto_active()) {
+	if (sn->paused && !stop && diatom_proto_active()) {
 		if (!start_paused(sn)) {
 			stop = true;
 		} else {
@@ -4561,14 +4579,14 @@ static int run_session_inner(const diatom_session *sn)
 	/* Both paths, and in this order: the game's own save first, because losing
 	 * it is a defect, then the state, which is a convenience. */
 	diatom_save_shutdown();
-	if (sn->state_exit) diatom_state_save(g_core, sn->state_exit);
+	if (sn->state_exit && !left_in_boot) diatom_state_save(g_core, sn->state_exit);
 	if (card_later) card_frame(sn->card, true);
 
 	/* The frame the player was looking at, for the launcher's card - written
 	 * with the exit state so a card that shows a preview always has a state
 	 * to resume, and announced before EXIT so it is on disk before the
 	 * launcher redraws. */
-	if (sn->preview && write_preview(sn->preview))
+	if (sn->preview && !left_in_boot && write_preview(sn->preview))
 		diatom_proto_send("PREVIEW\tpath=%s", sn->preview);
 
 	if (fast_frames)

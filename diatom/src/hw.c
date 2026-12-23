@@ -23,6 +23,7 @@ static struct retro_hw_render_callback g_hw;
 static bool g_asked;            /* this load asked for the GPU */
 static bool g_vulkan;           /* and for Vulkan (src/vkhw.c) */
 static bool g_live;             /* the context is up and the core was told */
+static bool g_vk_failed;        /* this load asked for Vulkan and did not get its frames shown */
 
 /* The core's own retro_run, while hw_run stands in for it */
 static diatom_core *g_core;
@@ -106,6 +107,34 @@ void diatom_hw_load_begin(void)
 {
 	g_asked = false;
 	g_vulkan = false;
+	g_vk_failed = false;
+}
+
+bool diatom_hw_vulkan_failed(void)
+{
+	return g_vk_failed;
+}
+
+/* A start that failed, taken back in the order of a game's end: the core's
+ * game first, then what the port and Vulkan made. PPSSPP frees its Vulkan
+ * things in retro_unload_game, on the device it was given, so the device and
+ * the instance end after it. */
+static bool hw_start_failed(diatom_core *c)
+{
+	const bool vulkan = g_vulkan;
+
+	fprintf(stderr, "diatom: no GPU context for the core\n");
+	c->unload_game();
+	if (g_live) {
+		diatom_hw_unload();
+	} else if (vulkan) {
+		diatom_port_gpu_end();
+		diatom_vk_end();
+	}
+	g_vulkan = false;
+	g_asked = false;
+	g_vk_failed = vulkan;
+	return false;
 }
 
 bool diatom_hw_start(diatom_core *c)
@@ -127,18 +156,17 @@ bool diatom_hw_start(diatom_core *c)
 	 * core that draws its first row at the top */
 	spec.top_down = !g_hw.bottom_left_origin;
 	spec.shared = false;
-	if (g_vulkan ? !diatom_vk_start(&spec) : !diatom_port_gpu_begin(&spec)) {
-		fprintf(stderr, "diatom: no GPU context for the core\n");
-		return false;
-	}
+	if (g_vulkan ? !diatom_vk_start(&spec) : !diatom_port_gpu_begin(&spec)) return hw_start_failed(c);
 	g_live = true;
 	g_core = c;
 	g_core_run = c->run;
 	c->run = hw_run;
 	if (g_vulkan) {
+		/* The core makes its images in context_reset. With none of them
+		 * shown the game would have sound and no picture. */
 		if (g_hw.context_reset) g_hw.context_reset();
 		diatom_vk_frame();
-		return true;
+		return diatom_vk_shown() ? true : hw_start_failed(c);
 	}
 	/* For a core that asks as its context comes up, before its first frame */
 	g_fb = diatom_port_gpu_target();
