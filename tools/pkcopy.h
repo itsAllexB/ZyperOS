@@ -54,8 +54,13 @@ bool pkcopy_open(pkcopy *c, int real, const char *path, const char *uinput);
  * False when the write failed */
 bool pkcopy_put(const pkcopy *c, uint16_t type, uint16_t code, int32_t value);
 
-/* Whether an event of the joypad goes on to the copy: every one but
- * SYN_DROPPED, which the copy's own queue says for itself when it fills */
+/* Whether an event read from the joypad goes on to the copy: what a pad
+ * sends (keys, axes, switches, their reports), but SYN_DROPPED, which the
+ * copy's own queue says for itself when it fills. Never what is written TO a
+ * pad: the kernel shows a play of the joypad's motor (EV_FF) to every reader
+ * of the joypad too, so the port's rumble, played there by pkcopy_ff, is read
+ * back here; put on the copy it would be the port's play again, and round
+ * and round, a motor that never stops. */
 bool pkcopy_passes(uint16_t type, uint16_t code);
 
 /* What the port asked of the copy's force feedback, read and done on the

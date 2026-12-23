@@ -26,12 +26,17 @@ typedef struct {
 	int32_t        value;
 } pkcopy_event;
 
-#define PK_EV_SYN      0
+/* The kernel's event types a pad sends (linux/input-event-codes.h) */
+enum { PK_EV_SYN = 0, PK_EV_KEY = 1, PK_EV_REL = 2, PK_EV_ABS = 3, PK_EV_MSC = 4, PK_EV_SW = 5 };
 #define PK_SYN_DROPPED 3
 
 bool pkcopy_passes(uint16_t type, uint16_t code)
 {
-	return !(type == PK_EV_SYN && code == PK_SYN_DROPPED);
+	switch (type) {
+	case PK_EV_SYN: return code != PK_SYN_DROPPED;
+	case PK_EV_KEY: case PK_EV_REL: case PK_EV_ABS: case PK_EV_MSC: case PK_EV_SW: return true;
+	default: return false;
+	}
 }
 
 bool pkcopy_put(const pkcopy *c, uint16_t type, uint16_t code, int32_t value)

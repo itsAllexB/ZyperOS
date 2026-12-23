@@ -34,6 +34,7 @@
 #include "pkkeys.h"
 #include "pkshot.h"
 #include "pkvpad.h"
+#include "pkcopy.h"
 #include "../src/p8draw.h"
 #include "../src/rumble.h"
 #include "../src/uisound.h"
@@ -2243,6 +2244,20 @@ static void the_menu_chords(void)
 	   "the lock moved to R2 is MENU+R2, the screenshot kept on L1");
 }
 
+/* What of the joypad's events goes on to a port's copy of it (tools/pkcopy.c):
+ * what a pad sends, and never a play of its motor, which the kernel shows to
+ * every reader of the pad: on the copy it would be the port's play again,
+ * played on the joypad, read back, without end */
+static void the_port_pad(void)
+{
+	ck(pkcopy_passes(1, 304) && pkcopy_passes(3, 0) && pkcopy_passes(0, 0) && pkcopy_passes(2, 0) &&
+	   pkcopy_passes(4, 4) && pkcopy_passes(5, 2), "port pad: keys, axes, reports and switches go on");
+	ck(!pkcopy_passes(0, 3), "port pad: SYN_DROPPED does not");
+	ck(!pkcopy_passes(0x15, 0) && !pkcopy_passes(0x15, 0x60), "port pad: a play of the motor (EV_FF) does not, nor its gain");
+	ck(!pkcopy_passes(0x11, 0) && !pkcopy_passes(0x12, 0) && !pkcopy_passes(0x14, 0),
+	   "port pad: nor lights, sounds or repeats, written to a pad too");
+}
+
 int main(void)
 {
 	the_ladder();
@@ -2273,6 +2288,7 @@ int main(void)
 	the_keyboard();
 	the_game_pad();
 	the_vpad_writes();
+	the_port_pad();
 	the_screenshot();
 	if (fails) {
 		printf("pkkeys: %d of %d FAILED\n", fails, checks);
