@@ -4,7 +4,10 @@
  * axp2202_limit_let_go and axp2202_limit_check, with
  * AXP2202_CHARGE_LIMIT_GAP and AXP2202_IIN_HOLD, taken out of the kernel
  * patch as they stand (linux/patches/0047-AXP2202-a-charge-limit.patch) into
- * brick-rule.c, and run here against a PMIC of registers. plastron's
+ * brick-rule.c, and run here against a PMIC of registers; and, the same way,
+ * the charger's input limit at a plug-in on a board whose PMIC sets none,
+ * axp2202_iin_charger (patch 0066, the Smart Pro's tree), which writes the
+ * register the hold holds. plastron's
  * `make charge-limit-check` builds it with the Pixel 2's; no Docker, no
  * kernel, no device. Every check states the rule it holds, so a failure
  * says which one broke.
@@ -36,6 +39,7 @@ struct axp2202_device_info {
 	int limit_start;
 	bool limit_held;
 	unsigned int iin_saved;
+	unsigned int iin_charger;
 };
 
 static int fails, checks, changes;
@@ -175,6 +179,45 @@ int main(void)
 	di.limit_start = 98;
 	axp2202_limit_let_go(&di);
 	CHECK(!di.limit_held && iin() == 38, "at shutdown: let go, so a Brick that is off charges full");
+
+	/* The charger's limit at a plug-in (patch 0066). A board whose PMIC
+	 * sets the limit has iin_charger 0; the Smart Pro's tree, with no
+	 * Type-C logic and no BC1.2, has its pmu_usbad_cur, 2500 mA (48), and
+	 * the register's bit 7 set, the limit this driver's */
+	brick(38, 50, 100);
+	axp2202_iin_charger(&di);
+	CHECK(iin() == 38 && pmic.writes == 0, "the PMIC sets the limit: a plug-in writes nothing");
+
+	brick(8 | 0x80, 50, 100);
+	di.iin_charger = 2500;
+	axp2202_iin_charger(&di);
+	CHECK(iin() == 48 && (pmic.reg[AXP2202_IIN_LIM] & 0x80),
+	      "the driver's limit: a plug-in starts at the charger's 2500 mA, bit 7 left alone");
+	pmic.reg[AXP2202_IIN_LIM] = 8 | 0x80;
+	axp2202_iin_charger(&di);
+	CHECK(iin() == 48, "after a computer's 500 mA, the next plug-in is the charger's again");
+	di.iin_charger = 100;
+	axp2202_iin_charger(&di);
+	CHECK(iin() == 0, "a tree with 100 mA for a charger: the register's 0");
+
+	brick(8 | 0x80, 80, 80);
+	di.iin_charger = 2500;
+	at(80);
+	CHECK(di.limit_held && iin() == 0 && di.iin_saved == 8, "at the charge limit after a computer: held, its 500 mA kept");
+	axp2202_iin_charger(&di);
+	CHECK(di.limit_held && iin() == 0 && di.iin_saved == 48,
+	      "a plug-in while held: the input still at 100 mA, the charger's limit kept");
+	at(78);
+	CHECK(!di.limit_held && iin() == 48, "and the charger's limit at the start");
+	at(80);
+	pmic.reg[AXP2202_COMM_STAT0] = 0;
+	at(80);
+	pmic.reg[AXP2202_IIN_LIM] = 8 | 0x80;
+	pmic.reg[AXP2202_COMM_STAT0] = AXP2202_MASK_VBUS_STATE;
+	axp2202_iin_charger(&di);
+	at(80);
+	CHECK(di.limit_held && iin() == 0 && di.iin_saved == 48,
+	      "the cable out and in at the limit: held again, the charger's limit kept");
 	CHECK(!di.limit_lock.held, "the lock let go every time");
 
 	printf("brick charge-limit-check: %d checks, %d failed\n", checks, fails);

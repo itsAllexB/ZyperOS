@@ -1,0 +1,110 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AllexB <33959604+itsAllexB@users.noreply.github.com>
+Subject: [PATCH] AXP2202: a charger gets its input limit on a board whose PMIC
+ sets none. With no Type-C logic and no BC1.2 in the USB node (the Smart
+ Pro's tree) the limit is this driver's, and it stayed at the 500 mA written
+ at the start whatever was plugged in: read on a Smart Pro, a 2 A wall
+ charger gave 500 mA and the battery held its level with the handheld on.
+ Every plug-in now starts at the charger's limit, the USB node's
+ pmu_usbad_cur, and a computer's bus reset takes it to 500 mA as before.
+ Allwinner's drivers hold the same two values the other way round, with a
+ five-second wait; a board whose PMIC sets the limit is as it was.
+
+---
+--- a/drivers/power/supply/axp2202_charger.c
++++ b/drivers/power/supply/axp2202_charger.c
+@@ -151,6 +151,9 @@
+ 	/* plastron: the USB node's pmu_usb_typec_used, for the Type-C state
+ 	 * (axp2202_get_cc_status) */
+ 	bool                       typec_used;
++	/* plastron: the input limit a charger gets, in mA, where the PMIC
++	 * does not set it itself (axp2202_iin_charger); 0 where it does */
++	unsigned int               iin_charger;
+ };
+ 
+ static enum power_supply_property axp2202_props[] = {
+@@ -931,6 +934,37 @@
+ 	return true;
+ }
+ 
++/*
++ * plastron: the input limit at a plug-in, on a board whose PMIC does not set
++ * it itself: no Type-C logic and no BC1.2 in its USB node (the Smart Pro's
++ * tree), so bit 7 of REG 17 leaves the limit to this driver
++ * (axp2202_usb_input_init), and it stayed at the 500 mA written at the start
++ * whatever was plugged in. Read on a Smart Pro 2026-12-23: a 2 A wall charger
++ * gave 500 mA and the battery held its level with the handheld on; with
++ * 2000 mA written to input_current_limit it charged.
++ *
++ * Every plug-in starts at the charger's limit, the USB node's pmu_usbad_cur,
++ * and a computer's bus reset then takes it to 500 mA through
++ * axp2202_usb_set_property, as on a board whose PMIC sets it: the PMIC's own
++ * 2000 mA there, before the same reset. Allwinner's drivers for this node
++ * (axp803_usb_power.c in this tree, for one) have the same two
++ * values the other way round, pmu_usbpc_cur at the plug-in and pmu_usbad_cur
++ * five seconds later when no bus reset came; this is that rule without the
++ * wait. Held at the charge limit, it is kept for when the hold lets go.
++ */
++static void axp2202_iin_charger(struct axp2202_device_info *di)
++{
++	if (!di->iin_charger)
++		return;
++	mutex_lock(&di->limit_lock);
++	if (di->limit_held)
++		di->iin_saved = (di->iin_charger - 100) / 50;
++	else
++		regmap_update_bits(di->regmap, AXP2202_IIN_LIM, GENMASK(5, 0),
++				   (di->iin_charger - 100) / 50);
++	mutex_unlock(&di->limit_lock);
++}
++
+ /* plastron: held from the end threshold, with the cable in, down to the
+  * start; let go under it, with the cable out, and with no limit */
+ static void axp2202_limit_check(struct axp2202_device_info *di)
+@@ -1168,6 +1202,7 @@
+ 	} else {
+ 		di->stat.usb_connect = 0;
+ 	}
++	axp2202_iin_charger(di);
+ 
+ 	return IRQ_HANDLED;
+ }
+@@ -1336,13 +1371,13 @@
+ {
+ 	struct device_node *np;
+ 	struct regmap *regmap = di->regmap;
+-	u32 usbpc_cur = 500, usbad_vol = 4600, bc12_en = 0, boost_vol = 5126;
++	u32 usbad_cur = 2000, usbad_vol = 4600, bc12_en = 0, boost_vol = 5126;
+ 	u32 typec_used = 0, data;
+ 
+ 	np = of_find_compatible_node(NULL, NULL,
+ 				     "x-powers,axp2202-usb-power-supply");
+ 	if (np) {
+-		of_property_read_u32(np, "pmu_usbpc_cur", &usbpc_cur);
++		of_property_read_u32(np, "pmu_usbad_cur", &usbad_cur);
+ 		of_property_read_u32(np, "pmu_usbad_vol", &usbad_vol);
+ 		of_property_read_u32(np, "pmu_bc12_en", &bc12_en);
+ 		of_property_read_u32(np, "pmu_boost_vol", &boost_vol);
+@@ -1365,15 +1400,18 @@
+ 	 * PMIC; so it is left as the PMIC set it. Measured on the Brick
+ 	 * 2026-10-14: a Mac's port offering 3 A gave 3000 mA (REG 06 says
+ 	 * Type-C CC set it), where with bit 7 set it stayed at the 500 mA
+-	 * written here. Without Type-C, the limit is pmu_usbpc_cur, as before.
++	 * written here. Without Type-C and BC1.2 the limit is this driver's:
++	 * the charger's, pmu_usbad_cur, here for what is plugged in at the
++	 * start and at every plug-in after it (axp2202_iin_charger), until a
++	 * computer's bus reset asks for 500 mA.
+ 	 */
+ 	if (typec_used || bc12_en) {
+ 		regmap_update_bits(regmap, AXP2202_IIN_LIM, BIT(7), 0);
+ 	} else {
+ 		regmap_update_bits(regmap, AXP2202_IIN_LIM, BIT(7), BIT(7));
+-		/* 150 mA plus 50 mA a step, 0 meaning 100 mA */
+-		usbpc_cur = clamp_val(usbpc_cur, 100, 3250);
+-		data = usbpc_cur < 150 ? 0 : (usbpc_cur - 150) / 50 + 1;
++		/* 100 mA plus 50 mA a step */
++		di->iin_charger = clamp_val(usbad_cur, 100, 3250);
++		data = (di->iin_charger - 100) / 50;
+ 		regmap_update_bits(regmap, AXP2202_IIN_LIM, GENMASK(5, 0), data);
+ 	}
+ 

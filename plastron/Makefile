@@ -545,6 +545,9 @@ CHARGE_LIMIT_OUT := out/charge-limit-check
 # The TrimUI Brick's (board/brick/charge-limit-check.c), the same way, from
 # its AXP2202 patch, with ZyperOS's CHARGE_LIMIT_GAP in src/device/brick.c
 BRICK_CHARGE_LIMIT_PATCH := buildroot/board/brick/linux/patches/0047-AXP2202-a-charge-limit.patch
+# and the charger's input limit at a plug-in, where the PMIC sets none (the
+# Smart Pro's tree), which writes under the same hold: axp2202_iin_charger
+BRICK_IIN_CHARGER_PATCH := buildroot/board/brick/linux/patches/0066-AXP2202-a-charger-gets-its-limit-where-the-PMIC-sets-none.patch
 charge-limit-check:
 	@mkdir -p $(CHARGE_LIMIT_OUT) && \
 		{ sed -n 's/^+\(#define RK817_CHARGE_LIMIT_GAP\)/\1/p' $(CHARGE_LIMIT_PATCH) && \
@@ -561,6 +564,7 @@ charge-limit-check:
 		  for f in axp2202_limit_hold axp2202_limit_let_go axp2202_limit_check; do \
 			sed -n "/^+static [a-z]* $$f(/,/^+}/s/^+//p" $(BRICK_CHARGE_LIMIT_PATCH); \
 		  done; \
+		  sed -n '/^+static void axp2202_iin_charger(/,/^+}/s/^+//p' $(BRICK_IIN_CHARGER_PATCH); \
 		} > $(CHARGE_LIMIT_OUT)/brick-rule.c && \
 		cc -std=c11 -Wall -Wextra -Werror -O1 -I$(CHARGE_LIMIT_OUT) -o $(CHARGE_LIMIT_OUT)/brick-check \
 			buildroot/board/brick/charge-limit-check.c && \
