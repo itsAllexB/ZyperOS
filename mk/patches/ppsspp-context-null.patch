@@ -1,8 +1,8 @@
 diff --git a/libretro/LibretroGraphicsContext.cpp b/libretro/LibretroGraphicsContext.cpp
-index cc7a272..d1b933b 100644
+index 2511d90..6fdeab0 100644
 --- a/libretro/LibretroGraphicsContext.cpp
 +++ b/libretro/LibretroGraphicsContext.cpp
-@@ -19,8 +19,21 @@ extern "C" {
+@@ -22,8 +22,21 @@ extern "C" {
  };
  
  void retro_set_video_refresh(retro_video_refresh_t cb) { LibretroGraphicsContext::video_cb = cb; }
@@ -24,5 +24,5 @@ index cc7a272..d1b933b 100644
 +		((LibretroHWRenderContext *)Libretro::ctx)->ContextDestroy();
 +}
  
- bool LibretroHWRenderContext::Init(bool cache_context) {
+ bool LibretroHWRenderContext::InitHW(bool cache_context) {
  	hw_render_.cache_context = cache_context;

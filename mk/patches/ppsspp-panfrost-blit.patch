@@ -29,7 +29,7 @@ Upstream: the same holds for any Panfrost device running PPSSPP's OpenGL
 backend.
 
 diff --git a/Common/GPU/OpenGL/thin3d_gl.cpp b/Common/GPU/OpenGL/thin3d_gl.cpp
-index 046ab99..3b4b83e 100644
+index f3fcdca..12952e0 100644
 --- a/Common/GPU/OpenGL/thin3d_gl.cpp
 +++ b/Common/GPU/OpenGL/thin3d_gl.cpp
 @@ -1,4 +1,5 @@
@@ -38,15 +38,15 @@ index 046ab99..3b4b83e 100644
  #include <vector>
  #include <string>
  #include <map>
-@@ -585,6 +586,11 @@ OpenGLContext::OpenGLContext(bool canChangeSwapInterval) : renderManager_(frameT
- 	caps_.dualSourceBlend = gl_extensions.ARB_blend_func_extended || gl_extensions.EXT_blend_func_extended;
- 	caps_.anisoSupported = gl_extensions.EXT_texture_filter_anisotropic;
- 	caps_.framebufferCopySupported = gl_extensions.OES_copy_image || gl_extensions.NV_copy_image || gl_extensions.EXT_copy_image || gl_extensions.ARB_copy_image;
-+	// Mesa's Panfrost has no GPU path for glCopyImageSubData: it maps both images (waiting for the GPU
-+	// to finish the source) and copies them on the CPU. A same-size blit is the same pixels, on the GPU.
+@@ -590,6 +591,11 @@ OpenGLContext::OpenGLContext(bool canChangeSwapInterval) : renderManager_(frameT
+ #else
+ 	caps_.framebufferCopySupported = gl_extensions.OES_copy_image;
+ #endif
++	// ZyperOS: Mesa's Panfrost has no GPU path for glCopyImageSubData: it maps both images (waiting for
++	// the GPU to finish the source) and copies them on the CPU. A same-size blit is the same pixels, on the GPU.
 +	if (gl_extensions.gpuVendor == GPU_VENDOR_MESA && strstr(gl_extensions.model, "(Panfrost)")) {
 +		caps_.framebufferCopySupported = false;
 +	}
- 	caps_.framebufferBlitSupported = gl_extensions.NV_framebuffer_blit || gl_extensions.ARB_framebuffer_object || gl_extensions.GLES3;
+ 	caps_.framebufferBlitSupported = gl_extensions.blitFramebuffer || gl_extensions.NV_framebuffer_blit;
  	caps_.framebufferDepthBlitSupported = caps_.framebufferBlitSupported;
  	caps_.framebufferStencilBlitSupported = caps_.framebufferBlitSupported;
