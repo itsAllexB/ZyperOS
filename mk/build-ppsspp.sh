@@ -116,7 +116,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${1:-/tmp/zyperos-ppsspp}
 PIN=facf1f401c5fe1cf56c66463352c80ec1f2f7419   # hrydgard/ppsspp v2.0.2
 EPOCH=1797962720                               # v2.0.2's commit time
-SHA=0000000000000000000000000000000000000000000000000000000000000000
+SHA=8b8fdf2a9083eed2a38cd88ae8f853756d0dfba86aaa661c4bbc6c4facb56fa4
 DATA_SHA=913d1e4bc8af6af1553db313237a47f0ac18e9fe63f7597e5b11352ecefde281
 # What the libretro core builds from (OpenXR's SDK and miniupnp for their
 # headers alone: Common/VR and Core/Util/PortManager.h include them on every
