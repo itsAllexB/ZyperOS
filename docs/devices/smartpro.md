@@ -61,6 +61,15 @@ more updates this list.
   the Brick's kernel has the USB host, but its AXP2202's Type-C logic is off
   (`pmu_usb_typec_used` 0 in TrimUI's tree), so usbrole never makes its port
   a host.
+- The USB input limit by what is on the cable (kernel patch 0066, `make
+  charge-limit-check`): a charger gets the device tree's `pmu_usbad_cur`
+  (2500 mA) and a computer's port 500 mA after its bus reset. With no
+  Type-C logic and no BC1.2 in its tree the limit is the driver's, and it
+  stayed at the 500 mA written at the start for every source: a 2 A wall
+  charger gave 500 mA and the battery held its level with the handheld on.
+  Read on a unit (25 December 2026): a wall charger 2500 mA, a computer's
+  port 500 mA, both at a plug-in, and 500 mA at a start with the computer's
+  cable in. Not yet seen: a start with a wall charger in.
 - The charging screen when a charger goes in while it is off
   (`CONFIG_TRIMUI_CHARGER_STARTS` in its U-Boot).
 - A computer sees "TrimUI Smart Pro" on the USB cable, and Developer Mode
