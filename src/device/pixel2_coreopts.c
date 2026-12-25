@@ -60,14 +60,18 @@ const dev_default dev_coreopts_pixel2[] = {
 	 * attract mode ran at 43 fps of 60 without it and 51 with it on a
 	 * Pixel 2 (2026-11-04). */
 	{ "coreopt..opera_dsp_threaded", "enabled" },
-	/* PPSSPP v1.20.4, the PSP's (mk/build-ppsspp.sh), set as the systems
+	/* PPSSPP v2.0.2, the PSP's (mk/build-ppsspp.sh), set as the systems
 	 * that run the PSP on an RK3326 set it (ROCKNIX, Knulli, ArkOS; ROGUE OS
 	 * sets the same in its standalone PPSSPP): OpenGL ES, the JIT and fast
-	 * memory, the PSP's own 480x272, hardware transform and software
-	 * skinning, lazy texture caching, low spline quality, GPU readbacks
-	 * skipped, no anisotropic filtering (the core's default is 16x, and the
-	 * Mali-G31 has little bandwidth to spare) and no texture scaling. Each
-	 * key and value as libretro/libretro_core_options.h has them at the pin.
+	 * memory, the PSP's own 480x272, GPU readbacks skipped, no anisotropic
+	 * filtering (the core's default is 16x, and the Mali-G31 has little
+	 * bandwidth to spare) and no texture scaling. Each key and value as
+	 * libretro/libretro_core_options.h has them at the pin. v2.0 took out
+	 * four options v1.20.4 had and these rows set: hardware transform (on,
+	 * a debug setting now), software skinning (always on, 61e1ef8f7a), lazy
+	 * texture caching and spline quality (PPSSPP deleted both settings,
+	 * 36bdde68f9 and 0a9b57371f: a texture is hashed each time it is set,
+	 * and splines are drawn at the game's own tessellation).
 	 * PPSSPP's own frameskip and auto frameskip off, the core's own
 	 * defaults. With Knulli's auto frameskip of up to 2 in a row, LocoRoco
 	 * drew one frame in three on the Pixel 2 (20 a second, each Diatom turn
@@ -87,10 +91,6 @@ const dev_default dev_coreopts_pixel2[] = {
 	{ "coreopt.PSP.ppsspp_auto_frameskip",                "disabled" },
 	{ "coreopt.PSP.ppsspp_frameskip",                     "disabled" },
 	{ "coreopt.PSP.ppsspp_frame_duplication",             "disabled" },
-	{ "coreopt.PSP.ppsspp_gpu_hardware_transform",        "enabled" },
-	{ "coreopt.PSP.ppsspp_software_skinning",             "enabled" },
-	{ "coreopt.PSP.ppsspp_lazy_texture_caching",          "enabled" },
-	{ "coreopt.PSP.ppsspp_spline_quality",                "Low" },
 	{ "coreopt.PSP.ppsspp_skip_gpu_readbacks",            "enabled" },
 	{ "coreopt.PSP.ppsspp_texture_anisotropic_filtering", "disabled" },
 	{ "coreopt.PSP.ppsspp_texture_scaling_level",         "disabled" },

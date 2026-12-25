@@ -47,9 +47,8 @@ const dev_default dev_coreopts_brick[] = {
 	 * four cores */
 	{ "coreopt..opera_dsp_threaded", "enabled" },
 	/* PPSSPP, the PSP's: OpenGL ES, the JIT and fast memory, the PSP's own
-	 * 480x272, every frame drawn, hardware transform, software skinning,
-	 * lazy texture caching, low spline quality, GPU readbacks skipped, no
-	 * anisotropic filtering, no texture scaling */
+	 * 480x272, every frame drawn, GPU readbacks skipped, no anisotropic
+	 * filtering, no texture scaling */
 	{ "coreopt.PSP.ppsspp_backend",                       "opengl" },
 	{ "coreopt.PSP.ppsspp_cpu_core",                      "JIT" },
 	{ "coreopt.PSP.ppsspp_fast_memory",                   "enabled" },
@@ -57,10 +56,6 @@ const dev_default dev_coreopts_brick[] = {
 	{ "coreopt.PSP.ppsspp_auto_frameskip",                "disabled" },
 	{ "coreopt.PSP.ppsspp_frameskip",                     "disabled" },
 	{ "coreopt.PSP.ppsspp_frame_duplication",             "disabled" },
-	{ "coreopt.PSP.ppsspp_gpu_hardware_transform",        "enabled" },
-	{ "coreopt.PSP.ppsspp_software_skinning",             "enabled" },
-	{ "coreopt.PSP.ppsspp_lazy_texture_caching",          "enabled" },
-	{ "coreopt.PSP.ppsspp_spline_quality",                "Low" },
 	{ "coreopt.PSP.ppsspp_skip_gpu_readbacks",            "enabled" },
 	{ "coreopt.PSP.ppsspp_texture_anisotropic_filtering", "disabled" },
 	{ "coreopt.PSP.ppsspp_texture_scaling_level",         "disabled" },
