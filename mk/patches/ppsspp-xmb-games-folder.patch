@@ -1,0 +1,71 @@
+ZyperOS: the XMB lists the games of the folder the frontend names, not of
+PPSSPP's assets folder, and has the folder it reads its list from.
+
+The XMB's Game > Memory Stick lists disc images as games: PPSSPP mounts
+the memory stick with the images of one folder shown under ms0:/PSP/GAME
+(DiscImageMemstickFileSystem, Core/System.cpp MountFileSystems), and that
+folder is g_Config.currentDirectory by default (XmbDiscImageSource), which
+in the app is the folder its game browser is in. Under the libretro core
+the list was empty, for two causes:
+
+1. The core set currentDirectory to the frontend's system directory,
+   PPSSPP's assets (retro_init), where there are no games. (Read in
+   v2.0.2's source.)
+2. The memory stick, the frontend's saves folder, had no PSP/GAME, and
+   the XMB lists nothing while the folder is not there, whatever images
+   PPSSPP has to show in it. PPSSPP's app creates the folder when it
+   starts (CreateSysDirectories, Core/Util/PathUtil.cpp); the libretro
+   core never did. Proven on a TrimUI Smart Pro, 26 December 2026: with
+   the first cause fixed and 13 disc images in the folder named, Game >
+   Memory Stick said "There are no games."; with an empty PSP/GAME made by
+   hand in the saves folder and nothing else changed, it listed them, each
+   with its icon.
+
+So:
+
+1. A libretro frontend has a call for the folder a core's own file
+   browser starts in, RETRO_ENVIRONMENT_GET_FILE_BROWSER_START_DIRECTORY.
+   The core asks it in retro_init and makes the answer its current
+   folder; with no answer the folder stays what it was. Diatom answers
+   with the shelf's folder for the XMB's entry alone (RUN's browse=) and
+   leaves the call unanswered otherwise, so a game started from the shelf
+   is told nothing.
+2. retro_load_game creates PSP/GAME on the memory stick when what it is
+   to start is the XMB, and only then: a game's start makes no folder.
+
+PPSSPP's pull request #23627 (open on 26 December 2026) has the second in
+the same place and words, and for the first lists the memory stick's ISO
+folder ("There's no game browser, so currentDirectory has no games in
+it"). A frontend that keeps its games in a folder of their own can say
+which, and that call is how; with it unanswered nothing here stands in
+the way of that pull request's choice.
+
+Nothing in it is ZyperOS's: it is written as PPSSPP could take it.
+
+diff --git a/libretro/libretro.cpp b/libretro/libretro.cpp
+index d5a61b2..3d69aa7 100644
+--- a/libretro/libretro.cpp
++++ b/libretro/libretro.cpp
+@@ -1376,6 +1376,10 @@ void retro_init(void)
+ 
+    g_Config.currentDirectory = retro_base_dir;
+    g_Config.defaultCurrentDirectory = retro_base_dir;
++   // The XMB lists the disc images of the current games folder as games (XmbDiscImageSource). In the
++   // app that's the game browser's folder, so here it's the frontend's, where it has one.
++   if (environ_cb(RETRO_ENVIRONMENT_GET_FILE_BROWSER_START_DIRECTORY, &dir_ptr) && dir_ptr && *dir_ptr)
++      g_Config.currentDirectory = Path(dir_ptr);
+    g_Config.memStickDirectory = retro_save_dir;
+    g_Config.internalDataDirectory = retro_base_dir;
+    g_Config.bEnableNetworkChat = false;
+@@ -1697,6 +1701,11 @@ bool retro_load_game(const struct retro_game_info *game) {
+    coreParam.gpuCore         = ctx->GetGPUCore();
+    check_variables(coreParam);
+ 
++   // The XMB reads its game list from ms0:/PSP/GAME, and says there are no games while that folder
++   // isn't there, whatever disc images there are to list. The app creates it when it starts.
++   if (coreParam.fileToStart.GetFilename() == "vshmain.prx")
++      File::CreateFullPath(GetSysDirectory(DIRECTORY_GAME));
++
+    // TODO: OpenGL goes black when inited with software rendering,
+    // therefore start without, set back after init, and reset.
+    softwareRenderInitHack    = ctx->GetGPUCore() == GPUCORE_GLES && g_Config.bSoftwareRendering;

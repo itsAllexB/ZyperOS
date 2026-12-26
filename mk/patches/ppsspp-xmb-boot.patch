@@ -1,0 +1,195 @@
+ZyperOS: the libretro core boots what the XMB asks for: a game picked in
+the XMB starts, and a game it started goes back to it.
+
+PPSSPP v2.0 runs a PSP firmware's own menu, the XMB, when it is handed the
+firmware's flash0:/vsh/module/vshmain.prx. The XMB starts a game, and a
+game goes back to the XMB, by asking the emulator for a boot: the kernel
+files the request (PSP_RequestBoot, Core/System.cpp) and powers the core
+down, and the front end takes it and boots it. PPSSPP's app does
+(UI/EmuScreen.cpp: PSP_TakeBootRequest, then a new EmuScreen on the
+request) and so does its headless runner (headless/Headless.cpp). The
+libretro front end never looked: EmuFrame() set a powered-down core
+running again, so a game picked in the XMB did nothing that could be seen
+and the XMB stayed where it was. (Read in v2.0.2's source; on a TrimUI
+Smart Pro with this patch a game picked in the XMB starts and plays.)
+
+So the libretro front end does what the two others do:
+
+- EmuFrame() leaves a core that powered down with a request filed as it
+  is, where it set it running again.
+- retro_run() takes the request: the emulation thread stopped, the core
+  shut down (PSP_Shutdown), the request applied to the parameters the core
+  was started with (BootRequest::ApplyTo, as headless does) and the boot
+  started again (PSP_InitStart), which the calls after it poll as they
+  poll the first boot. To the frontend it is one session: its content
+  stays the XMB. A boot that cannot start ends the session
+  (RETRO_ENVIRONMENT_SHUTDOWN), as a first boot that fails does. The
+  renderer is the frontend's again for each boot: the boot before may
+  have set the software one for its game (ForceSoftwareRenderer,
+  Core/System.cpp CPU_Init), and the parameters are copied from it.
+- retro_reset() in a game the XMB started asks for the way back to the
+  XMB (__KernelRequestExitToVSH, what quitting the game on the app's
+  HOME screen asks for, UI/ImposeHome.cpp): the frontend's content is the
+  XMB, so that is what its reset boots. In a game the frontend started
+  nothing changes: the call says no and the reset goes on as before.
+- No save states in the XMB or in a game it started: retro_serialize_size
+  is 0 and retro_serialize and retro_unserialize say no. PPSSPP itself
+  has none in the XMB ("Save states are not available in the XMB",
+  Core/SaveState.cpp, and no state controls on the pause screen,
+  UI/PauseScreen.cpp). In a game the XMB started its app has them, but a
+  libretro frontend loads a state into its content, booted, and that is
+  the XMB: a state of a game needs that game booted, its disc mounted
+  and its memory laid out. A game the frontend starts itself keeps its
+  states: nothing here is on its path but two tests of how the core was
+  started.
+
+Nothing in it is ZyperOS's: it is written as PPSSPP could take it.
+PPSSPP's master (29f0a23d47, 26 December 2026) has no boot request in
+libretro/. Its pull request #23627 ("libretro: Start games from the XMB,
+and add disc control for the UMD drive", open that day, written on
+v2.0.2) takes the request in retro_run the same way, with the same test
+in EmuFrame(); it adds a disc drive for the frontend and a core option
+that starts a game's disc in the XMB, which ZyperOS has no use for yet;
+its reset boots the frontend's content from cold, where this asks the
+kernel for the way back, so the XMB comes back where the game was
+started; and it leaves save states in such a session as they were ("not
+tested"). When PPSSPP has it, the boot here is that commit's and what
+stays of this patch is the save states.
+
+PPSSPP's maintainer reviewed that pull request on 25 December 2026, eight
+points. Those that are about what this patch has too:
+
+- 1, a later game stuck on the software renderer: the renderer line
+  above, as the review says to.
+- 4, a frontend that keeps the retro_get_memory_data() pointer over the
+  reboot reads memory that was unmapped: not handled here. Diatom takes
+  that pointer only while an achievement set is loaded
+  (diatom/src/cheevos.c), and the XMB's entry has none.
+- 5, after a game with a config file of its own, the shutdown reads
+  every setting back from ppsspp.ini and the core options are not
+  applied again: not handled here. The libretro core gives the config no
+  folder to look in (no SetSearchPath; its log has "Failed to read
+  '/ppsspp.ini'"), so such a file would be read from the root of the
+  filesystem alone (GetGameConfigFilePath, Core/Util/PathUtil.cpp).
+- 6, a state loaded into the wrong program: there is no state in such a
+  session here.
+
+The others (2, 3, 7, 8) are about its disc drive and its option.
+
+diff --git a/libretro/libretro.cpp b/libretro/libretro.cpp
+index 94d8a02..d5a61b2 100644
+--- a/libretro/libretro.cpp
++++ b/libretro/libretro.cpp
+@@ -44,6 +44,7 @@
+ #include "Core/Core.h"
+ #include "Core/MIPS/MIPS.h"
+ #include "Core/HLE/sceCtrl.h"
++#include "Core/HLE/sceKernelModule.h"
+ #include "Core/HLE/sceUtility.h"
+ #include "Core/HLE/__sceAudio.h"
+ #include "Core/HW/MemoryStick.h"
+@@ -1513,8 +1514,12 @@ namespace Libretro {
+ 
+       PSP_RunLoopWhileState();
+       switch (coreState) {
+-      case CORE_NEXTFRAME:
+       case CORE_POWERDOWN:
++         // The XMB starting a game, or a game going back to it: stay stopped, retro_run boots what it asks for.
++         if (PSP_HasBootRequest())
++            break;
++         // fallthrough
++      case CORE_NEXTFRAME:
+          // Reached the end of the frame while running at full blast, all good. Set back to running for the next frame
+          coreState = CORE_RUNNING_CPU;
+          break;
+@@ -1763,6 +1768,11 @@ void retro_unload_game(void) {
+ }
+ 
+ void retro_reset(void) {
++   // In a game the XMB started, what the frontend loaded is the XMB, so that's what a reset boots:
++   // what quitting from the HOME screen does in the app. retro_run() takes the request.
++   if (!g_pendingBoot && __KernelRequestExitToVSH())
++      return;
++
+    // EmuFrame() must not run while the core is torn down; retro_run()
+    // restarts the thread.
+    if (Libretro::useEmuThread)
+@@ -1919,6 +1929,38 @@ void retro_run(void) {
+       }
+    }
+ 
++   // The XMB starting a game, or a game going back to it. Boot what it asks for, the way the app and
++   // headless do. To the frontend it's all one session: its content stays the XMB.
++   BootRequest bootRequest;
++   if (PSP_TakeBootRequest(&bootRequest)) {
++      // EmuFrame() must not run while the core is torn down; the thread is restarted below, once booted.
++      if (useEmuThread)
++         EmuThreadStop();
++      StopRumble();
++
++      CoreParameter coreParam = PSP_CoreParameter();
++      {
++         ScopedContextLock contextLock;
++         PSP_Shutdown(true);
++      }
++      bootRequest.ApplyTo(&coreParam);
++      // The boot before may have changed it for its game (ForceSoftwareRenderer), which this isn't.
++      coreParam.gpuCore = ctx->GetGPUCore();
++
++      // From here it's the first boot again: the next calls poll PSP_InitUpdate, above.
++      g_pendingBoot = true;
++      if (!PSP_InitStart(coreParam)) {
++         g_bootErrorString = coreParam.errorString;
++         ERROR_LOG(Log::Boot, "%s", g_bootErrorString.c_str());
++         g_pendingBoot = false;
++         environ_cb(RETRO_ENVIRONMENT_SHUTDOWN, nullptr);
++         return;
++      }
++      retro_input();
++      ctx->SwapBuffers();
++      return;
++   }
++
+    // TODO: This seems dubious.
+    if (softwareRenderInitHack) {
+       log_cb(RETRO_LOG_DEBUG, "Software rendering init hack for opengl triggered.\n");
+@@ -1972,8 +2014,19 @@ unsigned retro_get_region(void) { return RETRO_REGION_NTSC; }
+ 
+ bool retro_load_game_special(unsigned type, const struct retro_game_info *info, size_t num) { return false; }
+ 
++// The XMB, or a game it started. The frontend can't go back to a state of either: it boots its content,
++// the XMB, and loads the state into that, while the state of a game needs that game booted (its disc
++// in the drive, its memory map). The app keeps no states of the XMB either (GamePauseScreen).
++static bool InXMBSession() {
++   const CoreParameter &coreParam = PSP_CoreParameter();
++   return coreParam.launchedFromVSH.has_value() || coreParam.fileToStart.GetFilename() == "vshmain.prx";
++}
++
+ size_t retro_serialize_size(void)
+ {
++   if (InXMBSession())
++      return 0;
++
+    if (!gpu) // The HW renderer isn't ready on first pass.
+       return 134217728; // 128MB ought to be enough for anybody.
+ 
+@@ -1988,6 +2041,9 @@ size_t retro_serialize_size(void)
+ }
+ 
+ bool retro_serialize(void *data, size_t size) {
++   if (InXMBSession())
++      return false;
++
+    if (!gpu) // The HW renderer isn't ready on first pass.
+       return false;
+ 
+@@ -2014,6 +2070,9 @@ bool retro_serialize(void *data, size_t size) {
+ }
+ 
+ bool retro_unserialize(const void *data, size_t size) {
++   if (InXMBSession())
++      return false;
++
+    // The HW renderer isn't ready on first pass.
+    // So we save the data until we are ready to use it.
+    if (!gpu) {

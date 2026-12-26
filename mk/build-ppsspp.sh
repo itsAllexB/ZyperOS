@@ -39,7 +39,7 @@
 # The source is PPSSPP's git tree at the release's commit with its
 # submodules, at the commits the tree records: git checks every object by its
 # hash, so the commit names all of it. The build itself reads nothing from
-# the network. Four patches of ours, and mk/core-stamp.sh holds the core to
+# the network. Seven patches of ours, and mk/core-stamp.sh holds the core to
 # them (each patch says why):
 #   mk/patches/ppsspp-context-null.patch    no ContextDestroy on the context
 #                                           retro_unload_game deleted (every
@@ -62,6 +62,27 @@
 #                                           the core asks the frontend
 #                                           (hw_render.get_proc_address) for
 #                                           its OpenGL ES 3 calls, not EGL
+# and the XMB, the menu of a PSP firmware the player's own game disc
+# brought (above), which the launcher lists on the PSP shelf (DESIGN.md
+# 11.87). Each is written as PPSSPP could take it, in its libretro front
+# end, and does what its app does; PPSSPP's pull request #23627, open on
+# 26 December 2026, has the first and part of the second, and when it is in
+# a release those parts go from here:
+#   mk/patches/ppsspp-xmb-boot.patch        a game picked in the XMB starts,
+#                                           and goes back to it: the boot
+#                                           the XMB asks for is taken, as the
+#                                           app and headless take it; no
+#                                           save states in that session
+#   mk/patches/ppsspp-xmb-games-folder.patch
+#                                           the XMB lists the games of the
+#                                           folder the frontend names
+#                                           (Diatom's browse=), not of
+#                                           Bios/PPSSPP, and Saves/PSP/GAME,
+#                                           where it reads its list, is made
+#                                           when the XMB starts
+#   mk/patches/ppsspp-xmb-registry.patch    what the XMB's settings change
+#                                           is kept, in Saves/PSP/SYSTEM/
+#                                           ppsspp_registry.ini
 #
 # The eleven other patches v1.20.4 was built with are not needed on v2.0.2.
 # PPSSPP has these itself now (the commit named is in v2.0.2):
@@ -146,6 +167,9 @@ git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-context-null.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-panfrost-blit.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-frontend-frameskip.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-gl3-frontend-procs.patch"
+git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-xmb-boot.patch"
+git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-xmb-games-folder.patch"
+git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-xmb-registry.patch"
 
 docker run --rm --platform linux/arm64 -v "$SRC:/src" -v "$ROOT/mk:/mk:ro" -e SOURCE_DATE_EPOCH="$EPOCH" \
 	zyperos-cmake-cores bash -c '

@@ -1,0 +1,232 @@
+ZyperOS: what the XMB's settings change stays changed: the libretro core
+keeps the registry's settings in a file.
+
+The XMB's settings (the theme and its color, the wallpaper, the date and
+time formats, the time zone, daylight saving, the nickname, the video
+and photo settings) are keys of the PSP's registry. PPSSPP keeps the keys
+it knows in g_Config (the mapping at the top of Core/HLE/sceReg.cpp), and
+its app saves g_Config as ppsspp.ini. The libretro core loads an empty
+config in retro_init (g_Config.Load("", ""), "Failed to read
+'/ppsspp.ini'" in the log), fills it from the core options and never
+saves it: every start had the defaults again. Measured on a TrimUI Smart
+Pro before this patch: the theme set to green, the XMB quit and started
+again, and it was the default red.
+
+So the libretro core keeps those settings, and only those, in a file of
+its own beside where the app has ppsspp.ini, PSP/SYSTEM/ppsspp_registry.ini
+on the memory stick, in ppsspp.ini's sections and keys: read in retro_init
+after the config's defaults, written when a game is unloaded and when the
+XMB boots a game, if a value is not what was read. sceReg says which
+settings they are (__RegGetConfigSettings, new), so the list is the
+mapping's and has no copy here. A setting that is also a core option (the
+language, the confirm button) stays the core option's: the options are
+applied after the file is read, and what they set is not taken for a
+change to save.
+
+A game with a config file of its own holds some of these settings for
+that game only, so nothing is saved while one is loaded. (The libretro
+core gives the config no folder to look in, so such a file would be read
+from the root of the filesystem alone: read in the source, not tested.)
+
+Registry keys PPSSPP has no setting for are kept in memory for the
+session (g_overlay, sceReg.cpp) and are lost at a restart in the app as
+well: this patch does not change that.
+
+Nothing in it is ZyperOS's: it is written as PPSSPP could take it.
+
+diff --git a/Core/HLE/sceReg.cpp b/Core/HLE/sceReg.cpp
+index 93e720c..5122915 100644
+--- a/Core/HLE/sceReg.cpp
++++ b/Core/HLE/sceReg.cpp
+@@ -1256,6 +1256,22 @@ static const KeyValue *LookupCategoryKey(const KeyValue *keyvals, const char *na
+ 	return nullptr;
+ }
+ 
++static void CollectConfigSettings(const KeyValue *dir, int count, std::vector<const void *> *settings) {
++	for (int i = 0; i < count; i++) {
++		if (dir[i].type == ValueType::DIR) {
++			CollectConfigSettings(dir[i].dirContents, dir[i].intValue, settings);
++		} else if (dir[i].configSetting) {
++			settings->push_back(dir[i].configSetting);
++		}
++	}
++}
++
++std::vector<const void *> __RegGetConfigSettings() {
++	std::vector<const void *> settings;
++	CollectConfigSettings(ROOT, ARRAY_SIZE(ROOT), &settings);
++	return settings;
++}
++
+ void __RegDoState(PointerWrap &p) {
+ 	auto s = p.Section("sceReg", 0, 4);
+ 	if (!s) {
+diff --git a/Core/HLE/sceReg.h b/Core/HLE/sceReg.h
+index 8cae0a7..ac6de49 100644
+--- a/Core/HLE/sceReg.h
++++ b/Core/HLE/sceReg.h
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include <vector>
++
+ class PointerWrap;
+ 
+ void Register_sceReg();
+@@ -7,3 +9,7 @@ void Register_sceReg();
+ void __RegInit();
+ void __RegShutdown();
+ void __RegDoState(PointerWrap &p);
++
++// The g_Config settings that registry keys are kept in (the mapping at the top of sceReg.cpp), for
++// Config::FindSetting. For a frontend that saves them itself.
++std::vector<const void *> __RegGetConfigSettings();
+diff --git a/libretro/libretro.cpp b/libretro/libretro.cpp
+index 3d69aa7..e6a7f84 100644
+--- a/libretro/libretro.cpp
++++ b/libretro/libretro.cpp
+@@ -10,6 +10,7 @@
+ #include <atomic>
+ #include <vector>
+ #include <cstdlib>
++#include <map>
+ #include <mutex>
+ 
+ // Puts the exact compiler version in the build log, to see what libretro's buildbot runs. Clang reports
+@@ -36,15 +37,18 @@
+ #include "Common/Thread/ThreadManager.h"
+ #include "Common/File/VFS/VFS.h"
+ #include "Common/File/VFS/DirectoryReader.h"
++#include "Common/Data/Format/IniFile.h"
+ #include "Common/Data/Text/I18n.h"
+ #include "Common/StringUtils.h"
+ 
+ #include "Core/Config.h"
++#include "Core/ConfigSettings.h"
+ #include "Core/ConfigValues.h"
+ #include "Core/Core.h"
+ #include "Core/MIPS/MIPS.h"
+ #include "Core/HLE/sceCtrl.h"
+ #include "Core/HLE/sceKernelModule.h"
++#include "Core/HLE/sceReg.h"
+ #include "Core/HLE/sceUtility.h"
+ #include "Core/HLE/__sceAudio.h"
+ #include "Core/HW/MemoryStick.h"
+@@ -134,6 +138,68 @@ namespace Libretro
+    bool g_pendingBoot = false;
+    std::string g_bootErrorString;
+ 
++   // The XMB's settings (theme, date and time and so on) are registry keys, and sceReg keeps those in
++   // g_Config. The app saves them with the rest of ppsspp.ini. Here g_Config is the core options' and
++   // is never saved, so the registry's settings have a file of their own, in ppsspp.ini's sections and
++   // keys, where the app has ppsspp.ini: PSP/SYSTEM on the memory stick. A setting that also has a
++   // core option stays the core option's, which is applied after this is read.
++   static std::map<std::string, std::string> registrySettingsSaved;
++
++   static Path RegistrySettingsPath() {
++      return GetSysDirectory(DIRECTORY_SYSTEM) / "ppsspp_registry.ini";
++   }
++
++   // Puts them in the ini, and returns them by section and key.
++   static std::map<std::string, std::string> WriteRegistrySettings(IniFile *iniFile) {
++      for (const void *ptr : __RegGetConfigSettings()) {
++         if (const ConfigSettingRef *ref = g_Config.FindSetting(ptr))
++            ref->setting->WriteToIniSection(ref->block, iniFile->GetOrCreateSection(ref->section));
++      }
++      std::map<std::string, std::string> values;
++      for (const auto &section : iniFile->Sections()) {
++         for (const auto &[key, value] : section->ToMap())
++            values[section->name() + "/" + key] = value;
++      }
++      return values;
++   }
++
++   // What they are now is what a save would change.
++   static void NoteRegistrySettings() {
++      IniFile iniFile;
++      registrySettingsSaved = WriteRegistrySettings(&iniFile);
++   }
++
++   static void LoadRegistrySettings() {
++      IniFile iniFile;
++      // No file until the XMB has changed a setting.
++      if (File::Exists(RegistrySettingsPath()) && iniFile.Load(RegistrySettingsPath())) {
++         for (const void *ptr : __RegGetConfigSettings()) {
++            const ConfigSettingRef *ref = g_Config.FindSetting(ptr);
++            if (ref)
++               ref->setting->ReadFromIniSection(ref->block, iniFile.GetSection(ref->section), false);
++         }
++      }
++      NoteRegistrySettings();
++   }
++
++   // Before the core shuts down: the XMB (or anything else) may have written to the registry. Not
++   // while a game's own config is loaded, which holds some of them for that game only.
++   static void SaveRegistrySettings() {
++      if (g_Config.IsGameSpecific())
++         return;
++      IniFile iniFile;
++      std::map<std::string, std::string> values = WriteRegistrySettings(&iniFile);
++      if (values == registrySettingsSaved)
++         return;
++      File::CreateFullPath(GetSysDirectory(DIRECTORY_SYSTEM));
++      if (iniFile.Save(RegistrySettingsPath())) {
++         INFO_LOG(Log::System, "Saved the registry's settings to %s", RegistrySettingsPath().c_str());
++         registrySettingsSaved = std::move(values);
++      } else {
++         ERROR_LOG(Log::System, "Couldn't save the registry's settings to %s", RegistrySettingsPath().c_str());
++      }
++   }
++
+    // Rumble: hand PPSSPP's emulated vibration (set by the CwCheat 0xA0/0xA1
+    // codes, which plugins can drive by writing to RAM) to the frontend.
+    static retro_rumble_interface rumble{};
+@@ -1323,10 +1389,6 @@ void retro_init(void)
+    // Log levels must be set after g_Config.Load
+    g_logManager.SetAllLogLevels(LogLevel::LINFO);
+ 
+-   const char* nickname = NULL;
+-   if (environ_cb(RETRO_ENVIRONMENT_GET_USERNAME, &nickname) && nickname)
+-      g_Config.sNickName = std::string(nickname);
+-
+    Path retro_base_dir;
+    Path retro_save_dir;
+    const char* dir_ptr = NULL;
+@@ -1385,6 +1447,12 @@ void retro_init(void)
+    g_Config.bEnableNetworkChat = false;
+    g_Config.bDiscordRichPresence = false;
+    g_Config.nandRootDirectory = GetSysDirectory(PSPDirectories::DIRECTORY_NAND);
++   LoadRegistrySettings();
++
++   // After the registry's settings: the frontend's user name, if it has one, stays the PSP's nickname.
++   const char* nickname = NULL;
++   if (environ_cb(RETRO_ENVIRONMENT_GET_USERNAME, &nickname) && nickname)
++      g_Config.sNickName = std::string(nickname);
+ 
+    g_VFS.Register("", new DirectoryReader(retro_base_dir));
+ 
+@@ -1700,6 +1768,8 @@ bool retro_load_game(const struct retro_game_info *game) {
+    coreParam.graphicsContext = ctx;
+    coreParam.gpuCore         = ctx->GetGPUCore();
+    check_variables(coreParam);
++   // The core options' settings as they are now aren't a change to save.
++   NoteRegistrySettings();
+ 
+    // The XMB reads its game list from ms0:/PSP/GAME, and says there are no games while that folder
+    // isn't there, whatever disc images there are to list. The app creates it when it starts.
+@@ -1764,6 +1834,7 @@ void retro_unload_game(void) {
+ 	{
+ 		ScopedContextLock contextLock;
+ 		Libretro::FinishPendingBoot();
++		Libretro::SaveRegistrySettings();
+ 		// A failed boot has already shut down.
+ 		if (PollBootState() != BootState::Off)
+ 			PSP_Shutdown(true);
+@@ -1948,6 +2019,7 @@ void retro_run(void) {
+       StopRumble();
+ 
+       CoreParameter coreParam = PSP_CoreParameter();
++      SaveRegistrySettings();
+       {
+          ScopedContextLock contextLock;
+          PSP_Shutdown(true);
