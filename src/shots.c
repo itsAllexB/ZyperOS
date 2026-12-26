@@ -265,11 +265,11 @@ int shot_gm_said = -1;
 static const str_id GM_SAID[] = {
 	S_GAMEMENU_DELETING, S_GAMEMENU_DELETE_PARTLY, S_GAMEMENU_DELETE_FAILED,
 	S_GAMEMENU_DELETE_OUTSIDE, S_GAMEMENU_DELETE_RUNTIME, S_GAMEMENU_DELETE_PORT_UNKNOWN,
-	S_GAMEMENU_DELETE_BIOS,
+	S_GAMEMENU_DELETE_BIOS, S_GAMEMENU_DELETE_XMB,
 	S_GAMEMENU_RENAME_INVALID, S_GAMEMENU_RENAME_TAKEN, S_GAMEMENU_RENAME_FAILED,
 	S_GAMEMENU_RENAME_PARTLY,
 };
-#define GM_SAID_RENAME 7    /* GM_SAID's first of Rename's */
+#define GM_SAID_RENAME 8    /* GM_SAID's first of Rename's */
 
 /* --collect-said K: one of Collections' messages (src/collect_screen.c):
  * 0 a name too long and 1 one another collection has, over the keyboard's

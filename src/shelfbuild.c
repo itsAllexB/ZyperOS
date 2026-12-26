@@ -16,6 +16,7 @@
 #include "mp4c.h"
 #include "mp4keys.h"   /* MP4_TAG */
 #include "pico8.h"
+#include "pspxmb.h"
 #include "pminstall.h"
 #include "savedlib.h"
 #include "shelf_draw.h"   /* no_games */
@@ -1688,6 +1689,7 @@ static struct {
 	bool     in_file;
 	bool     pm;              /* the Ports shelf, listed with PortMaster's entry */
 	bool     splore;          /* the PICO-8 shelf, listed with Splore's entry */
+	bool     xmb;             /* the PSP shelf, listed with the XMB's entry */
 } g_shown[CFG_MAX_SYSTEMS];
 static int g_nshown;
 static int g_saved_extra;     /* the file's shelves for folders no system has */
@@ -1789,12 +1791,15 @@ int pm_shelf_offers(const app *a, int sys)
 
 		for (int i = 0; !v->all && i < v->list.count; i++)
 			if (splore_is_entry(a, v->owner[i], &v->list.items[i]) ||
+			    xmb_is_entry(a, v->owner[i], &v->list.items[i]) ||
 			    pm_is_offer(a, v->owner[i], &v->list.items[i]))
 				n++;
 		return n;
 	}
 	/* Splore's entry is the PICO-8 shelf's own, never a game */
 	if (!strcmp(a->sys.systems[sys].tag, P8_TAG)) return splore_listing_has(gl) ? 1 : 0;
+	/* Nor the XMB's, the PSP shelf's */
+	if (!strcmp(a->sys.systems[sys].tag, XMB_TAG)) return xmb_listing_has(gl) ? 1 : 0;
 	if (!g_pm_offer || !is_ports(&a->sys.systems[sys])) return 0;
 	for (int i = 0; i < gl->count; i++)
 		if (!strcasecmp(gl->items[i].file, PM_SCRIPT)) return 1;
@@ -1851,6 +1856,31 @@ bool own_cover_path(const app *a, int sys, const game_entry *g, int theme_ix,
 {
 	return pm_cover_path(a, sys, g, theme_ix, out, n) ||
 	       splore_cover_path(a, sys, g, theme_ix, out, n);
+}
+
+/* ---------- the XMB's entry on the PSP shelf (src/pspxmb.h) ---------------
+ *
+ * While the PSP firmware PPSSPP unpacked is on the card (its menu's program,
+ * the file PPSSPP asks of a firmware before it offers its XMB), a PSP shelf
+ * that PPSSPP plays lists the XMB first. Looked for whenever the library is
+ * read: at the start, at a rescan, and by the check after the start. */
+
+static bool xmb_here(void)
+{
+	char saves[LIB_PATH], p[LIB_PATH * 2];
+
+	snprintf(saves, sizeof saves, "%s/Saves", P_CARD);
+	return xmb_program(saves, p, sizeof p) && access(p, R_OK) == 0;
+}
+
+static bool xmb_shelf(const char *tag, const char *core)
+{
+	return !strcmp(tag, XMB_TAG) && !strcmp(core, XMB_CORE);
+}
+
+bool xmb_is_entry(const app *a, int sys, const game_entry *g)
+{
+	return g && sys >= 0 && sys < a->sys.count && xmb_entry(a->sys.systems[sys].tag, g->file);
 }
 
 /* ---------- EmulationStation's folders (config/systems.cfg, es lines) ----
@@ -1925,6 +1955,7 @@ int scan_all_from(app *a, saved_lib *saved, bool save)
 	int from_saved = 0;
 	bool pm_installer = pm_installer_here();
 	bool splore = splore_here();
+	bool xmb = xmb_here();
 	roms_dirs dirs = { 0 };
 
 	/* A second card's games joining or leaving read nothing of the system
@@ -1940,6 +1971,7 @@ int scan_all_from(app *a, saved_lib *saved, bool save)
 
 		bool pm = is_ports(sc) && pm_installer;
 		bool sp = splore && !strcmp(sc->tag, P8_TAG);
+		bool xm = xmb && xmb_shelf(sc->tag, sc->core);
 
 		/* The saved library under one of its EmulationStation names: the
 		 * folder the last read of the card chose */
@@ -1957,13 +1989,14 @@ int scan_all_from(app *a, saved_lib *saved, bool save)
 			lib_scan_listing(P_ROMS, sc->folder, sc->exts, &v->list);
 		}
 		/* The file's games with no added time yet, before the entries
-		 * that are no games of the card (PortMaster's, Splore's) */
+		 * that are no games of the card (PortMaster's, Splore's, the XMB's) */
 		if (kept)
 			for (int k = 0; k < v->list.count; k++)
 				g_saved_unknown += !v->list.items[k].card &&
 				                   v->list.items[k].added == LIB_ADDED_UNKNOWN;
 		if (pm) pm_listing_add(&v->list);
 		if (sp) splore_listing_add(&v->list);
+		if (xm) xmb_listing_add(&v->list);
 		digest = lib_listing_digest(&v->list);
 		if (g_nshown < CFG_MAX_SYSTEMS) {
 			snprintf(g_shown[g_nshown].folder, sizeof g_shown[0].folder, "%s", sc->folder);
@@ -1976,6 +2009,7 @@ int scan_all_from(app *a, saved_lib *saved, bool save)
 			g_shown[g_nshown].in_file = kept;
 			g_shown[g_nshown].pm = pm;
 			g_shown[g_nshown].splore = sp;
+			g_shown[g_nshown].xmb = xm;
 			g_nshown++;
 		}
 		from_saved += kept;
@@ -2100,7 +2134,7 @@ struct lib_check {
 	saved_shelf fresh[CFG_MAX_SYSTEMS];
 	uint64_t    shown[CFG_MAX_SYSTEMS], saved[CFG_MAX_SYSTEMS];
 	bool        in_file[CFG_MAX_SYSTEMS];
-	bool        pm[CFG_MAX_SYSTEMS], splore[CFG_MAX_SYSTEMS];
+	bool        pm[CFG_MAX_SYSTEMS], splore[CFG_MAX_SYSTEMS], xmb[CFG_MAX_SYSTEMS];
 	/* Each shelf's folder systems.cfg names and its EmulationStation names,
 	 * and whether the check chose another folder than the one shown */
 	char        home[CFG_MAX_SYSTEMS][LIB_NAME], es[CFG_MAX_SYSTEMS][160];
@@ -2143,6 +2177,7 @@ lib_check *lib_check_begin(void)
 		c->in_file[k] = g_shown[k].in_file;
 		c->pm[k] = g_shown[k].pm;
 		c->splore[k] = g_shown[k].splore;
+		c->xmb[k] = g_shown[k].xmb;
 		memcpy(c->home[k], g_shown[k].home, sizeof c->home[k]);
 		memcpy(c->es[k], g_shown[k].es, sizeof c->es[k]);
 		memcpy(c->core[k], g_shown[k].core, sizeof c->core[k]);
@@ -2192,11 +2227,12 @@ void lib_check_run(lib_check *c)
 			                      &c->fresh[k].list, check_seen, c);
 		}
 		/* The folder's games as its listing has them, before the entries
-		 * that are not games (PortMaster's, Splore's) */
+		 * that are not games (PortMaster's, Splore's, the XMB's) */
 		c->done += c->fresh[k].list.count;
 		atomic_store_explicit(&c->found, c->done, memory_order_relaxed);
 		if (c->pm[k]) pm_listing_add(&c->fresh[k].list);
 		if (c->splore[k]) splore_listing_add(&c->fresh[k].list);
+		if (c->xmb[k]) xmb_listing_add(&c->fresh[k].list);
 		d = lib_listing_digest(&c->fresh[k].list);
 		if (!c->in_file[k] || d != c->saved[k]) c->rewrite = true;
 		if (d != c->shown[k] || c->moved[k]) {
@@ -2780,10 +2816,12 @@ static int key_cmp(const void *a, const void *b)
 }
 
 /* Whether a listing's entry is one the launcher puts there itself, no game:
- * PortMaster's on the Ports shelf, Splore's on PICO-8's */
+ * PortMaster's on the Ports shelf, Splore's on PICO-8's, the XMB's on the
+ * PSP's */
 static bool own_entry(const lib_check *c, int k, const game_entry *g)
 {
-	return (c->pm[k] && !strcasecmp(g->file, PM_SCRIPT)) || (c->splore[k] && splore_file(g->file));
+	return (c->pm[k] && !strcasecmp(g->file, PM_SCRIPT)) || (c->splore[k] && splore_file(g->file)) ||
+	       (c->xmb[k] && xmb_file(g->file));
 }
 
 /* How many of `a`'s games `b` has not, by their files (shelf `k`'s two

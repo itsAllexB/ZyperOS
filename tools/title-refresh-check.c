@@ -3,6 +3,7 @@
  * scrape transport are stubbed. This needs no window, network or device. */
 #include "../src/library.h"
 #include "../src/pico8.h"
+#include "../src/pspxmb.h"
 #include "../src/sort.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -69,6 +70,10 @@ static const game_entry *pinned;
 void splore_pin(game_entry *items, int n) { pins++; pinned = n > 0 ? items : NULL; }
 /* Splore's own file (src/pico8.c), stubbed: none here */
 bool splore_file(const char *file) { (void)file; return false; }
+/* The XMB's pin on the PSP shelf and its file (src/pspxmb.c), stubbed: no
+ * shelf here is the PSP's */
+void xmb_pin(game_entry *items, int n) { (void)items; (void)n; }
+bool xmb_file(const char *file) { (void)file; return false; }
 /* Favorites First (src/main.c), stubbed: no shelf here has it on, and no
  * game is a favorite (check-sort and check-favfirst hold the split) */
 static bool fav_first_offered(app *a, int s) { (void)a; (void)s; return false; }

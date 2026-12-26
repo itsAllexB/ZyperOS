@@ -130,6 +130,10 @@ bool splore_cover_path(const app *a, int sys, const game_entry *g, int theme_ix,
                        char *out, size_t n);
 bool own_cover_path(const app *a, int sys, const game_entry *g, int theme_ix,
                     char *out, size_t n);
+/* The XMB on the PSP shelf (src/pspxmb.h): whether `g`, a game of system
+ * `sys`, is the XMB's entry. pm_shelf_offers counts it too: it is never a
+ * game. */
+bool xmb_is_entry(const app *a, int sys, const game_entry *g);
 /* Folders on a shelf (src/shelfdir.h). shelf_dirs_init: after a scan, the
  * system's games moved to `all` when any is in a folder, and the shelf on
  * the top's folders and games; shelf_dirs_free: `all` let go, the shelf on

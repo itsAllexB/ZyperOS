@@ -361,12 +361,13 @@ void scraper_count_begin(void)
  * second card's while its card is in and its games used (card2_shelf_dl:
  * the runs are given it then, src/dlcard2.h; DESIGN.md 11.53), and not an
  * entry the shelf adds that is no file there: Splore's on the PICO-8
- * shelf, PortMaster's while it is offered (src/shelfbuild.h: never a
+ * shelf, the XMB's on the PSP's, PortMaster's while it is offered (src/shelfbuild.h: never a
  * game): Splore's was a video to download on my R36S on 1.1.2-rc.2 that no
  * run ever asked for. */
 static bool run_takes(const app *a, int sys, const game_entry *g, int card)
 {
-	return g->card == card && !splore_is_entry(a, sys, g) && !pm_is_offer(a, sys, g);
+	return g->card == card && !splore_is_entry(a, sys, g) && !xmb_is_entry(a, sys, g) &&
+	       !pm_is_offer(a, sys, g);
 }
 
 /* One card's part of system i's count: its games on the shelf of that card

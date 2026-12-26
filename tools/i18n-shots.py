@@ -882,6 +882,9 @@ EXTRA.setdefault("gamemenu-dual-stylus", ("demo", "PS1", ["--gamemenu", "4", "du
 # Rename's refusal of a name, the longest of its and Delete Game's messages
 # (src/shots.c's GM_SAID): four lines in English, German, French and
 # Portuguese, which three cut ("* ?...")
+EXTRA.setdefault("gm-said-8", ("demo", "PS1", ["--screen", "games", "--gm-said", "8"]))
+# ...and Delete Game's answer over the XMB, the PSP shelf's own entry, which
+# stays (src/pspxmb.h): a new string, so it has its shot
 EXTRA.setdefault("gm-said-7", ("demo", "PS1", ["--screen", "games", "--gm-said", "7"]))
 # MENU's Shader, ZyperOS's own screens' (src/screenfx.h, SHOT_SETTINGS
 # below): CRT Curved on the menu itself, a system's own shader beside it

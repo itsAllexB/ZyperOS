@@ -329,6 +329,10 @@ typedef struct {
 	/* The game has a state from before its last load (SLOT_UNDO): the Undo
 	 * Load row */
 	bool        undo;
+	/* A game that keeps no state on a system whose games keep them (the XMB
+	 * and what it starts, src/pspxmb.h): no Save, Load, Undo Load or Quick
+	 * Slot row. Each would do nothing there, and Save would say nothing. */
+	bool        no_states;
 	/* A Nintendo 64 game's Pak, as gm_pak_name says it; NULL for no row */
 	const char *pak;
 	/* Player 2 is offered on this game: Same Buttons on its system

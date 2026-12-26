@@ -252,10 +252,12 @@ int gm_tab_rows(const gm_ui *u, gm_tab t, gm_row *ids)
 	if (t == GT_GAME) {
 		ids[n++] = GM_CONTINUE;
 		if (!u->port) {
-			ids[n++] = GM_SAVE;
-			ids[n++] = GM_LOAD;
-			if (u->undo) ids[n++] = GM_UNDO;
-			if (u->quick) ids[n++] = GM_QUICK;
+			if (!u->no_states) {
+				ids[n++] = GM_SAVE;
+				ids[n++] = GM_LOAD;
+				if (u->undo) ids[n++] = GM_UNDO;
+				if (u->quick) ids[n++] = GM_QUICK;
+			}
 			if (u->discs > 1) ids[n++] = GM_DISC;
 			if (u->player2) ids[n++] = GM_PLAYER2;
 			if (u->link) ids[n++] = GM_LINK;

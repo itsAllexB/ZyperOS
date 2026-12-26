@@ -123,6 +123,10 @@ typedef struct {
 	 * running one's (the GBA's L2 and R2, mGBA's own turbo, nothing on
 	 * gpSP). NULL says the system's first table, its default core's. */
 	const char *core;
+	/* A game that keeps no states on a system whose games do (the XMB on
+	 * the PSP shelf, src/pspxmb.h): its Hotkeys page has no quick save or
+	 * load, as a system's whose core keeps none (ctl_has_states) */
+	bool        no_states;
 } ctl_game;
 
 enum { CTL_STICK_TABLE, CTL_STICK_OFF, CTL_STICK_ON };

@@ -52,6 +52,7 @@
 #include "ds/preview.h"
 #include "levels.h"
 #include "loadstate.h"
+#include "pspxmb.h"
 #include <stdarg.h>
 #include <unistd.h>
 
@@ -697,10 +698,18 @@ void gm_gather(app *a, gm_ui *out)
 		const system_cfg *q = &a->sys.systems[shelf_owner(a, a->sys_cursor,
 		                                      a->view[a->sys_cursor].cursor)];
 
-		u.quick = ctl_has_states(q->tag) ? quick_slot_get(q->tag) : 0;
+		/* ...and none in the XMB, on a shelf whose games keep them
+		 * (src/pspxmb.h) */
+		const sysview *qv = &a->view[a->sys_cursor];
+		bool xmb = qv->cursor >= 0 && qv->cursor < qv->list.count &&
+		           xmb_entry(q->tag, qv->list.items[qv->cursor].file);
+		bool states = ctl_has_states(q->tag) && !xmb;
+
+		u.no_states = xmb;
+		u.quick = states ? quick_slot_get(q->tag) : 0;
 		/* A state from before the last load: Undo Load. Asked of the card
 		 * at each key, as cheap as the slot strip's look at its files */
-		if (ctl_has_states(q->tag)) {
+		if (states) {
 			char up[LIB_PATH * 2];
 
 			u.undo = g_shot_undo || (undo_path(a, up, sizeof up) && access(up, R_OK) == 0);
@@ -1362,6 +1371,8 @@ ctl_game game_controls_of(app *a)
 	g = (ctl_game){ s->tag, s->name, home_label(s->tag, s->name), map,
 	                NULL, dot ? dot + 1 : "", ctl_head_fits, a, is_port(s), NULL, NULL, false,
 	                CTL_STICK_TABLE, s->core };
+	/* The XMB keeps no states on a shelf whose games do (src/pspxmb.h) */
+	g.no_states = xmb_entry(s->tag, file);
 	/* The game's own core over its shelf's (core_game_get) */
 	{
 		static char own[CFG_STR];

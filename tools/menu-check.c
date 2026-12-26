@@ -2640,6 +2640,18 @@ static void ingame_rows(void)
 	   !ctl_has_states("SCUMMVM") && !ctl_has_states("J2ME"),
 	   "every Diatom system keeps states but ScummVM and J2ME");
 	u.quick = 2;
+	/* The XMB and what it starts (src/pspxmb.h): a game with no state on a
+	 * system whose games keep them */
+	u.no_states = true; u.undo = true;
+	n = gm_rows(&u, GT_GAME, rows, &b);
+	ck(n == 5 && !strcmp(rows[0].label, "Continue") && !strcmp(rows[1].label, "Core Settings") &&
+	   row_of(&u, GT_GAME, GM_SAVE) == -1 && row_of(&u, GT_GAME, GM_LOAD) == -1 &&
+	   row_of(&u, GT_GAME, GM_UNDO) == -1 && row_of(&u, GT_GAME, GM_QUICK) == -1 &&
+	   row_of(&u, GT_GAME, GM_RESET) == 3 && row_of(&u, GT_GAME, GM_QUIT) == 4,
+	   "a game that keeps no state: no Save, Load, Undo Load or Quick Slot; Reset and Quit stay");
+	u.no_states = false; u.undo = false;
+	n = gm_rows(&u, GT_GAME, rows, &b);
+	ck(n == 8 && !strcmp(rows[1].label, "Save") && !strcmp(rows[2].label, "Load"), "and any other game has them");
 
 	/* Achievements says none when the game has no set, and is still a stop:
 	 * A on it turns to the Achievements tab, which says why (1.0.5) */

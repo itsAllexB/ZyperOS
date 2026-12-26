@@ -159,6 +159,7 @@
 #include "tourdevice.h"
 #include "game_menu.h"
 #include "pico8.h"
+#include "pspxmb.h"
 #include "portmenu.h"
 #include "gamedel.h"
 #include "gamerows.h"
@@ -1554,6 +1555,15 @@ void sort_shelf(app *a, int sys)
 		    !fav_is(a->sys.systems[sys].tag, v->list.items[at].file))
 			v->fav_from++;
 	}
+	/* And the XMB among the PSP shelf's, the same (src/pspxmb.h) */
+	if (!strcmp(a->sys.systems[sys].tag, XMB_TAG)) {
+		int at = v->nfold;
+
+		xmb_pin(v->list.items + v->nfold, v->list.count - v->nfold);
+		if (v->nfav && at < v->list.count && xmb_file(v->list.items[at].file) &&
+		    !fav_is(a->sys.systems[sys].tag, v->list.items[at].file))
+			v->fav_from++;
+	}
 }
 
 /* Favorites First (DESIGN.md 11.70) is a console shelf's: Favorites is
@@ -2403,7 +2413,8 @@ void quick_bind(app *a, int s, const game_entry *g)
 	snprintf(g_quick.file, sizeof g_quick.file, "%s", g->file);
 	snprintf(g_quick.stem, sizeof g_quick.stem, "%s/.zyperos/%s/%s",
 	         P_SHARED, game_folder(sc, g), persist_base(a, s, g));
-	g_quick.states = ctl_has_states(sc->tag);
+	/* None in the XMB, on a shelf whose games have them (src/pspxmb.h) */
+	g_quick.states = ctl_has_states(sc->tag) && !xmb_entry(sc->tag, g->file);
 }
 
 /* The launcher owns the paths, so the launcher makes the directories - the
@@ -5501,9 +5512,9 @@ bool random_pick(app *a, bool all, int *shelf, int *game)
 		use[i] = all ? !is_mp4(s) && !a->view[i].owner && !pm_only_offer(a, i)
 		             : i == a->sys_cursor && !is_mp4(s);
 	}
-	/* Never an entry of a shelf's own that is no game (Splore's, PortMaster's
-	 * while it is not on the card): picked again, a few times. By its own
-	 * system's, on Recents too, where Splore is once it was opened */
+	/* Never an entry of a shelf's own that is no game (Splore's, the XMB's,
+	 * PortMaster's while it is not on the card): picked again, a few times.
+	 * By its own system's, on Recents too, where Splore is once it was opened */
 	for (i = 0;; i++) {
 		const game_list *gl;
 		int own;
@@ -5516,7 +5527,8 @@ bool random_pick(app *a, bool all, int *shelf, int *game)
 		gl = sys_games(&a->view[*shelf]);
 		if (*game < 0 || *game >= gl->count) break;
 		own = a->view[*shelf].all ? *shelf : shelf_owner(a, *shelf, *game);
-		if (!splore_is_entry(a, own, &gl->items[*game]) && !pm_is_offer(a, own, &gl->items[*game]))
+		if (!splore_is_entry(a, own, &gl->items[*game]) && !xmb_is_entry(a, own, &gl->items[*game]) &&
+		    !pm_is_offer(a, own, &gl->items[*game]))
 			break;
 	}
 	last_shelf = *shelf;

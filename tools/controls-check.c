@@ -479,6 +479,21 @@ static void in_a_game(void)
 				         ctl_has_states(s->tag) ? "keeps" : "keeps no");
 				ck(says(all, n, "SELECT+R1", "Quick save") == ctl_has_states(s->tag) &&
 				   says(all, n, "SELECT+L1", "Quick load") == ctl_has_states(s->tag), msg);
+				/* A game that keeps none on a system whose games do (the XMB
+				 * on the PSP shelf, src/pspxmb.h): neither said, the speed
+				 * still */
+				if (ctl_has_states(s->tag) && !e) {
+					ctl_game x = g;
+					seen_row xr[64];
+					int xn;
+
+					x.no_states = true;
+					xn = game_rows(&x, xr, 64, NULL);
+					snprintf(msg, sizeof msg, "%s: a game that keeps no states has a quick save or load, "
+					         "or no speed keys", s->tag);
+					ck(!says(xr, xn, "SELECT+R1", "Quick save") && !says(xr, xn, "SELECT+L1", "Quick load") &&
+					   says(xr, xn, "SELECT+R2", "Faster") && says(xr, xn, "SELECT+L2", "Slower"), msg);
+				}
 				/* The rule's note where SELECT is a game button, and only there */
 				{
 					ctl_game sel = g;

@@ -238,6 +238,19 @@ it = %s è un BIOS che serve ad altri giochi. Resta.
 vi = %s là BIOS mà các trò chơi khác cần. Không xóa được.
 ko = %s BIOS는 다른 게임에 필요하므로 유지합니다.
 
+[gamemenu.delete_xmb]
+note = The message for the XMB's entry on the PSP shelf (src/pspxmb.h), which is never deleted: it is no game file but the PSP's own menu, part of the PSP firmware on the card (as pico8.splore_stays says of Splore). XMB and PSP are names, never translated
+en = The XMB is the PSP's own menu. It stays.
+zh-Hans = XMB 是 PSP 自带的菜单，将保留。
+es = El XMB es el menú propio de la PSP. Se queda.
+pt-BR = O XMB é o menu do próprio PSP. Ele fica.
+fr = Le XMB est le menu de la PSP elle-même. Il reste.
+de = Das XMB ist das eigene Menü der PSP. Es bleibt.
+ja = XMB は PSP 本体のメニューなので、残ります。
+it = L'XMB è il menu della PSP stessa. Resta.
+vi = XMB là menu riêng của PSP. Không xóa được.
+ko = XMB는 PSP 자체 메뉴이므로 유지됩니다.
+
 [gamemenu.rename]
 note = The game info screen's row above Delete Game: a new name for the game's file and everything named after it, typed on the keyboard (DESIGN.md 11.41); on an arcade set or a port, the name shown only. Also the keyboard's title and the heading of its messages. tight: a row label beside no value
 en = Rename

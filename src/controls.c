@@ -1339,7 +1339,7 @@ int ctl_game_rows(const ctl_game *g, int page, menu_row *out, ctl_buf *b)
 		/* No quick save or load where the core keeps no state: SELECT+R1
 		 * and SELECT+L1 are the game's there */
 		snprintf(b->head, sizeof b->head, T(S_CONTROLS_HEADING), ctl_page_name(CTL_HOTKEYS));
-		n = hotkey_rows(out, ctl_has_states(g->tag), ctl_has_mic(g->tag), select_is_games(g));
+		n = hotkey_rows(out, ctl_has_states(g->tag) && !g->no_states, ctl_has_mic(g->tag), select_is_games(g));
 		break;
 	case PG_PM:
 		heading(g, title, b);

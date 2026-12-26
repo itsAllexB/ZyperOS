@@ -34,6 +34,7 @@
 #include "border_pic.h"
 #include "panel.h"
 #include "pico8.h"
+#include "pspxmb.h"
 #include "p8fx.h"
 #include "p8pad.h"
 #include "p8fx_send.h"
@@ -1110,6 +1111,11 @@ static void launch_on(app *a)
 	         game_folder(s, &v->list.items[v->cursor]), romfile);
 	snprintf(save, sizeof save, "%s/Saves", P_CARD);
 	snprintf(bios, sizeof bios, "%s/Bios", P_CARD);
+	/* The XMB's entry on the PSP shelf (src/pspxmb.h): no file of the
+	 * shelf's folder but the firmware's own menu program, where PPSSPP
+	 * keeps it under Saves. Gone since the shelf was read, the core says
+	 * it could not start, as for any game whose file went. */
+	if (xmb_entry(s->tag, romfile)) xmb_program(save, rom, sizeof rom);
 
 	/* The game's own file, before anything is sent or started for it: an
 	 * empty one, or one too short to be its kind, is said here (gamefile.h).
@@ -1286,6 +1292,17 @@ static void launch_on(app *a)
 		if (strcmp(saves_dir, save) && strlen(keys) + strlen(saves_dir) + 8 <= sizeof keys)
 			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%ssaves=%s",
 			         keys[0] ? "\t" : "", saves_dir);
+		/* The XMB lists the games of its shelf's folder (src/pspxmb.h):
+		 * where the core's own menu opens games from, Diatom's browse= */
+		if (xmb_entry(s->tag, romfile)) {
+			char dir[LIB_PATH * 2];
+
+			snprintf(dir, sizeof dir, "%s/%s", game_roms_root(s, &v->list.items[v->cursor]),
+			         game_folder(s, &v->list.items[v->cursor]));
+			if (strlen(keys) + strlen(dir) + 9 <= sizeof keys)
+				snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%sbrowse=%s",
+				         keys[0] ? "\t" : "", dir);
+		}
 		if (keys[0]) plat_resident_run_keys(keys);
 		rm_format(&sent, map, sizeof map);
 		plat_resident_map(strcmp(map, "identity") ? map : "");

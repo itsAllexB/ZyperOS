@@ -9,6 +9,7 @@
 #include "gamedel.h"
 #include "panel.h"
 #include "pico8.h"
+#include "pspxmb.h"
 #include "portinfo.h"
 #include "shelfbuild.h"
 #include "sys_menu.h"
@@ -173,6 +174,11 @@ bool game_delete(app *a, int owner, const game_entry *g, char *said, size_t n)
 	/* Splore's entry is your PICO-8's browser, no file on the card */
 	if (s && !strcmp(s->tag, P8_TAG) && splore_file(g->file)) {
 		snprintf(said, n, "%s", T(S_PICO8_SPLORE_STAYS));
+		return false;
+	}
+	/* The XMB's entry is the PSP firmware's menu, no file of the shelf's */
+	if (s && xmb_entry(s->tag, g->file)) {
+		snprintf(said, n, "%s", T(S_GAMEMENU_DELETE_XMB));
 		return false;
 	}
 	if (gd_is_bios(g->file)) {
