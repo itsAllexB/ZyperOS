@@ -174,6 +174,12 @@ bool diatom_env_core_quit(void);
  * product, RUN rumble=). 0 is Off, the motor never run; 100 (or anything
  * outside 0 to 99, absent included) is as asked. Per game: RUN sets it. */
 void diatom_env_rumble_scale(int pct);
+/* The folder a core's own way of opening games starts in, which a core asks
+ * for with RETRO_ENVIRONMENT_GET_FILE_BROWSER_START_DIRECTORY (RUN browse=,
+ * the launcher's: its shelf's games). NULL or "": none, and the call is not
+ * answered. Per game: RUN sets it, before the core is initialized or its
+ * game loaded. */
+void diatom_env_browse_dir(const char *dir);
 /* The same at once, from SETRUMBLE: the in-game menu's Rumble row */
 void diatom_env_rumble_level(int pct);
 /* Whether the core bound now asked for the motor and was given it: the
@@ -417,6 +423,11 @@ typedef struct {
 	 * is not the --save folder: its system's, Sync's (ZyperOS's
 	 * src/syncd.h). The core's own save folder stays --save's. */
 	char saves[1024];
+	/* RUN: the folder a core's own way of opening games starts in
+	 * (RETRO_ENVIRONMENT_GET_FILE_BROWSER_START_DIRECTORY), for a core that
+	 * has one: the PSP's own menu lists the disc images there. Absent, the
+	 * call is not answered, as before the key. See diatom_env_browse_dir. */
+	char browse[1024];
 	/* Achievements. `console` is a RetroAchievements console id and is not
 	 * optional for them: an RA address is an offset into a per-console space,
 	 * so 0x06f3 means nothing until the launcher says which console. */

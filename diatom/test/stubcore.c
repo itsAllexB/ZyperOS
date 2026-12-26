@@ -133,6 +133,14 @@
  * that block, so what is free in it stays resident unless the frontend gives
  * it back (test/heaptrim.py).
  *
+ * And where its own way of opening games would start: STUBCORE_BROWSE_LOG
+ * names a file retro_load_game adds a line to, "browse=<folder>" as
+ * RETRO_ENVIRONMENT_GET_FILE_BROWSER_START_DIRECTORY answers, "browse-none"
+ * for a NULL folder and "browse-unanswered" for a call not answered
+ * (test/browsedir.py). Asked at each game: this core stays initialized from
+ * one game to the next, where PPSSPP, which draws with the GPU, is
+ * initialized again for each (src/core.c) and asks its folders then.
+ *
  * Test fixture. Not part of Diatom's runtime.
  */
 #define _GNU_SOURCE           /* RTLD_DEFAULT, on glibc */
@@ -625,6 +633,22 @@ bool retro_load_game(const struct retro_game_info *game)
 			const struct timespec turn = { 0, 10 * 1000000L };
 
 			while (access(e, F_OK) != 0) nanosleep(&turn, NULL);
+		}
+	}
+	{
+		const char *e = getenv("STUBCORE_BROWSE_LOG");
+		FILE *f = e && env ? fopen(e, "a") : NULL;
+
+		if (f) {
+			const char *dir = NULL;
+
+			if (!env(RETRO_ENVIRONMENT_GET_FILE_BROWSER_START_DIRECTORY, &dir))
+				fprintf(f, "browse-unanswered\n");
+			else if (!dir)
+				fprintf(f, "browse-none\n");
+			else
+				fprintf(f, "browse=%s\n", dir);
+			fclose(f);
 		}
 	}
 	{

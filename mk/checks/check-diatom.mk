@@ -15,6 +15,6 @@ CHECKS += check-diatom
 #| and silence otherwise, SELECT+Y the game's before it listens (test/mic.py), a game that starts
 #| paused (RUN paused=1, test/startpaused.py: the launcher's lines with it all taken, then PAUSED
 #| with one frame on the panel, the one it is paused at, and none of its sound; RESUME and it goes
-#| on; STOP before the PAUSE ends it unseen, its state written); then the launcher's own Diatom link against it (tools/gamezone-check.c): the zone
+#| on; STOP before the PAUSE ends it unseen, its state written), the folder a core's own way of opening games starts in (RUN browse=, test/browsedir.py: `RETRO_ENVIRONMENT_GET_FILE_BROWSER_START_DIRECTORY` answered that folder as the game starts, and not answered for the next game without the key, nor for any game before it); then the launcher's own Diatom link against it (tools/gamezone-check.c): the zone
 #| chosen in Date & Time reaches a game's clock, a new zone the next game with no restart, and a
 #| Diatom started again its first game (skips without SDL2)

@@ -309,6 +309,10 @@ static void parse_line(char *line, diatom_msg *out)
 		 * drops it and keeps the save in --save's, as before */
 		else if (!strcmp(field, "saves"))
 			snprintf(out->saves, sizeof out->saves, "%s", v);
+		/* Where a core's own way of opening games starts, for a core that
+		 * has one: an older Diatom drops it and the core finds its own */
+		else if (!strcmp(field, "browse"))
+			snprintf(out->browse, sizeof out->browse, "%s", v);
 		else if (!strcmp(field, "path")) snprintf(out->path,  sizeof out->path,  "%s", v);
 		/* `cheevos=` is a path on RUN rather than the set itself: a condition
 		 * string runs to kilobytes and would not survive a line protocol, and

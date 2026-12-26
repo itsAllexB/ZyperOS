@@ -5007,6 +5007,9 @@ int main(int argc, char **argv)
 			/* The player's Rumble level times the system's share of
 			 * the core's rumble, this game on (0: Off) */
 			diatom_env_rumble_scale(m.rumble);
+			/* Where the core's own way of opening games starts, this
+			 * game on (none: the call is not answered) */
+			diatom_env_browse_dir(m.browse);
 			sn.dpad_stick = !strcmp(m.stick, "dpad") || !strcmp(m.stick, "dpad-pad");
 			sn.stick_toggle = !strcmp(m.stick, "toggle") ? 1
 			                : !strcmp(m.stick, "toggle-stick") ? 2 : 0;

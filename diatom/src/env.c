@@ -137,6 +137,16 @@ static void rumble_apply(void)
 	else diatom_port_rumble(g_rumble[RETRO_RUMBLE_STRONG], g_rumble[RETRO_RUMBLE_WEAK], scale);
 }
 
+/* RUN's browse=: PATH_MAX long and zero past the string, as the other
+ * folders are handed out (see GET_SYSTEM_DIRECTORY below) */
+static char g_browse_dir[4096];
+
+void diatom_env_browse_dir(const char *dir)
+{
+	memset(g_browse_dir, 0, sizeof g_browse_dir);
+	if (dir) snprintf(g_browse_dir, sizeof g_browse_dir, "%s", dir);
+}
+
 void diatom_env_rumble_scale(int pct)
 {
 	pthread_mutex_lock(&g_rumble_mx);
@@ -572,6 +582,15 @@ static bool env_cb(unsigned cmd, void *data)
 		*(const char **)data = dir;
 		return true;
 	}
+
+	/* Where a core's own way of opening games starts: the folder the
+	 * launcher named for this game (RUN browse=). With none the call is
+	 * not answered, as it never was, so every game started without the key
+	 * is told what it was told before it. */
+	case MASK(RETRO_ENVIRONMENT_GET_FILE_BROWSER_START_DIRECTORY):
+		if (!g_browse_dir[0]) return false;
+		*(const char **)data = g_browse_dir;
+		return true;
 
 	/* ---- core options ---------------------------------------------------- */
 	case MASK(RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION):
