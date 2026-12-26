@@ -13142,3 +13142,54 @@ It Sends: **B** Back alone in the hints. *(My pick in the Tests and Pack lab,
 2026-12-18: its own row.)* Checks: `check-reportlink` (k=i),
 `check-menus` (the row), the i18n shot `report-idea`; host shot `--report
 idea`.
+
+### 11.87 The XMB
+
+The PSP's own menu, on the PSP shelf (src/pspxmb.h). PPSSPP 2.0 unpacks the
+firmware a game's own disc carries (its updater, `PSP_GAME/SYSDIR/UPDATE`) into
+`Saves/PSP/NAND` the first time such a game starts, and runs that firmware's
+menu when it is handed its `flash0/vsh/module/vshmain.prx`, as its own app's
+**Launch XMB** does. The firmware is Sony's: ZyperOS ships, downloads and
+copies none of it.
+
+**XMB** is the PSP shelf's first entry, pinned whatever the sort, as Splore is
+the PICO-8 shelf's (11.55), while that file is on the card, and the shelf has
+no such entry without it. Its name is PPSSPP's for it. It is never a game: not
+counted in the shelf's **Games**, never a Random Game, nothing a download run
+looks up, A says **Open**, and Delete Game says "The XMB is the PSP's own
+menu. It stays." It has no art of its own: its card is a game's with none.
+The card is looked at for it whenever the library is read (the start, a
+rescan, the check after the start), so the entry comes at the start after the
+game that brought the firmware.
+
+A starts PPSSPP with the firmware's file and names the shelf's folder as where
+the core's own menu opens games from (Diatom's RUN `browse=`, libretro's
+`GET_FILE_BROWSER_START_DIRECTORY`): the XMB's **Game > Memory Stick** lists
+that folder's disc images (`.iso`, `.cso`, `.chd`; PPSSPP shows the newest
+150, and none of a folder inside it), each with its disc's own icon, and starts
+one. A game started there runs in the entry's session: it ends back in the
+XMB, **Reset** in the in-game menu goes back to the XMB, **Quit** to the
+shelf, and its play time is the XMB's. It has no resume point and no save
+state, in the XMB or in a game started from it, as PPSSPP's app has none in
+the XMB: the in-game menu has no Save, Load or Quick Slot row, the Hotkeys page
+no quick save or load, and SELECT+R1 and SELECT+L1 are the game's. *(A system
+whose core keeps no state, ScummVM's, keeps its Save and Load rows; here the
+shelf's other games do save, so a Save that did nothing would be taken for
+one that did.)* Nor has it achievements or cheats: the session's file is the
+firmware's, which RetroAchievements has no set for, so **Achievements** says
+"Not for this file" over a game the XMB started too. A game started from the
+shelf has all of them, as ever. A handheld turned off in the XMB starts on
+the home.
+
+What the player sets in the XMB (the theme and its color, the date and time
+formats, the time zone, the language, the buttons' assignment, the nickname)
+PPSSPP keeps in `Saves/PSP/SYSTEM/ppsspp_registry.ini`, read at each start;
+the language and the confirm button are ZyperOS's core options' at each
+start, as for a game. The three changes to PPSSPP's libretro core this
+needs (a game the XMB starts; the folder it lists, with `Saves/PSP/GAME`
+made when the XMB starts, without which it lists nothing; the settings kept)
+are mk/patches/ppsspp-xmb-*.patch, each written as PPSSPP could take it;
+PPSSPP's pull request #23627 has the first and the folder's making. Checks:
+`check-pspxmb`, `check-menus` (the rows of a game that keeps no state),
+`check-controls` (the Hotkeys page), Diatom's `check-browsedir`,
+`check-core-stamp` (the patches the core is built with).

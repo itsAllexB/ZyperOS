@@ -348,6 +348,8 @@ Before your PICO-8 is on the card, Splore shows **Not installed**, and **A** ope
 
 PSP games run on PPSSPP, with no BIOS: copy the `.iso`, `.cso`, `.chd` or `.pbp` into `Roms/PSP`. ZyperOS ships PPSSPP's own files, the PSP's fonts among them, and puts them in `Bios/PPSSPP`. The PSP's buttons are where a PlayStation pad has them, **L1** and **R1** its L and R. The Pixel 2 has no analog stick, and a PSP game moves with its stick or with its d-pad, game by game. A game starts with the d-pad as the d-pad; **R2** turns it into the analog stick, and **R2** again turns it back; **D-pad as Stick** in the in-game menu's Controls tab does the same. ZyperOS remembers this for each game, so a game you play with the stick starts with it the next time. A game's own saves are in `Saves/PSP/SAVEDATA`, as on a PSP's memory stick, so saves from PPSSPP on another system copy straight in. PPSSPP runs at the PSP's own 480x272 and draws every frame. A heavy 3D game can still run slower than a real PSP on the Pixel 2.
 
+**The XMB**, the PSP's own menu, is the PSP shelf's first entry once the card has a PSP firmware: PPSSPP unpacks the one a game's own disc carries the first time such a game starts (into `Saves/PSP/NAND`; ZyperOS ships and downloads none). Its **Game > Memory Stick** lists the games in `Roms/PSP` (`.iso`, `.cso` and `.chd`, the newest 150) and starts them; a game started there ends back in the XMB and has no resume point, save state or achievements, so start it from the shelf for those. The theme and the other settings you choose in the XMB are kept.
+
 <br clear="right">
 
 ### Doom
