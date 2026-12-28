@@ -2,8 +2,8 @@
 /* The RG35XX SP's own numbers and files, where they can be held on a build
  * machine: the default brightness against the design's 10% ceiling, the
  * H616 codec's control and its window, the headphone switch deleted from its
- * codec node, its own asound.conf, and the packages its audio and Wi-Fi need
- * named in its board config.
+ * codec node, its battery's charge current, its own asound.conf, and the
+ * packages its audio and Wi-Fi need named in its board config.
  *
  * The launcher's codec route is checked on its PREPROCESSED source, not its
  * text: Makefile's check-rg35xxsp-features passes
@@ -179,6 +179,10 @@ int main(int argc, char **argv)
 	has_file(root, "plastron/buildroot/board/rg35xxsp/linux-rg35xxsp.config", "CONFIG_SUSPEND=y", "sp-features: the kernel sleeps");
 	has_file(root, "plastron/buildroot/board/rg35xxsp/linux-rg35xxsp.config", "CONFIG_RTC_DRV_SUN6I=y",
 	         "sp-features: the chip's own clock, whose alarm wakes it");
+	/* The node and its property together, so a comment cannot satisfy it */
+	has_file(root, "plastron/buildroot/board/rg35xxsp/dts/sun50i-h700-anbernic-rg35xxsp-zyperos.dts",
+	         "\n&battery {\n\tconstant-charge-current-max-microamp = <1472000>;\n",
+	         "sp-features: the battery charges at the board's own 1.472 A, not the chip's reset 1.024 A");
 	has_file(root, "plastron/buildroot/board/rg35xxsp/rg35xxsp.config",
 	         "BR2_PACKAGE_HOSTAPD=y", "sp-features: the board config carries hostapd");
 	has_file(root, "plastron/buildroot/board/rg35xxsp/rg35xxsp.config",

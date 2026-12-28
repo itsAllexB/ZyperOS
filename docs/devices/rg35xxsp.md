@@ -180,6 +180,7 @@ written from; "chosen" means a value ZyperOS's tree or code sets, not a reading.
 | Buttons | 17 GPIO keys in a polled joypad node, `amux-count 0`, poll 10 ms, rumble on PWM 2; no stick | `dts/README`; the unit's tree | codes read from the dtb, not pressed under ZyperOS; the driver is the Pixel 2's, from `board/px2/patches/linux` by reference (#624 is on main) |
 | Volume | two keys of their own, PE1 (down) and PE2 (up), not a rocker axis | 2024.dts; `src/device/rg35xxsp_input.h` | unmeasured |
 | Power key | the AXP717's `axp20x-pek`, which sends `KEY_POWER` | `dts/README`; `src/device/rg35xxsp.c` | no power-key event read under ZyperOS |
+| Charge current | 1.472 A, the battery node's `constant-charge-current-max-microamp`, as Anbernic's own tree has it (1500 mA, on the AXP717's 64 mA steps); the 2024 tree's 1.024 A is the chip's reset value | `dts/README`; Anbernic's tree, as Knulli ships it | register 0x62 read on a unit: 0x10 (1.024 A) before, 0x17 (1.472 A) with this value in 1.1.2's tree |
 | Wi-Fi | the RTL8821CS is on the board, so a missing `wlan0` is Wi-Fi off, not a missing adapter | `src/device/rg35xxsp.c` header | not tried |
 | Lid | `gpio-keys-lid`, PE7, `SW_LID`, `wakeup-source` | the unit's tree; inherited from `sun50i-h700-anbernic-rg35xx-sp.dts` | read, and it puts the handheld to sleep; not tried on a unit |
 | RTC | the SoC's RTC, inherited from `sun50i-h616.dtsi`; no board node of its own | `dts/README` (the file adds only what the chain does not) | unmeasured |

@@ -299,3 +299,21 @@
 &{/gpio-keys-lid/lid-switch} {
 	debounce-interval = <300>;
 };
+
+/*
+ * The charge current, as the board's own firmware has it. The 2024 tree
+ * this includes gives the battery 1.024 A, which is also the AXP717's reset
+ * value. Anbernic's tree for the SP (as Knulli ships it) charges at
+ * pmu_runtime_chgcur = 1500, which the chip's 64 mA step makes 1472 mA,
+ * running, suspended and off alike. Anbernic rates the SP 5 V / 1.5 A for
+ * its 3300 mAh cell, so this is about 0.45C.
+ *
+ * Read on a unit (2026-12-24, a 65 W charger on a C-to-C cable, seen as a
+ * dedicated charger, input limit 2 A, VBUS 4.80 V): the charger held the
+ * battery at 1.024 A (register 0x62 = 0x10), so the input was not what
+ * limited it. axp20x_battery.c writes the register from this property at
+ * probe: 0x17 with this value. The charge voltage is the 2024 tree's.
+ */
+&battery {
+	constant-charge-current-max-microamp = <1472000>;
+};
